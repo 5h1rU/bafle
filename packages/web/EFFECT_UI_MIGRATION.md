@@ -244,6 +244,8 @@ What the chosen strategy accepts:
 
 ## Steps
 
+Order: steps 3, 4 and 5 come before step 2. The spikes of step 5 can change the plan, and the scenario format of step 2 depends on what the Effect UI driver can do (a memory router, a fake catalog, a fake engine), which the scaffold and the spikes settle.
+
 Rules for every step:
 
 - Each step is one commit, pushed to `effect-ui`.
@@ -262,12 +264,9 @@ Rules for every step:
    - Touches: `test/visual/models.ts` becomes `test/visual/scenarios.ts`. Each scenario is a URL, catalog answers per query (a value, `"waiting"` or a rejection), engine reports, and listener steps. `test/visual/draw.ts` keeps `looksAs` with `scenario:` in place of `model:`, and the four `*.visual.test.ts` files change only that key.
    - Verified by all 82 kept pictures passing in CI with no dispatch, which proves the scenarios reach the same states.
    - Green: everything.
-3. **Foldkit-side preparations.**
-   - Touches:
-     - `artworkFlightRules` (`view/artwork.ts:196-201`) moves into `view/pageTransitions.css` as rules on `:root:active-view-transition-type(…) [data-flight=…]`;
-     - the sheet's Escape moves from the overlay's keydown to a document subscription gated on the Model;
-     - a new `test/route.test.ts` parses and prints every URL form both ways.
-   - Verified by all pictures unchanged, the sheet scenes, and the new test.
+3. **The address table.** Done in its own commit.
+   - Touches: `test/routeTable.ts`, every address the app may be given, the place it leads to and the address the app writes back, as plain data that names no framework; and `test/route.test.ts`, which holds the Foldkit routes to it both ways. Step 4's `test/ui/routes.test.ts` holds `AppRoute` to the same table.
+   - The other two preparations first planned here were dropped. `artworkFlightRules` writes one rule per id, so it cannot move into a static sheet: on the Effect UI side, where there is no `style` element, a Mount keeps those rules in a constructed sheet in `document.adoptedStyleSheets`. The sheet's Escape becomes a document subscription when the sheet is ported (step 16); doing it first on the Foldkit side proves nothing the port will not prove again.
    - Green: everything.
 4. **Scaffold the UI app.**
    - Touches:
