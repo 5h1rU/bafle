@@ -81,16 +81,19 @@ export const pictureName = (name: string, screen: ScreenName, scheme: Scheme): s
   `${name}-${screen.toLowerCase()}${scheme === "dark" ? "-dark" : ""}`;
 
 /**
- * A stage, written short: the picture's width and height, each element's
- * box in it (left, top, width, height), the ground, and the edges of the
- * picture where that ground ends short of the room the piece wants.
+ * A stage, written short: where the picture's top left corner stands on the
+ * screen, the picture's width and height, each element's box in it (left,
+ * top, width, height), the ground, and the edges of the picture where that
+ * ground ends short of the room the piece wants.
  */
 const stage = (
+  [x, y]: readonly [number, number],
   [width, height]: readonly [number, number],
   boxes: ReadonlyArray<readonly [number, number, number, number]>,
   ground: Ground = "--color-canvas",
   cut: ReadonlyArray<Edge> = [],
 ): Stage => ({
+  at: { x, y },
   frame: { width, height },
   boxes: boxes.map(([x, y, boxWidth, boxHeight]): Box => ({
     x,
@@ -149,44 +152,44 @@ const island = (
   }) satisfies PieceDrawing;
 
 // NOTE: the stages are where the app draws each piece, read off the
-// document: a piece that moves, or grows, or paints further, fails until
-// its stage here says so.
+// document: a piece that moves on the screen, or grows, or paints further,
+// fails until its stage here says so.
 export const PIECES = {
   // TILES
   "tile-album-rest": tile(
     "Album",
     id(albums, 0),
     "Rest",
-    stage([176, 228], [[16, 16, 144, 196]]),
-    stage([192, 244], [[16, 16, 160, 212]]),
+    stage([4, 128], [176, 228], [[16, 16, 144, 196]]),
+    stage([200, 136], [192, 244], [[16, 16, 160, 212]]),
   ),
   "tile-artist-rest": tile(
     "Artist",
     id(artists, 0),
     "Rest",
-    stage([176, 228], [[16, 16, 144, 196]]),
-    stage([192, 244], [[16, 16, 160, 212]]),
+    stage([4, 520], [176, 228], [[16, 16, 144, 196]]),
+    stage([200, 508], [192, 244], [[16, 16, 160, 212]]),
   ),
   "tile-playlist-rest": tile(
     "Playlist",
     id(playlists, 0),
     "Rest",
-    stage([176, 228], [[16, 16, 144, 196]]),
-    stage([192, 244], [[16, 16, 160, 212]]),
+    stage([4, 424], [176, 228], [[16, 16, 144, 196]]),
+    stage([200, 448], [192, 244], [[16, 16, 160, 212]]),
   ),
   "tile-genre-rest": tile(
     "Genre",
     id(genres, 0),
     "Rest",
-    stage([197, 229], [[16, 16, 165, 197]]),
-    stage([186, 218], [[16, 16, 154, 186]]),
+    stage([4, 84], [197, 229], [[16, 16, 165, 197]]),
+    stage([200, 92], [186, 218], [[16, 16, 154, 186]]),
   ),
   "tile-station-rest": tile(
     "Station",
     id(stations, 1),
     "Rest",
-    stage([176, 208], [[16, 16, 144, 176]]),
-    stage([192, 224], [[16, 16, 160, 192]]),
+    stage([168, 128], [176, 208], [[16, 16, 144, 176]]),
+    stage([380, 136], [192, 224], [[16, 16, 160, 192]]),
   ),
   // NOTE: the record come out past the sleeve is in the picture. The first
   // tile of its shelf stands near the phone's left edge, and its sleeve
@@ -195,15 +198,15 @@ export const PIECES = {
     "Album",
     id(albums, 0),
     "Opening",
-    stage([220, 228], [[20, 16, 144, 196]], "--color-canvas", ["left"]),
-    stage([246, 244], [[26, 16, 160, 212]]),
+    stage([0, 128], [220, 228], [[20, 16, 144, 196]], "--color-canvas", ["left"]),
+    stage([190, 136], [246, 244], [[26, 16, 160, 212]]),
   ),
   "tile-album-failed": tile(
     "Album",
     id(albums, 0),
     "Failed",
-    stage([234, 228], [[20, 16, 144, 196]], "--color-canvas", ["left"]),
-    stage([262, 244], [[26, 16, 160, 212]]),
+    stage([0, 128], [234, 228], [[20, 16, 144, 196]], "--color-canvas", ["left"]),
+    stage([190, 136], [262, 244], [[26, 16, 160, 212]]),
   ),
 
   // ROWS
@@ -212,28 +215,28 @@ export const PIECES = {
   // both its edges.
   "row-rest": row(
     { trackId: id(tracks, 1) },
-    stage([390, 97], [[20, 16, 350, 65]], "--color-canvas", ["right", "left"]),
-    stage([516, 97], [[24, 16, 468, 65]]),
+    stage([0, 185], [390, 97], [[20, 16, 350, 65]], "--color-canvas", ["right", "left"]),
+    stage([192, 193], [516, 97], [[24, 16, 468, 65]]),
   ),
   "row-album-rest": row(
     { list: "Album", trackId: id(tracks, 1) },
-    stage([390, 86], [[22, 16.64, 346, 53]], "--color-canvas", ["right", "left"]),
-    stage([984, 85], [[24.8, 16, 934.41, 53]]),
+    stage([0, 500], [390, 86], [[22, 16.64, 346, 53]], "--color-canvas", ["right", "left"]),
+    stage([236, 465], [984, 85], [[24.8, 16, 934.41, 53]]),
   ),
   "row-sounding": row(
     { trackId: id(tracks, 0), isSounding: true },
-    stage([390, 97], [[20, 16, 350, 65]], "--color-canvas", ["right", "left"]),
-    stage([516, 97], [[24, 16, 468, 65]]),
+    stage([0, 120], [390, 97], [[20, 16, 350, 65]], "--color-canvas", ["right", "left"]),
+    stage([192, 128], [516, 97], [[24, 16, 468, 65]]),
   ),
   "row-failed": row(
     { trackId: id(tracks, 1), isRefused: true },
-    stage([390, 97], [[20, 16, 350, 65]], "--color-canvas", ["right", "left"]),
-    stage([516, 97], [[24, 16, 468, 65]]),
+    stage([0, 185], [390, 97], [[20, 16, 350, 65]], "--color-canvas", ["right", "left"]),
+    stage([192, 193], [516, 97], [[24, 16, 468, 65]]),
   ),
   "row-no-audio": row(
     { trackId: id(tracks, 2), hasAudio: false },
-    stage([390, 97], [[20, 16, 350, 65]], "--color-canvas", ["right", "left"]),
-    stage([516, 97], [[24, 16, 468, 65]]),
+    stage([0, 250], [390, 97], [[20, 16, 350, 65]], "--color-canvas", ["right", "left"]),
+    stage([192, 258], [516, 97], [[24, 16, 468, 65]]),
   ),
   // NOTE: the first track sounds, so the menu offers to queue this one.
   // The menu is the second box, and its shadow reaches past the screen's
@@ -241,6 +244,7 @@ export const PIECES = {
   "row-menu-open": row(
     { trackId: id(tracks, 1), isMenuOpen: true },
     stage(
+      [0, 185],
       [390, 336],
       [
         [20, 16, 350, 65],
@@ -250,6 +254,7 @@ export const PIECES = {
       ["right", "left"],
     ),
     stage(
+      [192, 193],
       [557, 336],
       [
         [24, 16, 468, 65],
@@ -268,8 +273,8 @@ export const PIECES = {
       Phone: { title: "Fits", artist: "Fits" },
       Desktop: { title: "Fits", artist: "Fits" },
     },
-    stage([390, 210], [[20, 84, 350, 44]], "--color-canvas", ["right", "bottom", "left"]),
-    stage([776, 164], [[56, 84, 672, 69]], "--color-canvas", ["bottom"]),
+    stage([0, 634], [390, 210], [[20, 84, 350, 44]], "--color-canvas", ["right", "bottom", "left"]),
+    stage([336, 636], [776, 164], [[56, 84, 672, 69]], "--color-canvas", ["bottom"]),
   ),
   "island-sounding-title-travels": island(
     id(tracks, 6),
@@ -277,8 +282,8 @@ export const PIECES = {
       Phone: { title: "Travels", artist: "Travels" },
       Desktop: { title: "Travels", artist: "Fits" },
     },
-    stage([390, 210], [[20, 84, 350, 44]], "--color-canvas", ["right", "bottom", "left"]),
-    stage([776, 164], [[56, 84, 672, 69]], "--color-canvas", ["bottom"]),
+    stage([0, 634], [390, 210], [[20, 84, 350, 44]], "--color-canvas", ["right", "bottom", "left"]),
+    stage([336, 636], [776, 164], [[56, 84, 672, 69]], "--color-canvas", ["bottom"]),
   ),
   // NOTE: the head is as wide as the sheet, which is as wide as the screen,
   // and stands at the sheet's top, with the sheet's handle over it (put out
@@ -287,7 +292,11 @@ export const PIECES = {
     state: { piece: "SheetHead", trackId: id(tracks, 0) },
     on: {
       Phone: {
-        stage: stage([390, 543], [[0, 0, 390, 526.5]], "--color-canvas", ["top", "right", "left"]),
+        stage: stage([0, 12], [390, 543], [[0, 0, 390, 526.5]], "--color-canvas", [
+          "top",
+          "right",
+          "left",
+        ]),
         schemes: LIGHT_AND_DARK,
       },
     },
@@ -300,9 +309,12 @@ export const PIECES = {
   "queue-row": {
     state: { piece: "QueueRow", trackId: id(tracks, 3), place: 3 },
     on: {
-      Phone: { stage: stage([390, 91], [[24, 16.19, 342, 58]]), schemes: LIGHT_AND_DARK },
+      Phone: { stage: stage([0, 189], [390, 91], [[24, 16.19, 342, 58]]), schemes: LIGHT_AND_DARK },
       Desktop: {
-        stage: stage([383, 86], [[22, 16.39, 339, 53]], "--color-panel", ["right", "left"]),
+        stage: stage([897, 244], [383, 86], [[22, 16.39, 339, 53]], "--color-panel", [
+          "right",
+          "left",
+        ]),
         schemes: LIGHT_AND_DARK,
       },
     },
@@ -311,7 +323,7 @@ export const PIECES = {
     state: { piece: "QueueNext", trackId: id(tracks, 1) },
     on: {
       Desktop: {
-        stage: stage([371, 117], [[16, 16.89, 339, 84]], "--color-panel"),
+        stage: stage([903, 105], [371, 117], [[16, 16.89, 339, 84]], "--color-panel"),
         schemes: LIGHT_AND_DARK,
       },
     },

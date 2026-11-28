@@ -26,7 +26,19 @@ export default mergeConfig(
       browser: {
         enabled: true,
         headless: true,
-        provider: playwright(),
+        // NOTE: the browser rasterises the page in squares of its own (its
+        // raster tiles, which have nothing to do with the app's tiles), and
+        // where a square is drawn already it draws again only the part of it
+        // that changed, over what it drew before. A picture drawn that way
+        // can differ from one drawn whole: the edge of a cover set at a
+        // fraction of a pixel came out up to twenty levels apart in the part
+        // drawn again. What a picture is taken of is changed after it is
+        // first drawn (a piece's frame hides what is round it, `frame.ts`),
+        // and whether the browser then drew the part or the whole square
+        // went by its timing, so the same test drew one picture on one run
+        // and the other on the next. Here every square is drawn whole, as it
+        // is the first time.
+        provider: playwright({ launchOptions: { args: ["--disable-partial-raster"] } }),
         instances: [{ browser: "chromium" }],
         screenshotFailures: false,
         // NOTE: the comparison's own allowance for a pixel's colour, a

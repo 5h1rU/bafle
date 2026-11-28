@@ -5,8 +5,8 @@ import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import { expect } from "vitest";
-import type { Piece, Scheme, ScreenName, Stage } from "../visual/frame.ts";
-import { pictured } from "../visual/picture.ts";
+import type { Box, Piece, Scheme, ScreenName, Stage } from "../visual/frame.ts";
+import { frameDrawn, pictured } from "../visual/picture.ts";
 
 // DRAWING ONE PIECE OF THE APP, BY EFFECT UI, TO LOOK AT IT
 
@@ -14,12 +14,26 @@ import { pictured } from "../visual/picture.ts";
 // view function drawn by a root of its own, with the values the piece's state
 // says, on the stage the Foldkit app's picture of it was taken on
 // (`test/visual/pieces.ts`). The stage is built here: a box of the frame's
-// size on the screen named, painted with the ground token, with what the
-// app's shell says of itself to whatever is drawn in it, and the piece placed
-// at its box in an element of the kind the app draws round it. The picture is
-// then taken as the Foldkit app's is (`test/visual/picture.ts`), and
-// `framed` holds the stage to the one written down, so a piece that is laid
-// out otherwise than the app lays it out fails before it is compared.
+// size where the frame stands on the screen named, painted with the ground
+// token, with what the app's shell says of itself to whatever is drawn in it,
+// and the piece drawn as the app draws it there: at its box, or in the list
+// it stands in, laid in the page's column as the app lays it, in the region
+// the page scrolls in. The picture is then taken as the Foldkit app's is
+// (`test/visual/picture.ts`), and `framed` holds the stage to the one
+// written down, so a piece that is laid out otherwise than the app lays it
+// out, or elsewhere on the screen, fails before it is compared.
+//
+// NOTE: in CI's image the browser draws the app's pages in one layer, and a
+// piece drawn in a layer of its own is drawn otherwise: its words grey in
+// place of the screen's colour-fringed type, and its pictures a level apart.
+// What made the stage draw in more than one layer was a row of tiles laid
+// out wider than the screen, which made the whole document one that scrolls
+// sideways; a list taller than the screen would make it one that scrolls
+// downwards. So a list is drawn as the app draws it: a tile in its shelf or
+// its grid, whose row cuts off what it does not show, and a row in its list,
+// in the region the page scrolls in, which cuts off what is under the
+// screen's foot. The stage is then never larger than the screen, as the
+// app's shell never is.
 
 /**
  * What a piece says when it is pressed: nothing is pressed while its picture
@@ -31,14 +45,24 @@ export type PieceMessage = string;
 export type PieceView = (h: Html.H<PieceMessage>) => View.Content<PieceMessage>;
 
 /**
- * What the app draws round a piece, which the piece's look reads: the
- * element it is put in (a list that runs one way, or a plain box for a
- * piece whose view draws its own list, as a tile's draws its row), and what
- * the elements round it say of themselves.
+ * A page of the app on the screen: the region it scrolls in, and the column
+ * within it that it lays its lists in, where its left edge stands and how
+ * wide it is.
+ */
+export type Page = Readonly<{ region: Box; column: Readonly<{ left: number; width: number }> }>;
+
+/**
+ * What the app draws round a piece, which the piece's look reads: where the
+ * piece's view is drawn, and what the elements round it say of themselves.
+ * A view that draws one piece is drawn at the piece's box. A view that draws
+ * the list the piece stands in (a tile's shelf or its grid, a row's list) is
+ * drawn in the page's column, as the app lays it out, and put as far down
+ * the page as brings the piece to its box: the list lays out where across
+ * it stands.
  */
 export type Around = Readonly<{
-  /** The element the piece is put in: a list that runs one way, or a plain box. */
-  holder: "List" | "Box";
+  /** Where the piece's view is drawn: at the piece's box, or in the page the piece's list lies in. */
+  place: "AtBox" | Readonly<{ page: Page }>;
   /** What the app's own elements round the piece say of themselves, set on the stage. */
   attributes?: Readonly<Record<string, string>> | undefined;
 }>;
@@ -81,6 +105,27 @@ const PieceRoot = Html.component({
 
 const px = (length: number): string => `${length}px`;
 
+/**
+ * The column the piece's list is drawn in, moved down by as much as the
+ * piece stands above its box: what is over the piece in its list (the
+ * shelf's title, the room over its tiles) is the list's, and the column
+ * stands wherever the page puts it.
+ */
+const toItsBox = async (
+  holder: HTMLElement,
+  stage: Stage,
+  pieces: ReadonlyArray<Element>,
+): Promise<void> => {
+  const [piece] = pieces;
+  const [box] = stage.boxes;
+  if (piece === undefined || box === undefined) {
+    throw new Error("The piece is drawn with nothing");
+  }
+  const above = stage.at.y + box.y - piece.getBoundingClientRect().top;
+  holder.style.top = px(Number.parseFloat(holder.style.top) + above);
+  await frameDrawn();
+};
+
 /** The stage, in the document: its ground, and the element the piece is drawn in. */
 const staged = (
   container: HTMLElement,
@@ -99,8 +144,8 @@ const staged = (
   // broken record's tile).
   Object.assign(ground.style, {
     position: "absolute",
-    left: "0px",
-    top: "0px",
+    left: px(stage.at.x),
+    top: px(stage.at.y),
     width: px(stage.frame.width),
     height: px(stage.frame.height),
     backgroundColor: `var(${stage.ground})`,
@@ -110,20 +155,43 @@ const staged = (
   if (box === undefined) {
     throw new Error("The stage has no box for the piece");
   }
-  const holder = document.createElement(around.holder === "List" ? "ul" : "div");
-  if (around.holder === "List") {
-    holder.setAttribute("role", "list");
+  const holder = document.createElement("div");
+  if (around.place === "AtBox") {
+    Object.assign(holder.style, {
+      position: "absolute",
+      left: px(box.x),
+      top: px(box.y),
+      width: px(box.width),
+    });
+    ground.append(holder);
+  } else {
+    const { region, column } = around.place.page;
+    // NOTE: the region a page scrolls in, as the app's page says of itself
+    // (`pageAttributes` in `src/view/layout.ts`): up and down only, so a
+    // tile's record that comes out past the page's edge does not make it
+    // one that can be pushed sideways. Until the page's own view is ported
+    // (`SectionPage`, step 9b of the move), the stage draws its region.
+    const scroller = document.createElement("div");
+    Object.assign(scroller.style, {
+      position: "absolute",
+      left: px(region.x - stage.at.x),
+      top: px(region.y - stage.at.y),
+      width: px(region.width),
+      height: px(region.height),
+      overflowX: "hidden",
+      overflowY: "auto",
+    });
+    // NOTE: the column is put at the top of the region until it is drawn,
+    // and then as far down as brings the piece to its box (`toItsBox`).
+    Object.assign(holder.style, {
+      position: "absolute",
+      left: px(column.left - region.x),
+      top: "0px",
+      width: px(column.width),
+    });
+    scroller.append(holder);
+    ground.append(scroller);
   }
-  Object.assign(holder.style, {
-    position: "absolute",
-    left: px(box.x),
-    top: px(box.y),
-    width: px(box.width),
-    // NOTE: a list of pieces runs one way, as a shelf's row does.
-    ...(around.holder === "List" ? { display: "flex" } : {}),
-  });
-
-  ground.append(holder);
   container.append(ground);
   return { ground, holder };
 };
@@ -146,6 +214,7 @@ export type PieceDrawing = Readonly<{
 export const pieceLooksAs = async (name: string, drawing: PieceDrawing): Promise<void> => {
   drawers.set(name, drawing.view);
   let holder: HTMLElement | undefined;
+  const { place } = drawing.around;
 
   await pictured(
     name,
@@ -173,8 +242,11 @@ export const pieceLooksAs = async (name: string, drawing: PieceDrawing): Promise
     async (container) => {
       await expect.poll(() => holder?.firstElementChild ?? null).not.toBeNull();
       const ground = container.firstElementChild;
-      if (!(ground instanceof HTMLElement)) {
+      if (!(ground instanceof HTMLElement) || holder === undefined) {
         throw new Error("The stage is not in the document");
+      }
+      if (place !== "AtBox") {
+        await toItsBox(holder, drawing.stage, drawing.of(ground));
       }
       return ground;
     },

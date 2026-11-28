@@ -38,3 +38,6 @@ export type Presence = "OnScreen" | "Uncovered" | "Kept";
  * row, so the focus can be given back to it.
  */
 export const TRACK_ROW_ATTRIBUTE = "track-row";
+
+/** The heading of a section of a page: a shelf's title, or a list's. */
+export const SECTION_HEADING_CLASS = "text-xl font-semibold tracking-tight";

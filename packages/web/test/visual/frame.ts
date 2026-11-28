@@ -31,17 +31,25 @@ export type Ground = "--color-canvas" | "--color-panel";
 const GROUNDS: ReadonlyArray<Ground> = ["--color-canvas", "--color-panel"];
 
 /**
- * Where a picture of a piece is taken: how large the picture is, where each
- * element of the piece stands in it and how large it is laid out (a row and
- * the menu it opened are two), the colour of everything round them, and the
- * edges of the picture where that ground ends short of the room the piece
- * wants: the screen's edge, or the edge of the panel the piece is on. A
- * piece the app draws near an edge of the screen (the island on a phone,
- * the head of the player's sheet) has what stands out of it cut there in the
- * app, and its picture is cut there too, with the piece as near that edge as
- * the app has it.
+ * Where a picture of a piece is taken: where it stands on the screen, how
+ * large it is, where each element of the piece stands in it and how large
+ * it is laid out (a row and the menu it opened are two), the colour of
+ * everything round them, and the edges of the picture where that ground
+ * ends short of the room the piece wants: the screen's edge, or the edge of
+ * the panel the piece is on. A piece the app draws near an edge of the
+ * screen (the island on a phone, the head of the player's sheet) has what
+ * stands out of it cut there in the app, and its picture is cut there too,
+ * with the piece as near that edge as the app has it.
  */
+// NOTE: where the picture stands on the screen is part of its stage. The
+// same piece drawn at another place on the screen, or at another place in
+// the layer the browser draws it in, came out a few levels apart at the
+// curved edges of its pictures (an artist's round picture, a row's broken
+// record), though everything in it stood at the same whole pixels within
+// the piece.
 export type Stage = Readonly<{
+  /** Where the picture's top left corner stands on the screen, in whole pixels. */
+  at: Readonly<{ x: number; y: number }>;
   frame: Readonly<{ width: number; height: number }>;
   boxes: ReadonlyArray<Box>;
   ground: Ground;
@@ -316,7 +324,7 @@ const toHundredths = (length: number): number => Math.round(length * 100) / 100;
  * whole pixels and cut where its ground ends (the screen's edge, or the
  * edge of the panel it is on), and each of its elements in that frame.
  */
-const stageOf = (pieces: ReadonlyArray<Element>): Stage & Readonly<{ at: Sides }> => {
+const stageOf = (pieces: ReadonlyArray<Element>): Stage => {
   const boxes = pieces.map((piece) => piece.getBoundingClientRect());
   const painted = pieces
     .map((piece) => neededBy(piece, undefined))
@@ -352,7 +360,7 @@ const stageOf = (pieces: ReadonlyArray<Element>): Stage & Readonly<{ at: Sides }
   }
 
   return {
-    at,
+    at: { x: at.left, y: at.top },
     frame: { width: at.right - at.left, height: at.bottom - at.top },
     boxes: boxes.map((box) => ({
       x: toHundredths(box.left - at.left),
@@ -368,6 +376,8 @@ const stageOf = (pieces: ReadonlyArray<Element>): Stage & Readonly<{ at: Sides }
 const isNear = (a: number, b: number): boolean => Math.abs(a - b) <= 0.02;
 
 const isSameStage = (a: Stage, b: Stage): boolean =>
+  a.at.x === b.at.x &&
+  a.at.y === b.at.y &&
   a.frame.width === b.frame.width &&
   a.frame.height === b.frame.height &&
   a.ground === b.ground &&
@@ -420,7 +430,7 @@ export const framed = async (piece: Piece, root: HTMLElement): Promise<HTMLEleme
   hideAllBut(pieces);
   await frameDrawn();
 
-  const { at, ...seen } = stageOf(pieces);
+  const seen = stageOf(pieces);
   if (!isSameStage(seen, piece.stage)) {
     throw new Error(
       `The piece stands on another stage than its picture's: ${JSON.stringify(seen)}`,
@@ -431,8 +441,8 @@ export const framed = async (piece: Piece, root: HTMLElement): Promise<HTMLEleme
   frame.setAttribute("data-piece-frame", "");
   Object.assign(frame.style, {
     position: "fixed",
-    left: `${at.left}px`,
-    top: `${at.top}px`,
+    left: `${seen.at.x}px`,
+    top: `${seen.at.y}px`,
     width: `${seen.frame.width}px`,
     height: `${seen.frame.height}px`,
     pointerEvents: "none",
