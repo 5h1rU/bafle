@@ -94,7 +94,7 @@ export type Drawing = Readonly<{
   screen: ScreenName;
   scheme?: Scheme;
   /** What is done to the document once the app is in it, before its picture is taken: a page scrolled, a pointer laid on a row. */
-  arrange?: (root: HTMLElement) => Promise<void> | void;
+  arrange?: ((root: HTMLElement) => Promise<void> | void) | undefined;
 }>;
 
 /**

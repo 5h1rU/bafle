@@ -766,7 +766,7 @@ const maybeChangeOfTrack = (previous: Model, next: Model): OutMessage | undefine
  */
 const told = (previous: Model, result: UpdateReturnWithOutMessage): UpdateReturnWithOutMessage => {
   const followed = Update.combine(result.model, [
-    (handled) => ({ model: handled, commands: result.commands }),
+    (handled) => ({ model: handled, commands: result.commands ?? [] }),
     informIsland(previous),
   ]);
   return Update.withOutMessage(

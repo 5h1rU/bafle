@@ -102,7 +102,7 @@ const PAGE_EDGES_CLASS: Readonly<Record<PageEdges, string>> = {
  * content starts, and the name its own width is asked by, for a page whose
  * layout goes by that width and not the screen's (Search's: `search-wide`).
  */
-export type PageLook = Readonly<{ edges?: PageEdges; container?: "search" }>;
+export type PageLook = Readonly<{ edges?: PageEdges | undefined; container?: "search" }>;
 
 export const pageAttributes = (
   pageId: string,
