@@ -121,7 +121,7 @@ All new code lives under `web/src/ui/` until the final step moves it up to `web/
 - `update` pushes later with `Router.push(AppRoute, route).pipe(Command.asNoop)` (`Router.ts:323-343`). The route on screen is the root's Model; the URL is the Router's (`Router.ts:13-22`). Back and Forward arrive through `Router.subscription` (`Router.ts:732-736`) and cannot be blocked (`Router.ts:1958`). `Router.location()` exposes `action` (`Router.ts:118-135`, `209`).
 - A Command can await `X.get(args)`, which returns a fresh value or joins a fetch (`ui/src/Query.ts:244-262`), because the query cache is a framework service in Command bodies (`ui/src/Command.ts:283-316`). `peek` reads without fetching (`Query.ts:287-297`). `Router.prefetch` never reports when it is done (`Router.ts:977-988`).
 
-**Consequence.** Bafle's design carries over: the intention lives in the Model, `OpenPage` loads and waits for the pictures, and the push happens on commit. Back and Forward hold the screen while the same Command loads. BrowserRouter is mounted with `scroll: false, focus: false, announce: false`, because at settle it restores the window scroll, moves focus and announces the old page's `h1` (`BrowserRouter.ts:319-362`). Snapshots are dropped at settle (`Router.ts:2041-2051`), so a page mounted late starts from `init` and reads the warm cache. `get` from a Command is supported by the types and docs, with no worked example, so spike 5f proves it.
+**Consequence.** Bafle's design carries over: the intention lives in the Model, `OpenPage` loads and waits for the pictures, and the push happens on commit. Back and Forward hold the screen while the same Command loads. BrowserRouter is mounted with `scroll: false, focus: false, announce: false`, because at settle it restores the window scroll, moves focus and announces the old page's `h1` (`BrowserRouter.ts:319-362`). Snapshots are dropped at settle (`Router.ts:2041-2051`), so a page mounted late starts from `init` and reads the warm cache. Spike 5f proves it (`test/ui/spikes/firstFrame.test.ts`), with one change to the design: see "What the spikes found".
 
 ### 2. Keeping pages mounted (navigation rule 9)
 
@@ -132,7 +132,7 @@ All new code lives under `web/src/ui/` until the final step moves it up to `web/
 - A different component or key at a position is replaced (`kernel.ts:1357`, `1442-1454`). View functions and `h.lazy` are no identity boundary (`ui/src/View.ts:2298-2328`).
 - The Router saves window scroll only (`BrowserRouter.ts:321-343`, `415-421`).
 
-**Consequence.** Every page in the document is written on every render in its own keyed `PagePlace`, hidden and inert while it is kept, never through `keepAlive`. The kept album, artist, playlist, genre and station places are keyed by the page's id. Subscriptions and Mounts of hidden pages keep running, so the ones that must pause are gated on the Model. Spike 5b checks that `scrollTop` and `<img>` identity survive in a hidden place and are lost under `keepAlive`, and it stays as a regression test.
+**Consequence.** Every page in the document is written on every render in its own keyed `PagePlace`, hidden and inert while it is kept, never through `keepAlive`. The kept album, artist, playlist, genre and station places are keyed by the page's id. Subscriptions and Mounts of hidden pages keep running, so the ones that must pause are gated on the Model. Spike 5b confirms it (`test/ui/spikes/keptPages.test.ts`): a hidden place keeps the same `<img>`, still complete, and its `scrollTop`, and its child takes new props while hidden. `keepAlive` keeps the same node objects too, `<img>` included, but parks them in a DocumentFragment, so `scrollTop` comes back as 0, and a kept child shows the props it had when it was parked.
 
 ### 3. View transitions (How it looks 3 and 4, playback rules 10, 11 and 13)
 
@@ -152,7 +152,7 @@ This answer was refuted in part; the corrected answer is used.
 - PlayerProvider asks for `choose-track` and `island-appears`, and ExpandedPlayer for the face turns. Those are the only steps of their flushes that ask, and Stories assert the merged `viewTransitionTypes` for each case.
 - `canSelectCover` becomes a constant read once.
 
-If spike 5e finds a transition that cannot be derived, Bafle mounts through the custom host and keeps `entry.ts`'s document reads at the edge. Bafle keeps its own capture `popstate` listener and `data-shown-by-browser` either way, with `LetGoOfBrowserDrawing` running after `HtmlCommand.WaitForPaint` (`ui/src/html/HtmlCommand.ts:462-509`).
+Spike 5e found transitions that cannot be derived, so Bafle mounts through the custom host and keeps `entry.ts`'s document reads at the edge: see "What the spikes found". Bafle keeps its own capture `popstate` listener and `data-shown-by-browser` either way, with `LetGoOfBrowserDrawing` running after `HtmlCommand.WaitForPaint` (`ui/src/html/HtmlCommand.ts:462-509`).
 
 ### 4. Sound inside the tap (playback rule 5)
 
@@ -169,7 +169,7 @@ If spike 5e finds a transition that cannot be derived, Bafle mounts through the 
 **Consequence.**
 
 - The UI entry provides `Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler("async", (f) => { let on = true; queueMicrotask(() => on && f()); return () => { on = false } }))` around `BrowserHost.mount`. Command bodies then start in a microtask of the tap's task, as under Foldkit. StartPlayback stays an ordinary `concurrent` Command whose first act is `engine.start`.
-- As a second line, `AudioEngine` gains a synchronous, idempotent `unlock` called from a shell Mount's trusted capture listener.
+- `AudioEngine` gains a synchronous, idempotent `unlock` called from a shell Mount's trusted capture listener. Spike 5c made this the first line, not the second: see "What the spikes found".
 - `Refused` stays visible on the island.
 - Spike 5c measures in which task `play()` runs, and the check on an iPhone gates step 15.
 - What this costs: Effect's own fibers no longer yield to paint between tasks, as under Foldkit. The dock's motion and the 250 ms progress are measured under it.
@@ -209,6 +209,19 @@ Gaps:
 - **Search's debounce.** It goes through at once for a fresh or in-flight entry (`ui/src/internal/queryRun.ts:391-427`). With `Infinity`, a term searched before shows at once, and `WaitForTypingPause` asks it again behind its results (rule 8). Spike 5g confirms it.
 - **The connection's first value.** `onConnectivity` sends the current value at start (`ui/src/html/HtmlSubscription.ts:1026-1092`), so `update` ignores a value equal to `model.connection`.
 - **Wait spans.** Each Command runs under a root span named after it (`commandRun.ts:210-217`), and a fetch reached through `get` starts its own trace (`Query.ts:5029-5048`). So the waits are measured around `get` in `OpenPage` and `AskAhead`, and `OpenPage` annotates its span with the page kind. `timing.ts`'s `nameOf` reads that annotation, so the measures stay `AlbumDetail: pictures` as `CLAUDE.md` rule 1 cites them.
+
+## What the spikes found
+
+Each spike is a test under `test/ui/spikes/`, run in Chromium, with a counterpart that shows it can fail, and each was checked by a second reader against the installed source.
+
+- **5a, links (holds).** `AppLink` as planned: an href, and a `click` handler with `{ preventDefault: true }` that sends `ClickedLink` for the primary button with no modifier key, and `undefined` otherwise. A plain click moves neither the URL nor the history; `Router.push` from `update` then adds exactly one entry; a modified click reaches the browser untouched. A plain anchor is followed at once. For tests: a harness that mounts with the Router builds its Layers for the mount's whole life (`Layer.launch`, or `Layer.buildWithScope` into the test's Scope); wrapped in `Effect.provide`, the Router's document listener is removed before the first click. On a Mac a real Control+click is a `contextmenu`, so tests dispatch it.
+- **5b, kept pages (holds).** As in answer 2. Pages stay in hidden places; `keepAlive` is never used for a page.
+- **5c, sound inside the tap (holds in part).** Under `MicrotaskScheduler` (`src/ui/scheduler.ts`, which the entry and the spikes share) a Command's body runs inside the click's own dispatch, before the click reaches the window, with no task in between; under `HtmlScheduler` it runs in a later task. A transition asked in the same update does not move it out. But while a view transition is held, from `startViewTransition` until its update has run, a message to a component whose ancestor is dirty waits and is sent again in a later task (`ui/src/internal/transitionRun.ts:33-39`, `kernel.ts:603-606`), out of the gesture. `PlayerProvider` is a child of `App`, which is dirty in exactly the flushes that ask for a page's transition, so a key or a system control pressed in that window starts its Command outside the gesture. So `unlock` is the first line: a shell Mount's capture listener for trusted `pointerdown` and `keydown` calls `AudioEngine.unlock` in the event's own task, whatever the kernel does after. `navigator.userActivation.isActive` tells nothing in Chromium (it stays true for seconds), so the tests rely on the order of tasks. Still to do: `pnpm dev:ui --host` on the LAN and a first tap on an iPhone that must sound, before step 15.
+- **5d, SVG filters (holds).** `pnpm patch` works on the pkg.pr.new snapshot: `patches/@effect__ui@0.0.0.patch` adds `feGaussianBlur` (the one filter Bafle draws) to `svgTags` in the runtime (`dist/html/internal/elements.js`), the types (`dist/html/Html.d.ts`, with its attributes) and the source the skill reads. It is keyed `@effect/ui@0.0.0`, the version of every snapshot, so a new snapshot re-applies it, and `pnpm install` fails loudly if upstream changed those lines. It stays beside Foldkit's patch until step 20.
+- **5e, view transitions (holds in part).** Under `BrowserHost`, `$.viewTransition(types)` reaches `document.startViewTransition` with those types. A host spread from `BrowserHost.makeHost(document)` with a `viewTransition(update, types)` hook, mounted with `Renderer.mount` under `Renderer.layer(host)` and `Html.Host`, is called before the flush renders and can veto (call `update()` itself) or retype. From the two Models alone `transitionOf` can derive: the keyboard and screen-width vetoes, the queue column, the face turns, the same page, section against detail, a sheet swiped away, the player opening and closing, `choose-track` and `island-appears`. Two cases need the document: `answersBrowser` (the browser drew the history move itself) and `hasPicture` (whether the outgoing screen draws a picture under the flight's name), which decides open-detail against push-page, close-detail against pop-page, `choose-track` for Next, Previous and media keys, and every move with no tap behind it (Back, Forward, a direct link). So the shell mounts through the custom host from step 11 on, and the hook keeps `entry.ts`'s reads. Leaving `mountRoot` costs what it provides: the default scheduler (Bafle provides its own), hot reload, devtools, and the document services (`GlobalEvents`, `AnimationFrames`, `MediaQueries`, `Images`, `Visibility`, `Connectivity`), each to be provided by hand or shown unneeded in step 11. The hook redoes the checks `dom.ts` makes before starting a transition (support, reduced motion, typed transitions) and catches `ready` and `finished`. The spike does not show that the update is drawn inside the transition's callback; step 11 checks it with the first real transition.
+- **5f, the first frame (holds).** A page mounted on `SucceededOpenPage`, after `OpenPage` awaited `get`, never puts Initial in the document, under either scheduler, and its own watch joins the stored result without fetching again. `OpenPage` has to be a `Command.Service`: a `Command.make` body may need framework services only, and `get` needs the query's service. Its layer yields the query services it calls and provides only those to the body: capturing the whole build context with `Effect.context` would also carry the layer's Scope and span. `peek`, which needs only the cache, works in any Command and never fetches.
+- **5g, Search's cache (holds).** With `staleTime` and `idleTimeToLive` at `"Infinity"`, a term searched before shows its results at once, with no debounce and no fetch, and a new term keeps the previous results, busy, while it waits. Asking a known term again behind its results is Bafle's own `WaitForTypingPause` and `invalidate`; the runtime would not do it, and a lower `staleTime` would show the previous term for the debounce first. Step 13 tests the invalidation.
+- **5h, the clock (holds).** A `TestClock` provided around the mount reaches the sleeps of Commands and Subscriptions under `BrowserHost` in the real document, and wraps the app's Scheduler. The picture driver uses it: everything on Effect's Clock stands still until a scenario adjusts it (the 400 ms activity delay, `PICTURE_WAIT`, the 10 s timeout, the typing pause, the marquee, `SOUND_PLACE_EVERY`, staleness); promises, images, animation frames and timers inside Mounts still run on real time. Give `TestClock.layer` a `warningDelay` so a scene that never adjusts is quiet.
 
 ## Strategy
 
@@ -280,9 +293,9 @@ Rules for every step:
    - Check that one copy of `effect` resolves (`pnpm why effect`) and keep the `optimizeDeps` note in `vite.config.ts` true for both configs.
    - Verified by typecheck, `build:ui` and the routes test, which runs the table with the four known differences above marked, and not with identical printed URLs.
    - Green: everything, plus the UI build.
-5. **Spikes, each kept as a browser-mode test under `test/ui/spikes/`.** Each result is written into this file's answers.
+5. **Spikes, each kept as a browser-mode test under `test/ui/spikes/`.** Done: every spike holds or holds in part, and what each found is in "What the spikes found". The iPhone half of 5c is still to do, and gates step 15.
    - a. An `AppLink` click leaves `location` and `history.length` unchanged until `Router.push`. A modified click passes through.
-   - b. A page in a hidden place keeps `scrollTop` and the identity of its `<img>` across a round trip, and `keepAlive` loses them.
+   - b. A page in a hidden place keeps `scrollTop` and the identity of its `<img>` across a round trip, and `keepAlive` loses the `scrollTop`.
    - c. Under the microtask Scheduler, `engine.start` runs before a `MessageChannel` marker posted in the click fires, even with `choose-track` asked in the same update. Under `HtmlScheduler` it runs after. Then `pnpm dev:ui --host` on the LAN, and a first tap on an iPhone that brings the island must sound.
    - d. `pnpm patch @effect/ui` adds the `fe*` tags to `svgTags`, and an `feGaussianBlur` built with `h` blurs.
    - e. `transitionOf` from the Model gives the right merged types for every case in `main.ts:2090-2192`. If a case cannot be derived, a custom host built with `BrowserHost.makeHost` and `Renderer.mount` vetoes it.
@@ -317,6 +330,7 @@ Rules for every step:
       - the Tracer that writes the waits to the User Timing, named in `src/ui/entry.ts` (deferred from step 4);
       - `src/ui/App.ts` with `OpenPage`, `RefreshPage`, `AskAhead`, the hidden `PagePlace`s, `DockNavigation` (Bafle's own list, so the 48rem width stays the style sheet's), the notice, `HoldDockMotion`, the subscriptions, the `transitionOf` wrapper and `restore: false`;
       - `src/ui/pages/HomePage.ts`;
+      - `src/ui/entry.ts` mounting the shell through the custom host of spike 5e, with the document services it then provides itself, and the `unlock` capture Mount of spike 5c;
       - the Effect UI whole-app driver in `draw.ts` (`BrowserHost.mountEffect` over `Router.memory`, `ui/src/Router.ts:2254`).
     - Verified by:
       - Stories for `OpenPage`'s Succeeded, Failed and held outcomes;
@@ -377,7 +391,7 @@ Rules for every step:
 
 **Navigation 1 (hold until data and first pictures)**
 
-- A page mounted after `get` might paint Initial for one frame. Spike 5f checks it.
+- A page mounted after `get` paints its data in its first frame, never Initial (spike 5f).
 - A background refetch writes without the 300 ms picture wait. That is accepted, because a refreshed list rarely brings new first pictures.
 - The swap for a page already held is one Command hop later than today, through `OpenPage`'s `peek`. Measure it in step 11. If it costs a frame before the transition, the root declares per-kind query entries on the destination and decides from `$.queries`.
 
@@ -467,7 +481,7 @@ Rules for every step:
 
 **How it looks 3 and 4 (transitions)**
 
-- There are no document reads at transition time. Derive them from the Model, or use the custom host after spike 5e.
+- There are no document reads at transition time on `BrowserHost.mount`. What the Model can say is derived there (`transitionOf`), and what only the document knows (`hasPicture`, `answersBrowser`) is read in the custom host's `viewTransition` hook (spike 5e).
 - The browser's own drawing is not held beyond the popstate flush. Keep `data-shown-by-browser` and `LetGoOfBrowserDrawing`.
 
 **How it looks 8 (installs, offline)**

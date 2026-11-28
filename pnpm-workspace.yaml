@@ -45,6 +45,7 @@ catalog:
   vitest: 5.1.1
 
 patchedDependencies:
+  '@effect/ui@0.0.0': patches/@effect__ui@0.0.0.patch
   foldkit@0.170.0: patches/foldkit@0.170.0.patch
 
 permissions:
