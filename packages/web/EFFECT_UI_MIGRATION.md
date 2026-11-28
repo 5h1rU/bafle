@@ -271,12 +271,14 @@ Rules for every step:
 4. **Scaffold the UI app.**
    - Touches:
      - `web/index-ui.html`, `web/vite.ui.config.ts`, the scripts `dev:ui` (another port) and `build:ui` (to `dist-ui`), and `build:ui` added to the CI workflow;
-     - `src/ui/entry.ts`: `BrowserHost.mount` with `fallback`, `BrowserRouter.layer({ routes: AppRoute, scroll: false, focus: false, announce: false })`, the microtask Scheduler, `FetchHttpClient`, `CatalogConnection` and the Tracer;
+     - `src/ui/entry.ts`: `BrowserHost.mount` with `fallback`, `BrowserRouter.layer({ routes: AppRoute, scroll: false, focus: false, announce: false })`, the microtask Scheduler, the address tidied before the Router reads it (`tidiedAddress`: an escape that does not decode is written `%25`, since `Route.resolve` gives no route for a path segment that does not decode, `Route.ts:853-857`, and the Router dies on it, `Router.ts:1467-1473`), and a failed launch logged and shown in `#root`, which `fallback` does not cover. `FetchHttpClient` and `CatalogConnection` come with the queries that use them (step 6), and the Tracer with the waits it writes (step 11);
      - `src/ui/routes.ts` (`Route.union`);
      - an `App` that draws only the shell's frame, with `restore: false`;
-     - `test/ui/routes.test.ts`, which runs step 3's URL table against `AppRoute` with identical printed URLs.
+     - `test/ui/routes.test.ts`, which runs step 3's URL table against `AppRoute`, each given address to its place, each place to its written address, and each written address back to its place, as three tests, plus the addresses with an escape that does not decode, through `tidiedAddress`. Every given address leads to the table's place but `/track/`. Four entries are `test.fails`, each with its NOTE, and wait on a decision before step 19:
+       - a search's spaces are printed `%20` by Effect UI and `+` by the table (`/search?q=daft%20punk`, `/search?q=daft+punk`, `/search?q=%20%20`): Route prints a value with `encodeURIComponent` (`Route.ts:532-543`), and a Schema on `q` cannot write `+`, which is escaped again. Both forms are read as the same term. Either the table writes `%20`, or the Router is patched.
+       - `/track/` is NotFound `/track` in Effect UI and NotFound `/track/` in the table: Route strips a trailing slash before it matches (`Route.ts:849-851`), and the BrowserRouter replaces the address with the tidied one. Either the table drops the slash for NotFound as it does for the sections, or the difference is kept, since both say the page is not there.
    - Check that one copy of `effect` resolves (`pnpm why effect`) and keep the `optimizeDeps` note in `vite.config.ts` true for both configs.
-   - Verified by typecheck, `build:ui` and the routes test.
+   - Verified by typecheck, `build:ui` and the routes test, which runs the table with the four known differences above marked, and not with identical printed URLs.
    - Green: everything, plus the UI build.
 5. **Spikes, each kept as a browser-mode test under `test/ui/spikes/`.** Each result is written into this file's answers.
    - a. An `AppLink` click leaves `location` and `history.length` unchanged until `Router.push`. A modified click passes through.
@@ -289,7 +291,7 @@ Rules for every step:
    - h. A `TestClock` reaches Command bodies under BrowserHost, or the picture driver stubs those timers.
    - Green: everything. A spike that fails stops the plan at the rule it guards, and this file is revised before going on.
 6. **Catalog queries.**
-   - Touches: `src/ui/catalog/CatalogError.ts`, `src/ui/queries/asking.ts` and the 11 query files, `src/ui/queries/catalogLayer.ts`, `src/ui/view/firstPictures.ts` keyed by route kind and value (built from the current one's choices), and `test/ui/protocol.test.ts`.
+   - Touches: `src/ui/catalog/CatalogError.ts`, `src/ui/queries/asking.ts` and the 11 query files, `src/ui/queries/catalogLayer.ts`, `FetchHttpClient` and `CatalogConnection` in `src/ui/entry.ts` (deferred from step 4), `src/ui/view/firstPictures.ts` keyed by route kind and value (built from the current one's choices), and `test/ui/protocol.test.ts`.
    - The test runs over `WorkingCatalog`, `BrokenCatalog` and a client that throws. It covers values, `Option.none` for each NotFound, `CatalogUnavailable` and `Unreachable`, and a 10 s timeout under `TestClock`.
    - Green: everything. The Foldkit catalog stays in use.
 7. **Services and fakes.**
@@ -312,6 +314,7 @@ Rules for every step:
     - Green: everything.
 11. **The shell and Home.**
     - Touches:
+      - the Tracer that writes the waits to the User Timing, named in `src/ui/entry.ts` (deferred from step 4);
       - `src/ui/App.ts` with `OpenPage`, `RefreshPage`, `AskAhead`, the hidden `PagePlace`s, `DockNavigation` (Bafle's own list, so the 48rem width stays the style sheet's), the notice, `HoldDockMotion`, the subscriptions, the `transitionOf` wrapper and `restore: false`;
       - `src/ui/pages/HomePage.ts`;
       - the Effect UI whole-app driver in `draw.ts` (`BrowserHost.mountEffect` over `Router.memory`, `ui/src/Router.ts:2254`).
@@ -494,6 +497,7 @@ Re-run the spikes in `test/ui/spikes/` and check each item against the new sourc
 - **Keep-alive and hidden children.** `keepAlive` still moves nodes out of the document (`keptRun.ts:252-276`), and a child written under `hidden` still pairs in place (`kernel.ts:1330-1347`).
 - **View transitions.** Look for a veto or a document hook on `BrowserHost.mount` or on a step. If one appears, the custom host and part of `transitionOf` can go. Check whether stilling now covers a page that arrives after a UA-drawn pop. The `browser-router-ua-visual-transition` changeset is absent from dec1ca9.
 - **The scheduler.** `BrowserHost` still uses `HtmlScheduler` only when no Scheduler is provided (`BrowserHost.ts:611-617`), and `fork` still yields first (`fork.ts:39-51`). Watch for a public way to run a Command inside its event, which would let the Scheduler override go.
+- **Escapes that do not decode.** `Route.resolve` still gives `Option.none()` for a path segment `decodeURIComponent` refuses (`Route.ts:853-857`), and a search pair it refuses still makes the address the catch-all (`Route.ts:513-521`, `:859`). If either reaches the catch-all or keeps the pair, `tidiedAddress` in `src/ui/routes.ts` can go.
 - **SVG tags.** Look for `fe*` tags in `svgTags` (`elements.ts:4-30`). Drop the patch when they land.
 - **Head and style.** Look for a `style` or `media` meta in HtmlHead (`HtmlHead.ts:263-459`). `PaintSystemBar` and the two `theme-color` metas in `index.html` depend on it.
 - **Queries.**

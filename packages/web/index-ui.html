@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- The Effect UI app's page (`vite.ui.config.ts`), beside the Foldkit app's `index.html`
+         until the switch: the head that the app itself needs, and none of what a crawler, a home
+         screen or a launch reads, which stays the Foldkit page's until then. The mark that stands
+         while the app loads (`#splash`) comes with the shell's launch. -->
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: light)"
+      content="#efdfec"
+      data-canvas="#fbf7fa"
+    />
+    <meta
+      name="theme-color"
+      media="(prefers-color-scheme: dark)"
+      content="#160f15"
+      data-canvas="#160f15"
+    />
+    <link href="/src/styles.css" rel="stylesheet" />
+    <title>Bafle</title>
+  </head>
+  <!-- iOS Safari applies :active to a touch only where a touch listener is in
+       reach. This empty one makes a pressed row answer the finger at once. -->
+  <body ontouchstart="">
+    <div id="root"></div>
+    <script type="module" src="/src/ui/entry.ts"></script>
+  </body>
+</html>

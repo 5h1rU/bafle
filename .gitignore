@@ -1,5 +1,7 @@
 node_modules/
 dist/
+# The Effect UI app's build, beside the Foldkit app's until the switch (`packages/web/vite.ui.config.ts`).
+dist-ui/
 design/
 .alchemy/
 .wrangler/

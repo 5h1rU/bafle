@@ -6,9 +6,11 @@
   ],
   "ignorePatterns": [
     "dist/",
+    "dist-ui/",
     "node_modules/",
     "**/*.d.ts",
     "vite.config.ts",
+    "vite.ui.config.ts",
     "vitest.config.ts",
     "public/"
   ],
