@@ -9,6 +9,7 @@ import { Message } from "../../src/message.ts";
 import { Model } from "../../src/model.ts";
 import { view } from "../../src/view.ts";
 import { crashView } from "../../src/view/crash.ts";
+import { type Piece, SCREENS, type Scheme, type ScreenName, framed } from "./frame.ts";
 
 import "../../src/styles.css";
 
@@ -18,17 +19,7 @@ import "../../src/styles.css";
 // over, drawn by the app's own view into a real browser, with the style
 // sheet the app ships. Nothing here knows what a page looks like.
 
-/** The two screens the app is laid out for: a phone's, and a desktop's, where the player does not expand. */
-export const SCREENS = {
-  Phone: { width: 390, height: 844 },
-  Desktop: { width: 1280, height: 800 },
-} as const;
-
-export type ScreenName = keyof typeof SCREENS;
-
 const OF_SCREEN = { Phone: "Compact", Desktop: "Desktop" } as const;
-
-export type Scheme = "light" | "dark";
 
 /**
  * The Commands of the components the app is built from (a menu's fading in,
@@ -95,20 +86,22 @@ export type Drawing = Readonly<{
   scheme?: Scheme;
   /** What is done to the document once the app is in it, before its picture is taken: a page scrolled, a pointer laid on a row. */
   arrange?: ((root: HTMLElement) => Promise<void> | void) | undefined;
+  /** One piece of what is drawn, alone in a frame of its own, in place of the whole screen (`frame.ts`). */
+  piece?: Piece | undefined;
 }>;
 
 /**
  * Draws the app as the Model says, on a screen of the size named, and
  * compares what is seen with the picture kept under `name`. The picture is
  * of the whole screen, with what the app draws outside its own root (a
- * menu, the song being carried).
+ * menu, the song being carried), or of the one piece the drawing names.
  */
 export const looksAs = async (name: string, drawing: Drawing): Promise<void> => {
-  const { screen, scheme = "light", arrange } = drawing;
+  const { screen, scheme = "light", arrange, piece } = drawing;
   // What the app would have been told by the window it is in.
   const model = update(drawing.model, Message.ChangedScreen({ screen: OF_SCREEN[screen] })).model;
 
-  await pictured(name, { screen, scheme, arrange }, (container) =>
+  await pictured(name, { screen, scheme, arrange, piece }, (container) =>
     Runtime.embed(
       Runtime.makeElement({
         Model,
@@ -144,9 +137,18 @@ export const stoppedLooksAs = (name: string, screen: ScreenName, scheme: Scheme 
     ),
   );
 
+/** What the picture is taken of: the whole screen, or the frame round the one piece. */
+const seenOf = (piece: Piece | undefined, root: HTMLElement): Promise<HTMLElement> =>
+  piece === undefined ? Promise.resolve(document.body) : framed(piece, root);
+
 const pictured = async (
   name: string,
-  { screen, scheme, arrange }: Pick<Drawing, "screen" | "arrange"> & Readonly<{ scheme: Scheme }>,
+  {
+    screen,
+    scheme,
+    arrange,
+    piece,
+  }: Pick<Drawing, "screen" | "arrange" | "piece"> & Readonly<{ scheme: Scheme }>,
   start: (container: HTMLElement) => Readonly<{ dispose: () => void }>,
 ): Promise<void> => {
   const { width, height } = SCREENS[screen];
@@ -173,7 +175,7 @@ const pictured = async (
   await document.fonts.ready;
   await frame();
 
-  await expect.element(page.elementLocator(document.body)).toMatchScreenshot(name);
+  await expect.element(page.elementLocator(await seenOf(piece, root))).toMatchScreenshot(name);
 };
 
 /** The page under `selector` scrolled this far down, as a listener would have left it. */

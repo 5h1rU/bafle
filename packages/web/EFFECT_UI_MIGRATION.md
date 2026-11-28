@@ -318,9 +318,11 @@ Rules for every step:
    - Green: everything.
 8. **Piece pictures, added on purpose.**
    - Touches: `test/visual/pieces.visual.test.ts` with a small Foldkit harness for tile states (rest, opening, failed), row states (rest, sounding, failed, no audio), a row menu open, the island on phone and desktop, the sheet's head, and a queue row. Dispatch "Draw the pictures again" once, and look at the commit CI makes.
+   - What both drivers share names no framework: `test/visual/pieces.ts` gives each piece's name, its state as plain values (which track or tile, opening or failed, sounding, refused, no audio, menu open, which lines of the island travel) and, per screen, its stage; `test/visual/frame.ts` says what a stage is. A stage is the picture's size, each element's box in it (where it stands and the width it is laid out at), the ground token round it, and the edges where that ground ends short of the room the piece wants (the screen's edge, or the queue column's panel). The Foldkit driver draws each piece where the app draws it, holds the document to the state and the stage, and fails if either differs.
    - Green: everything, with more pictures.
 9. **Leaf views.**
    - Touches: `src/ui/components/*` as in the table, with the menu variants renamed to the kit's attributes as whole class lists, and `test/ui/pieces.visual.test.ts` mounting each piece with `BrowserCase.mount` (`ui/src/html/testing/BrowserCase.ts:20-60`) under the same picture names.
+   - The Effect UI driver reads `test/visual/pieces.ts`: for each picture it builds the stage (a box of the frame's size on the screen named, painted with the ground token, the piece placed at its box and laid out at its width), gives the piece its state as props, and gives it what its variants read off the ancestors the app draws it in (the dock's and the list's attributes, the screen). Its pictures are the Foldkit driver's: `resolveScreenshotPath` in `vitest.config.ts` sends a `*.visual.test.ts` under `test/ui` to `test/visual`, so both compare with the same files, in CI and on the Mac.
    - `PORTED` += the piece names.
    - Green: everything, with both drivers on the pieces.
 10. **Kit and small components.**

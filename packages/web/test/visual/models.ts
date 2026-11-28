@@ -1,6 +1,8 @@
 import * as Option from "effect/Option";
 import type { Catalog } from "../../src/catalog.ts";
+import type { TrackSummary } from "@bafle/domain/Catalog/Track";
 import { Message } from "../../src/message.ts";
+import type { Model } from "../../src/model.ts";
 import * as Player from "../../src/player/index.ts";
 import {
   after,
@@ -11,6 +13,7 @@ import {
   changedUrl,
   chose,
   choseFromPlayer,
+  choseFromRow,
   clickedLink,
   genrePath,
   nextId,
@@ -33,7 +36,9 @@ import {
   fullPlaylist,
   fullStation,
   fullTrack,
+  secondTrack,
   shortAlbum,
+  tracks,
   trending,
 } from "./catalog.ts";
 
@@ -184,3 +189,24 @@ export const homeStale = answered(
   chose(answered(chose(home, "/new"), saying(reply.newMusic, trending), "/new"), "/"),
   reply.homeRefused,
 );
+
+// PIECES
+
+/** New, with its second song's page asked from its row's menu and the catalog not answering: the row says so. */
+export const rowFailed = answered(
+  after(newMusic, choseFromRow("New", secondTrack.id, "OpenSong")),
+  reply.trackRefused,
+);
+
+const soundingFrom = (track: TrackSummary): Model =>
+  after(
+    newMusic,
+    Message.ClickedPlayTrack({ trackId: track.id, from: "New" }),
+    said(1, "Sounding", 42),
+  );
+
+/** New, a song sounding whose title and artist fit on the island. */
+export const soundingTitleFits = soundingFrom(secondTrack);
+
+/** New, a song sounding whose title is too long for the island, and on a phone its artist too: each such line a marquee, at rest. */
+export const soundingTitleTravels = soundingFrom(tracks[6]!);
