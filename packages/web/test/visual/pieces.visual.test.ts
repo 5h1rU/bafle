@@ -1,11 +1,11 @@
 import * as Record from "effect/Record";
 import { describe, expect, test } from "vitest";
-import type { Model } from "../../src/model.ts";
 import { TILE_ATTRIBUTES } from "../../src/view/layout.ts";
 import { tracks } from "./catalog.ts";
 import { type Drawing, looksAs, pressed } from "./draw.ts";
 import { type ScreenName, found, foundIn } from "./frame.ts";
-import * as Models from "./models.ts";
+import * as Scenarios from "./scenarios.ts";
+import type { Scenario } from "./scenarios.ts";
 import {
   PIECES,
   type PieceDrawing,
@@ -17,7 +17,7 @@ import {
 // THE PIECES THE APP IS BUILT FROM, LOOKED AT ONE BY ONE
 
 // Each picture is of one piece, drawn by the app's own view where the app
-// draws it, from a Model reached by the app's own `update`, and alone on
+// draws it, in the state a scenario leaves the app in (`scenarios.ts`), and alone on
 // the stage written down for it (`pieces.ts`, `frame.ts`). What the piece
 // is drawn as is said there in plain values, and the document is held to
 // them before the picture is taken.
@@ -130,36 +130,36 @@ const holds = (
 // Command, which is not run here, so the line is at rest.
 const measured = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 400));
 
-/** What the app is given to draw each piece in its state: the Model, and what is done once it is drawn. */
+/** What the app is given to draw each piece in its state: the scenario, and what is done once it is drawn. */
 const FOLDKIT: Readonly<
-  Record<PieceName, Readonly<{ model: Model; arrange?: Drawing["arrange"] }>>
+  Record<PieceName, Readonly<{ scenario: Scenario; arrange?: Drawing["arrange"] }>>
 > = {
-  "tile-album-rest": { model: Models.home },
-  "tile-artist-rest": { model: Models.home },
-  "tile-playlist-rest": { model: Models.home },
-  "tile-genre-rest": { model: Models.genres },
-  "tile-station-rest": { model: Models.radio },
-  "tile-album-opening": { model: Models.albumOpening },
-  "tile-album-failed": { model: Models.albumFailedFromTile },
-  "row-rest": { model: Models.newMusic },
-  "row-album-rest": { model: Models.album },
-  "row-sounding": { model: Models.sounding },
-  "row-failed": { model: Models.rowFailed },
-  "row-no-audio": { model: Models.newMusic },
+  "tile-album-rest": { scenario: Scenarios.home },
+  "tile-artist-rest": { scenario: Scenarios.home },
+  "tile-playlist-rest": { scenario: Scenarios.home },
+  "tile-genre-rest": { scenario: Scenarios.genres },
+  "tile-station-rest": { scenario: Scenarios.radio },
+  "tile-album-opening": { scenario: Scenarios.albumOpening },
+  "tile-album-failed": { scenario: Scenarios.albumFailedFromTile },
+  "row-rest": { scenario: Scenarios.newMusic },
+  "row-album-rest": { scenario: Scenarios.album },
+  "row-sounding": { scenario: Scenarios.sounding },
+  "row-failed": { scenario: Scenarios.rowFailed },
+  "row-no-audio": { scenario: Scenarios.newMusic },
   "row-menu-open": {
-    model: Models.sounding,
+    scenario: Scenarios.sounding,
     arrange: pressed(`More: ${trackOf(PIECES["row-menu-open"].state.trackId).title}`),
   },
-  "island-sounding-title-fits": { model: Models.soundingTitleFits, arrange: measured },
-  "island-sounding-title-travels": { model: Models.soundingTitleTravels, arrange: measured },
-  "sheet-head": { model: Models.expanded },
-  "queue-row": { model: Models.expandedQueue },
-  "queue-next-card": { model: Models.queueBeside },
+  "island-sounding-title-fits": { scenario: Scenarios.soundingTitleFits, arrange: measured },
+  "island-sounding-title-travels": { scenario: Scenarios.soundingTitleTravels, arrange: measured },
+  "sheet-head": { scenario: Scenarios.expanded },
+  "queue-row": { scenario: Scenarios.expandedQueue },
+  "queue-next-card": { scenario: Scenarios.queueBeside },
 };
 
 /** On a desktop's screen the queue is the column beside the page. */
-const FOLDKIT_ON_DESKTOP: Readonly<Partial<Record<PieceName, Model>>> = {
-  "queue-row": Models.queueBeside,
+const FOLDKIT_ON_DESKTOP: Readonly<Partial<Record<PieceName, Scenario>>> = {
+  "queue-row": Scenarios.queueBeside,
 };
 
 const SCREEN_NAMES: ReadonlyArray<ScreenName> = ["Phone", "Desktop"];
@@ -172,12 +172,12 @@ for (const [name, { state, on }] of Record.toEntries<PieceName, PieceDrawing>(PI
         continue;
       }
       const { stage, schemes } = drawnOn;
-      const { model, arrange } = FOLDKIT[name];
+      const { scenario, arrange } = FOLDKIT[name];
       for (const scheme of schemes) {
         const picture = pictureName(name, screen, scheme);
         test(picture, () =>
           looksAs(picture, {
-            model: (screen === "Desktop" ? FOLDKIT_ON_DESKTOP[name] : undefined) ?? model,
+            scenario: (screen === "Desktop" ? FOLDKIT_ON_DESKTOP[name] : undefined) ?? scenario,
             screen,
             scheme,
             arrange,

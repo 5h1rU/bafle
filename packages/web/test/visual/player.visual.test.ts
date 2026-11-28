@@ -1,42 +1,50 @@
 import { describe, test } from "vitest";
 import { userEvent } from "vitest/browser";
 import { looksAs, pressed, scrolled } from "./draw.ts";
-import * as Models from "./models.ts";
+import * as Scenarios from "./scenarios.ts";
 
 // THE PLAYER, LOOKED AT
 
 describe("the island", () => {
   test("over the navigation, on a phone", () =>
-    looksAs("island-phone", { model: Models.sounding, screen: "Phone" }));
+    looksAs("island-phone", { scenario: Scenarios.sounding, screen: "Phone" }));
 
   test("on the dark page", () =>
-    looksAs("island-phone-dark", { model: Models.sounding, screen: "Phone", scheme: "dark" }));
+    looksAs("island-phone-dark", {
+      scenario: Scenarios.sounding,
+      screen: "Phone",
+      scheme: "dark",
+    }));
 
   test("in the navigation's row, once the page is scrolled", () =>
     looksAs("island-docked-phone", {
-      model: Models.soundingScrolled,
+      scenario: Scenarios.soundingScrolled,
       screen: "Phone",
       arrange: scrolled("#new-page", 300),
     }));
 
   test("on a desktop's screen, with the progress in its chin", () =>
-    looksAs("island-desktop", { model: Models.sounding, screen: "Desktop" }));
+    looksAs("island-desktop", { scenario: Scenarios.sounding, screen: "Desktop" }));
 
   test("on a desktop's dark page", () =>
-    looksAs("island-desktop-dark", { model: Models.sounding, screen: "Desktop", scheme: "dark" }));
+    looksAs("island-desktop-dark", {
+      scenario: Scenarios.sounding,
+      screen: "Desktop",
+      scheme: "dark",
+    }));
 });
 
 describe("a row's menu", () => {
   test("open on a phone", () =>
     looksAs("row-menu-phone", {
-      model: Models.sounding,
+      scenario: Scenarios.sounding,
       screen: "Phone",
       arrange: pressed("More: Kerala"),
     }));
 
   test("open on a desktop", () =>
     looksAs("row-menu-desktop", {
-      model: Models.sounding,
+      scenario: Scenarios.sounding,
       screen: "Desktop",
       arrange: pressed("More: Kerala"),
     }));
@@ -45,7 +53,7 @@ describe("a row's menu", () => {
 describe("a row under the pointer", () => {
   test("lights its whole surface", () =>
     looksAs("row-hovered-desktop", {
-      model: Models.newMusic,
+      scenario: Scenarios.newMusic,
       screen: "Desktop",
       arrange: async (root) => {
         const row = root.querySelector("#new-page [data-row-play]");
@@ -59,20 +67,24 @@ describe("a row under the pointer", () => {
 
 describe("the player expanded", () => {
   test("on the song's face", () =>
-    looksAs("player-song-phone", { model: Models.expanded, screen: "Phone" }));
+    looksAs("player-song-phone", { scenario: Scenarios.expanded, screen: "Phone" }));
 
   test("on the song's face, on the dark page", () =>
-    looksAs("player-song-phone-dark", { model: Models.expanded, screen: "Phone", scheme: "dark" }));
+    looksAs("player-song-phone-dark", {
+      scenario: Scenarios.expanded,
+      screen: "Phone",
+      scheme: "dark",
+    }));
 
   test("on the queue's face", () =>
-    looksAs("player-queue-phone", { model: Models.expandedQueue, screen: "Phone" }));
+    looksAs("player-queue-phone", { scenario: Scenarios.expandedQueue, screen: "Phone" }));
 
   test("on the face of the song's details", () =>
-    looksAs("player-details-phone", { model: Models.expandedDetails, screen: "Phone" }));
+    looksAs("player-details-phone", { scenario: Scenarios.expandedDetails, screen: "Phone" }));
 
   test("with its menu open", () =>
     looksAs("player-menu-phone", {
-      model: Models.expanded,
+      scenario: Scenarios.expanded,
       screen: "Phone",
       arrange: pressed(/^More: /),
     }));
@@ -80,11 +92,11 @@ describe("the player expanded", () => {
 
 describe("the queue beside the page", () => {
   test("on a desktop", () =>
-    looksAs("queue-column-desktop", { model: Models.queueBeside, screen: "Desktop" }));
+    looksAs("queue-column-desktop", { scenario: Scenarios.queueBeside, screen: "Desktop" }));
 
   test("on a desktop's dark page", () =>
     looksAs("queue-column-desktop-dark", {
-      model: Models.queueBeside,
+      scenario: Scenarios.queueBeside,
       screen: "Desktop",
       scheme: "dark",
     }));

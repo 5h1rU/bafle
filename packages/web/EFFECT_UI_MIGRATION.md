@@ -274,9 +274,15 @@ Rules for every step:
    - Locally, `pnpm draw-pictures` from this commit gives the Mac's A/B base. Nothing else changes.
    - Verified by lint and format.
    - Green: everything, unchanged.
-2. **Scenarios for the visual tests, Foldkit driver.**
+2. **Scenarios for the visual tests, Foldkit driver.** Done.
    - Touches: `test/visual/models.ts` becomes `test/visual/scenarios.ts`. Each scenario is a URL, catalog answers per query (a value, `"waiting"` or a rejection), engine reports, and listener steps. `test/visual/draw.ts` keeps `looksAs` with `scenario:` in place of `model:`, and the four `*.visual.test.ts` files change only that key.
    - Verified by all 82 kept pictures passing in CI with no dispatch, which proves the scenarios reach the same states.
+   - What was done:
+     - A scenario is `{ url, catalog, steps }`. `catalog` gives each query, by the Api's own name (`HomeFeed`, `AlbumDetail` and the rest), its answers in the order it is asked, the last again past the end and none for a query left out, as `makeCatalogFake`'s script does; each answer has the shape of `Answer` in `test/ui/layers.ts` without `Later` (`value(…)`, `missing`, `unavailable`, `waiting`), so the Effect UI driver hands it to its fake as it is. `steps` are, in order, what the listener does (`PressedLink`, `PlayedTrack`, `ScrolledDown`, `ChoseFromRowMenu`, `ChoseFromPlayerMenu`, `OpenedQueue`, `OpenedQueueColumn`) and what the engine says of its latest order (`EngineSaid`). The file imports only the domain's types, `audioEngine.ts`'s phase and `playOrigin.ts`.
+     - The Foldkit driver (`reached` in `draw.ts`) opens the app with its own `init` at the URL, tells it the screen first, as the window does, and folds `update` over what it hears: the catalog's Commands are answered from the scenario with their own request ids, `NavigateInternal` comes back as `ChangedUrl`, an engine report carries `lastOrder`, and no other Command runs. So a section asked for ahead is answered when the scenario answers its query: `homeStale` is now Home answered, New answered ahead, New and Home chosen again and Home refused the second time it is asked.
+     - The pieces' Foldkit map (`pieces.visual.test.ts`) takes scenarios too, so no Model is written by hand in the visual tests any more.
+     - All 137 pictures pass on the Mac against the local ones drawn from the commit before, and in the arm64 build of CI's image against the kept ones but the four that fail there and pass in CI (`album-phone-dark`, `island-phone-dark`, `island-docked-phone`, `home-phone-dark`).
+   - Left: the run in real CI, with no dispatch, once the commit is pushed.
    - Green: everything.
 3. **The address table.** Done in its own commit.
    - Touches: `test/routeTable.ts`, every address the app may be given, the place it leads to and the address the app writes back, as plain data that names no framework; and `test/route.test.ts`, which holds the Foldkit routes to it both ways. Step 4's `test/ui/routes.test.ts` holds `AppRoute` to the same table.
