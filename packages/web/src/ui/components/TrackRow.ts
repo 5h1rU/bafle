@@ -2,15 +2,14 @@ import type { ArtistId } from "@bafle/domain/Catalog/Artist";
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
-import { Button } from "@effect/ui-kit";
 import * as Array from "effect/Array";
 import * as Option from "effect/Option";
 import { formatDuration } from "../../view/time.ts";
 import type { CatalogError } from "../catalog/CatalogError.ts";
-import { type Presence, TRACK_ROW_ATTRIBUTE } from "../view/layout.ts";
+import type { Presence } from "../view/layout.ts";
 import { type QueuePlace, type TrackStatus, isInPlayer, isPlayable } from "../view/track.ts";
 import { Artwork, type PictureLoading, coverTransitionStyle, flightOf } from "./Artwork.ts";
-import { PressButton, iconControlClass } from "./Control.ts";
+import { PressButton } from "./Control.ts";
 import { Said, reason } from "./Feedback.ts";
 import { AlertIcon, CheckIcon, MoreIcon, SpinnerIcon } from "./Icon.ts";
 import { Record, type RecordState, SLEEVE_CLASSES } from "./Record.ts";
@@ -29,10 +28,8 @@ import { Record, type RecordState, SLEEVE_CLASSES } from "./Record.ts";
 // press lights; and the control that plays, which is the whole row but its
 // last place.
 //
-// NOTE: the menu is ui-kit's `Menu` from step 10 of the move
-// (`EFFECT_UI_MIGRATION.md`). Until then the row's last place is drawn by
-// `RowMenuControl`, which the row is given as its `menuControl`: the Foldkit
-// menu's wrapper and its trigger, with what those two say, and no items.
+// NOTE: the row's last place is drawn by `RowMenu` (`RowMenu.ts`), which the
+// row is given as its `menuControl`: the control and the menu it opens.
 
 // THE LINE UNDER A ROW
 //
@@ -533,7 +530,7 @@ export const TrackRow = <M, C extends View.Children<M>>(
     says: RowSays;
     /** What a press of the row says: play its track, or stop or bring back the sound of the one the player holds. */
     onPlay: M;
-    /** What stands in the row's last place: the way to its menu (`RowMenuControl`). */
+    /** What stands in the row's last place: the way to its menu (`RowMenu`). */
     menuControl: C;
   }>,
 ) => {
@@ -574,7 +571,7 @@ export const TrackRow = <M, C extends View.Children<M>>(
 // a row had to say was once a line of its own under it, with its own "Try
 // again": a row of three lines among rows of two, and wider than the row
 // where the words were long.
-const MoreContent = <M>(h: Html.H<M>, says: RowSays, isMenuOpen: boolean) => {
+export const MoreContent = <M>(h: Html.H<M>, says: RowSays, isMenuOpen: boolean) => {
   // An open menu says it itself, on the item that was chosen.
   if (isOpening(says.pages) && !isMenuOpen) {
     return SpinnerIcon(h, "size-5 animate-spin motion-reduce:animate-pulse");
@@ -584,46 +581,3 @@ const MoreContent = <M>(h: Html.H<M>, says: RowSays, isMenuOpen: boolean) => {
   }
   return hasSomethingAmiss(says.pages) ? AlertIcon(h, "size-5 text-danger") : MoreIcon(h, "size-5");
 };
-
-/**
- * The row's last control: what else can be done with its track. It is where
- * the row keeps the focus, so it carries the mark the focus is given back by
- * (`TRACK_ROW_ATTRIBUTE`), and it says that the page it asked for is on its
- * way, or that something is amiss. It stands in its menu's wrapper, which
- * says, as the control does, that the menu is open.
- *
- * While the menu is open the control names the menu's items
- * (`aria-controls`) and stands over the menu's backdrop, which covers the
- * screen and hears the press that closes it.
- */
-// NOTE: what Foldkit UI's `Menu` writes on its wrapper and its trigger,
-// the trigger's id and the items' named after the menu's (`menuId`, the
-// Foldkit app's `rowMenuId`). The items, the backdrop and what the keys do
-// are step 10's, with ui-kit's `Menu`, which then writes all of this itself.
-export const RowMenuControl = <M>(
-  h: Html.H<M>,
-  options: Readonly<{
-    track: TrackSummary;
-    says: RowSays;
-    menuId: string;
-    isMenuOpen: boolean;
-    onPress: M;
-  }>,
-) =>
-  h.div.attrs(options.isMenuOpen ? { "data-open": "" } : {}).children(
-    Button(h, { onPress: options.onPress })
-      .attrs({
-        id: `${options.menuId}-button`,
-        "aria-haspopup": "menu",
-        "aria-expanded": options.isMenuOpen ? "true" : "false",
-        ...(options.isMenuOpen ? { "aria-controls": `${options.menuId}-items` } : {}),
-        "aria-label": `More: ${options.track.title}`,
-        [`data-${TRACK_ROW_ATTRIBUTE}`]: options.track.id,
-        "aria-busy": isOpening(options.says.pages) ? "true" : "false",
-        ...(hasSomethingAmiss(options.says.pages) ? { "data-amiss": "" } : {}),
-        ...(options.isMenuOpen ? { "data-open": "" } : {}),
-      })
-      .style(options.isMenuOpen ? { position: "relative", zIndex: "1" } : {})
-      .class(iconControlClass("OnPage"))
-      .children(MoreContent(h, options.says, options.isMenuOpen)),
-  );

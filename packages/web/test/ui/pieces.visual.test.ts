@@ -17,10 +17,10 @@ import {
   playlistTile,
   stationTile,
 } from "../../src/ui/components/Tile.ts";
+import { RowMenu, rowMenuId } from "../../src/ui/components/RowMenu.ts";
 import {
   AT_REST,
   type RowLead,
-  RowMenuControl,
   type RowSays,
   TrackRow,
   type TrackRowOf,
@@ -36,7 +36,7 @@ import {
   stations,
   tracks,
 } from "../visual/catalog.ts";
-import { type ScreenName, foundIn } from "../visual/frame.ts";
+import { type ScreenName, found, foundIn } from "../visual/frame.ts";
 import {
   PIECES,
   type PieceDrawing,
@@ -78,6 +78,7 @@ const PORTED: ReadonlyArray<PieceName> = [
   "row-sounding",
   "row-failed",
   "row-no-audio",
+  "row-menu-open",
 ];
 
 const RECORDS = { Rest: "behind", Opening: "turning", Failed: "broken" } as const;
@@ -278,11 +279,11 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
       if (track === undefined) {
         throw new Error(`No track ${state.trackId} on ${state.list}`);
       }
-      const menuIdOf = (each: TrackSummary): string =>
-        `row-menu-${state.list.toLowerCase()}-${each.id}`;
       const albumArtistId = place._tag === "AtBox" ? place.albumArtistId : undefined;
       // NOTE: the pictured row is in its state, and every other row of its
-      // list is at rest.
+      // list is at rest. The player holds a track while one sounds, and
+      // while the menu is open, which the Foldkit app's picture opens with
+      // the first track sounding: its menu then offers to queue the track.
       const saysOf = (each: TrackSummary): RowSays =>
         each.id === track.id
           ? {
@@ -308,12 +309,15 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
           says,
           onPlay: "PressedPlay",
           menuControl: [
-            RowMenuControl(h, {
+            RowMenu(h, {
               track: row.track,
               says,
-              menuId: menuIdOf(row.track),
-              isMenuOpen: false,
-              onPress: "PressedMore",
+              from: state.list,
+              isPlayerHolding: state.isSounding || state.isMenuOpen,
+              isOpen: state.isMenuOpen && row.track.id === track.id,
+              onChose: (action) => `Chose${action}`,
+              onRequestedOpen: "RequestedOpenRowMenu",
+              onRequestedClose: "RequestedCloseRowMenu",
             }),
           ],
         });
@@ -357,8 +361,13 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
           expect(piece.querySelectorAll('button[tabindex="0"]').length).toBe(
             state.hasAudio ? 1 : 0,
           );
-          expect(piece.querySelector(`#${menuIdOf(track)}-button`)).not.toBeNull();
-          return [piece];
+          const menuId = rowMenuId(state.list, track.id);
+          expect(piece.querySelector(`#${menuId}-button`)).not.toBeNull();
+          if (!state.isMenuOpen) {
+            expect(document.querySelector('[role="menu"]')).toBeNull();
+            return [piece];
+          }
+          return [piece, found(document, `#${menuId}-items[role="menu"]`)];
         },
       };
     }

@@ -236,9 +236,13 @@ const roomRound = (sides: Sides): Sides => ({
  * whatever they are in that cuts what is in it. What cannot be seen (no
  * size, nothing to see through) needs nothing.
  */
+// NOTE: what is in the top layer is drawn apart from what it is written in,
+// over everything (a menu's box, and its backdrop over the whole screen,
+// written in the row that opens it): a piece needs nothing of the frame for
+// it. What of it is pictured is a piece of its own.
 const neededBy = (element: Element, clip: Sides | undefined): Sides | undefined => {
   const style = getComputedStyle(element);
-  if (style.display === "none" || style.opacity === "0") {
+  if (style.display === "none" || style.opacity === "0" || element.matches(":popover-open")) {
     return undefined;
   }
   const box = element.getBoundingClientRect();
