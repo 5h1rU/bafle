@@ -13,6 +13,7 @@ A music player whose music provider sits behind an Effect service, so the provid
 
 - `alchemy-domain` for anything in `packages/domain` or `packages/server`. The copy in `.claude/skills/` comes from the installed `@alchemy.run/domain` package, so it matches the APIs the code compiles against.
 - `foldkit-skills:foldkit` for anything in `packages/web`, with `packages/web/FOLDKIT.md` as the conventions for the installed Foldkit release.
+- `effect-ui` for the migration of `packages/web` to Effect UI, on the `effect-ui` branch. The skill in `.claude/skills/effect-ui` links to the guide, the examples and the source of the installed `@effect/ui` and `@effect/ui-kit` snapshots.
 
 Effect v4, Foldkit and Alchemy v2 are new and change often. Read the installed types in `node_modules` and the skills' references instead of writing their APIs from memory.
 
