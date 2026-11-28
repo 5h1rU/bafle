@@ -203,6 +203,7 @@ Gaps:
 ### Other answers that shape the plan
 
 - **The timeout must be a failure.** A fetch that interrupts itself reverts and stores nothing (`Query.ts:5800-5808`). So the 10 s timeout is `timeoutOrElse(… → Effect.fail(new Unreachable()))` inside each fetcher, which keeps rule 3's "a request with no answer after 10 seconds is a failure".
+- **The fetch's 10 s is not the tap's.** The cache makes one call per entry, a `get` that finds one on the way joins it (`Query.ts:5676`), and a `get` given up on leaves the call running for the cache (`leave`, `Query.ts:5958-5966`). So a page asked again while an abandoned call for it is unanswered, or a section chosen while `AskAhead` is asking it, fails when that older call runs out: a tile tapped at 9 s into a hung call breaks about 1 s later (pinned in `test/ui/protocol.test.ts`). The Foldkit app gives every intention a request and a 10 s of its own (`asking` in `command.ts`), and an ahead request that fails is said nowhere while the listener's own goes on. So `OpenPage` keeps the tap's wait itself: its `get` runs under its own `timeoutOrElse(REPLY_TIMEOUT → Unreachable)` from the tap, and an `Unreachable` that comes before that deadline from a call it joined (`peek` said `waiting` just before its `get`, `Query.ts:5295-5300`) is asked again once (a stored Failure is stale, so the next `get` calls the catalog). A reply ahead is then taken when it comes, and a failure is said 10 s after the tap and not before, as in the Foldkit app; a call `OpenPage` started itself fails as it fails.
 - **NotFound is a Success.** A Failure is always stale and would be fetched again on every watch (`Query.ts:5282-5288`). So NotFound is `Option.none`, which keeps rule 7.
 - **Defects become `Unreachable`.** A defect that escapes a fetcher fails the component that queries it (`Query.ts:5744-5767`), so `asking.ts` turns every cause other than an interrupt into `Unreachable`.
 - **Explicit invalidation drives refreshes.** The cache refetches watched stale entries on visibility and connectivity edges (`Query.ts:1665-1704`). With `staleTime: "Infinity"` on every catalog query, those edges refetch only failed entries, and Bafle's own `RefreshPage` and `invalidate` drive rule 4. `StationDetail` is never invalidated, so a station is dealt once.
@@ -306,6 +307,7 @@ Rules for every step:
 6. **Catalog queries.**
    - Touches: `src/ui/catalog/CatalogError.ts`, `src/ui/queries/asking.ts` and the 11 query files, `src/ui/queries/catalogLayer.ts`, `FetchHttpClient` and `CatalogConnection` in `src/ui/entry.ts` (deferred from step 4), `src/ui/view/firstPictures.ts` keyed by route kind and value (built from the current one's choices), and `test/ui/protocol.test.ts`.
    - The test runs over `WorkingCatalog`, `BrokenCatalog` and a client that throws. It covers values, `Option.none` for each NotFound, `CatalogUnavailable` and `Unreachable`, and a 10 s timeout under `TestClock`.
+   - The new app asks `/api` on its own origin, as the Foldkit app does, and its Vite server answers nothing there: `vite.ui.config.ts` sends `/api` on to the app Worker `pnpm dev` runs (`BAFLE_DEV_APP`, `http://localhost:1337` unless `alchemy dev` took another port), so `pnpm dev:ui` needs `pnpm dev` running beside it, for the iPhone check of 5c too.
    - Green: everything. The Foldkit catalog stays in use.
 7. **Services and fakes.**
    - Touches:
@@ -334,7 +336,7 @@ Rules for every step:
       - the Effect UI whole-app driver in `draw.ts` (`BrowserHost.mountEffect` over `Router.memory`, `ui/src/Router.ts:2254`).
     - Verified by:
       - Stories for `OpenPage`'s Succeeded, Failed and held outcomes;
-      - Plays on `Router.memory` with a `memoryHistory` for rule 2 (no history entry before the reply), rule 3 (the latest intention wins, a 10 s failure), rule 4 (ahead one at a time, nothing under saveData, a section chosen in flight), and offline and regained connection;
+      - Plays on `Router.memory` with a `memoryHistory` for rule 2 (no history entry before the reply), rule 3 (the latest intention wins, a 10 s failure counted from the tap, also for a page whose call was already on its way, asked ahead or abandoned), rule 4 (ahead one at a time, nothing under saveData, a section chosen in flight), and offline and regained connection;
       - the `home*` and navigation pictures.
     - `PORTED` += those names.
     - Green: everything.

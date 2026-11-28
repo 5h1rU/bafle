@@ -1,7 +1,9 @@
+import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Router } from "@effect/ui";
 import { BrowserHost, BrowserRouter } from "@effect/ui/html";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
+import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import { App } from "./App.ts";
 import { MicrotaskScheduler } from "./scheduler.ts";
@@ -11,10 +13,6 @@ import { AppRoute, tidiedAddress } from "./routes.ts";
 // mounts the shell and provides the platform's Layers, and defines nothing
 // of the app.
 //
-// NOTE: no catalog yet. The plan's step 6 adds the catalog's queries
-// (`queries/`, `CatalogQueries`), and with them `FetchHttpClient` and the
-// `CatalogConnection` the Foldkit entry builds (`src/entry.ts`).
-//
 // NOTE: no Tracer yet. The waits a page is held for are measured from the
 // shell's `OpenPage` (step 11), and the Tracer that writes them to the
 // browser's User Timing (`timing.ts`) is named here then.
@@ -22,6 +20,27 @@ import { AppRoute, tidiedAddress } from "./routes.ts";
 // NOTE: no service worker yet. The installed app's shell is the Foldkit
 // app's until the switch (step 19), which registers `/sw.js` here with the
 // new entry's files in its list.
+
+/**
+ * The Api client for the life of the app, over plain HTTP on the app's own
+ * origin, as the Foldkit entry builds it (`src/entry.ts`). The app only asks
+ * queries: one request, one answer. The WebSocket protocol exists for live
+ * reads (`watch`, `events`), and Bafle has none.
+ *
+ * NOTE: deployed, the app Worker answers `/api` on that origin
+ * (`src/worker.ts`). Under `pnpm dev:ui` Vite does not: it sends `/api` on
+ * to the app Worker of `pnpm dev`, which has to be running
+ * (`vite.ui.config.ts`).
+ *
+ * NOTE: a platform Layer, so the entry provides it; the queries that call it
+ * (`CatalogQueries` in `queries/catalogLayer.ts`) are a domain Layer, which
+ * the component that owns them provides (`@effect/ui/AGENTS.md`,
+ * "Organizing an app"). No headers are set on a call, as none are in the
+ * Foldkit app, which provides no `CommandHeaders`.
+ */
+const CatalogConnection = ListenerApi.layerClientHttp(`${location.origin}/api`).pipe(
+  Layer.provide(FetchHttpClient.layer),
+);
 
 /**
  * The Router over `window.history`.
@@ -82,7 +101,7 @@ if (root !== null) {
         .attr("data-place", "Crash")
         .attr("role", "alert")
         .children(h.h1("Bafle stopped."), h.p("Reload the app to keep listening.")),
-  }).pipe(Layer.provide([AppRouter, MicrotaskScheduler]));
+  }).pipe(Layer.provide([AppRouter, MicrotaskScheduler, CatalogConnection]));
 
   Layer.launch(Main).pipe(
     Effect.catchCause((cause) => Effect.sync(() => showFailedLaunch(root, cause))),

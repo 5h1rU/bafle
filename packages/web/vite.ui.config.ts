@@ -32,12 +32,30 @@ const servesPage = (): Plugin => {
   };
 };
 
+/**
+ * Where the Api is answered while the app is served here: the app Worker
+ * that `pnpm dev` (`alchemy dev`) runs, which forwards `/api` to Bafle over
+ * its service binding as the deployed one does (`src/worker.ts`). The app
+ * asks `/api` on its own origin (`CatalogConnection` in `src/ui/entry.ts`),
+ * and nothing here answers it: Vite's own fallback passes a POST on to a
+ * 404. So `pnpm dev:ui`, and the preview of `build:ui`, need `pnpm dev`
+ * running beside them, and send `/api` to it.
+ *
+ * NOTE: `alchemy dev` serves on 1337, and on the next port free when that
+ * one is taken; it says which as it starts, and `BAFLE_DEV_APP` names it
+ * then (`BAFLE_DEV_APP=http://localhost:1338 pnpm dev:ui`).
+ */
+const DEV_APP = process.env["BAFLE_DEV_APP"] ?? "http://localhost:1337";
+
+/** `/api` and what is under it, sent on to the app Worker under its own name. */
+const API_PROXY = { "/api": { target: DEV_APP, changeOrigin: true } };
+
 export default defineConfig({
   plugins: [tailwindcss(), servesPage()],
   // NOTE: the Foldkit app's dev server is 1337 under `pnpm dev`, and 5173
   // under Vite alone; its preview is 4173.
-  server: { port: 5183, strictPort: true },
-  preview: { port: 4183, strictPort: true },
+  server: { port: 5183, strictPort: true, proxy: API_PROXY },
+  preview: { port: 4183, strictPort: true, proxy: API_PROXY },
   // NOTE: one copy of Effect must be served, the one `@effect/ui` and
   // `@effect/ui-kit` import with the app (`pnpm why effect` names one,
   // 4.1.7). Nothing is excluded from pre-bundling here, so the scan from this
