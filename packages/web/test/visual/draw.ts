@@ -2,16 +2,15 @@ import { Animation, DragAndDrop, Menu, Popover, Slider } from "@foldkit/ui";
 import * as Schema from "effect/Schema";
 import { Runtime } from "foldkit";
 import { type Command, CommandDefinitionTypeId } from "foldkit/command";
-import { expect, onTestFinished } from "vitest";
-import { cdp, page, userEvent } from "vitest/browser";
+import { expect } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { update } from "../../src/main.ts";
 import { Message } from "../../src/message.ts";
 import { Model } from "../../src/model.ts";
 import { view } from "../../src/view.ts";
 import { crashView } from "../../src/view/crash.ts";
-import { type Piece, SCREENS, type Scheme, type ScreenName, framed } from "./frame.ts";
-
-import "../../src/styles.css";
+import type { Piece, Scheme, ScreenName } from "./frame.ts";
+import { frameDrawn, pictured } from "./picture.ts";
 
 // DRAWING THE APP TO LOOK AT IT
 
@@ -51,9 +50,6 @@ const hears = (model: Model, message: Message) => {
   return { model: heard.model, commands: (heard.commands ?? []).filter(isOfComponent) };
 };
 
-const frame = (): Promise<void> =>
-  new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-
 /** What the app drew, once it has drawn it: its first drawing comes a frame or more after it is started. */
 const drawn = async (): Promise<HTMLElement> => {
   await expect.poll(() => document.querySelector(DRAWN)).not.toBeNull();
@@ -61,24 +57,13 @@ const drawn = async (): Promise<HTMLElement> => {
   if (!(root instanceof HTMLElement)) {
     throw new Error("The app drew nothing");
   }
-  await frame();
+  await frameDrawn();
 
   return root;
 };
 
 /** The app's shell, or the page that says the app stopped. */
 const DRAWN = "[data-navigation], main";
-
-const emulate = (scheme: Scheme): Promise<unknown> =>
-  cdp().send("Emulation.setEmulatedMedia", {
-    features: [
-      { name: "prefers-color-scheme", value: scheme },
-      // NOTE: what moves for ever (a record turning, the bars of the track
-      // that sounds) stands still for the picture, as the app draws it for
-      // whoever asks for less motion.
-      { name: "prefers-reduced-motion", value: "reduce" },
-    ],
-  });
 
 export type Drawing = Readonly<{
   model: Model;
@@ -101,18 +86,22 @@ export const looksAs = async (name: string, drawing: Drawing): Promise<void> => 
   // What the app would have been told by the window it is in.
   const model = update(drawing.model, Message.ChangedScreen({ screen: OF_SCREEN[screen] })).model;
 
-  await pictured(name, { screen, scheme, arrange, piece }, (container) =>
-    Runtime.embed(
-      Runtime.makeElement({
-        Model,
-        init: () => ({ model }),
-        update: hears,
-        view: (shown, h) => view(shown, h).body,
-        container,
-        devTools: false,
-        slow: false,
-      }),
-    ),
+  await pictured(
+    name,
+    { screen, scheme, arrange, piece },
+    (container) =>
+      Runtime.embed(
+        Runtime.makeElement({
+          Model,
+          init: () => ({ model }),
+          update: hears,
+          view: (shown, h) => view(shown, h).body,
+          container,
+          devTools: false,
+          slow: false,
+        }),
+      ),
+    drawn,
   );
 };
 
@@ -122,61 +111,24 @@ export const looksAs = async (name: string, drawing: Drawing): Promise<void> => 
  * `name`, as the app is.
  */
 export const stoppedLooksAs = (name: string, screen: ScreenName, scheme: Scheme = "light") =>
-  pictured(name, { screen, scheme }, (container) =>
-    Runtime.embed(
-      Runtime.makeElement({
-        Model: Schema.Null,
-        init: () => ({ model: null }),
-        // Nothing is ever said to this page: it stands when the app has stopped hearing.
-        update: (model: null, _never: never) => ({ model }),
-        view: (shown, h) => crashView(shown, h).body,
-        container,
-        devTools: false,
-        slow: false,
-      }),
-    ),
+  pictured(
+    name,
+    { screen, scheme },
+    (container) =>
+      Runtime.embed(
+        Runtime.makeElement({
+          Model: Schema.Null,
+          init: () => ({ model: null }),
+          // Nothing is ever said to this page: it stands when the app has stopped hearing.
+          update: (model: null, _never: never) => ({ model }),
+          view: (shown, h) => crashView(shown, h).body,
+          container,
+          devTools: false,
+          slow: false,
+        }),
+      ),
+    drawn,
   );
-
-/** What the picture is taken of: the whole screen, or the frame round the one piece. */
-const seenOf = (piece: Piece | undefined, root: HTMLElement): Promise<HTMLElement> =>
-  piece === undefined ? Promise.resolve(document.body) : framed(piece, root);
-
-const pictured = async (
-  name: string,
-  {
-    screen,
-    scheme,
-    arrange,
-    piece,
-  }: Pick<Drawing, "screen" | "arrange" | "piece"> & Readonly<{ scheme: Scheme }>,
-  start: (container: HTMLElement) => Readonly<{ dispose: () => void }>,
-): Promise<void> => {
-  const { width, height } = SCREENS[screen];
-
-  await page.viewport(width, height);
-  await emulate(scheme);
-
-  const container = document.createElement("div");
-  container.id = "root";
-  document.body.append(container);
-
-  const handle = start(container);
-  onTestFinished(() => {
-    handle.dispose();
-    document.body.replaceChildren();
-  });
-
-  const root = await drawn();
-  // NOTE: the pointer is one for the whole browser and stays where the test
-  // before left it, over whatever is drawn there now. It is put in a corner,
-  // on nothing that answers it.
-  await userEvent.hover(root, { position: { x: 1, y: 1 } });
-  await arrange?.(root);
-  await document.fonts.ready;
-  await frame();
-
-  await expect.element(page.elementLocator(await seenOf(piece, root))).toMatchScreenshot(name);
-};
 
 /** The page under `selector` scrolled this far down, as a listener would have left it. */
 export const scrolled =
