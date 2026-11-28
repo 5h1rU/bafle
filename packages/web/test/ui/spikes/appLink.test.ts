@@ -127,6 +127,23 @@ let state: unknown = null;
 let clicks: Array<{ readonly defaultPrevented: boolean }> = [];
 /** Whether the window keeps a click from the browser once it is recorded, so that no tab opens. */
 let keepFromBrowser = false;
+/**
+ * The history entries added since the test began: every `history.pushState`,
+ * which is how the Router adds one (`html/BrowserRouter.ts:369`).
+ *
+ * NOTE: not `history.length`, which counts the whole tab's joint session
+ * history: the page that runs the tests holds this one in an iframe, and in
+ * CI the length did not move for a push the test made.
+ */
+let pushes = 0;
+
+const countPushes = (): void => {
+  const push = History.prototype.pushState;
+  history.pushState = (data, unused, url) => {
+    pushes += 1;
+    push.call(history, data, unused, url);
+  };
+};
 const recordClick = (event: MouseEvent): void => {
   clicks.push({ defaultPrevented: event.defaultPrevented });
   if (keepFromBrowser) event.preventDefault();
@@ -173,6 +190,8 @@ beforeEach(() => {
   state = history.state;
   clicks = [];
   keepFromBrowser = false;
+  pushes = 0;
+  countPushes();
   // NOTE: the bubble phase of the window, after the container's capture
   // listener (`dom.ts:723`) and the Router's bubble listener on `document`.
   window.addEventListener("click", recordClick);
@@ -180,6 +199,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   window.removeEventListener("click", recordClick);
+  Reflect.deleteProperty(history, "pushState");
   if (scope !== undefined) await Effect.runPromise(Scope.close(scope, Exit.void));
   scope = undefined;
   container?.remove();
@@ -188,7 +208,7 @@ afterEach(async () => {
 });
 
 /** The history as it stands, to be compared with a later one. */
-const historyNow = () => ({ pathname: location.pathname, length: history.length });
+const historyNow = () => ({ pathname: location.pathname, entries: pushes });
 
 /**
  * A plain click on `link` leaves the URL and the history as they were, is
@@ -249,11 +269,11 @@ describe("AppLink", () => {
 
     spike.send(SpikeMessage.TookScreen());
     await expect.poll(() => location.pathname).toBe(ALBUM_PATH);
-    expect(history.length).toBe(before.length + 1);
+    expect(pushes).toBe(before.entries + 1);
     // The Router tells the root the route it pushed, as it does for Back.
     await expect.poll(() => spike.model().route).toEqual(album);
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(historyNow()).toEqual({ pathname: ALBUM_PATH, length: before.length + 1 });
+    expect(historyNow()).toEqual({ pathname: ALBUM_PATH, entries: before.entries + 1 });
   });
 
   test("a click with a modifier key or another button is left to the browser", async () => {
@@ -268,7 +288,7 @@ describe("what AppLink is held against", () => {
     const before = historyNow();
     await userEvent.click(spike.link("plain"));
     // The Router pushed it in the click itself, before anything was asked.
-    expect(historyNow()).toEqual({ pathname: ALBUM_PATH, length: before.length + 1 });
+    expect(historyNow()).toEqual({ pathname: ALBUM_PATH, entries: before.entries + 1 });
     // The Router kept it from the browser, so the page was not loaded again.
     expect(clicks).toEqual([{ defaultPrevented: true }]);
     await expect.poll(() => spike.model().route).toEqual(album);
