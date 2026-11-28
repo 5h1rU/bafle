@@ -282,7 +282,7 @@ Rules for every step:
      - The Foldkit driver (`reached` in `draw.ts`) opens the app with its own `init` at the URL, tells it the screen first, as the window does, and folds `update` over what it hears: the catalog's Commands are answered from the scenario with their own request ids, `NavigateInternal` comes back as `ChangedUrl`, an engine report carries `lastOrder`, and no other Command runs. So a section asked for ahead is answered when the scenario answers its query: `homeStale` is now Home answered, New answered ahead, New and Home chosen again and Home refused the second time it is asked.
      - The pieces' Foldkit map (`pieces.visual.test.ts`) takes scenarios too, so no Model is written by hand in the visual tests any more.
      - All 137 pictures pass on the Mac against the local ones drawn from the commit before, and in the arm64 build of CI's image against the kept ones but the four that fail there and pass in CI (`album-phone-dark`, `island-phone-dark`, `island-docked-phone`, `home-phone-dark`).
-   - Left: the run in real CI, with no dispatch, once the commit is pushed.
+     - Real CI passes every kept picture with no dispatch (run 46197741607, on 60ae6a3).
    - Green: everything.
 3. **The address table.** Done in its own commit.
    - Touches: `test/routeTable.ts`, every address the app may be given, the place it leads to and the address the app writes back, as plain data that names no framework; and `test/route.test.ts`, which holds the Foldkit routes to it both ways. Step 4's `test/ui/routes.test.ts` holds `AppRoute` to the same table.
