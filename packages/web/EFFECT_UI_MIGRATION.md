@@ -1,0 +1,514 @@
+# Moving Bafle's app from Foldkit to Effect UI
+
+Paths in citations are short:
+
+| Prefix     | Path                                                                                                                          |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `ui/`      | `packages/web/node_modules/@effect/ui/` (AGENTS.md, ai-docs/, src/)                                                           |
+| `kit/`     | `packages/web/node_modules/@effect/ui-kit/src/`                                                                               |
+| `fx/`      | `packages/web/node_modules/effect/src/`                                                                                       |
+| `alchemy/` | `node_modules/.pnpm/@alchemy.run+domain@2.0.0-beta.87_1388db13613df3e5cd1e00e82c0ed5ee/node_modules/@alchemy.run/domain/src/` |
+| `web/`     | `packages/web/`                                                                                                               |
+
+Every claim about Effect UI cites the installed snapshot, commit dec1ca9 of Effect-TS/ui.
+
+## Why and where
+
+Effect UI follows Foldkit's architecture, The Elm Architecture on Effect, and it brings four things Bafle currently does by hand:
+
+- Queries that hold fetched data outside the Model, keyed by their arguments (`ui/AGENTS.md:540-583`).
+- Commands whose modes let the latest run win (`ui/src/Command.ts:151-177`).
+- Components that report through events, with no `Got*` wrappers (`ui/AGENTS.md:270-283`).
+- A Router with typed routes (`ui/src/Route.ts:1-60`).
+
+About 1,300 of `main.ts`'s 2,192 lines exist only to keep catalog answers in the Model and to tell abandoned replies from awaited ones. Most of that goes.
+
+The work happens on the branch `effect-ui` and nowhere else. Every commit is pushed there. The branch is not merged into `main` until Alchemy ships an Effect UI connector for `@alchemy.run/domain`. Until then, the catalog is reached through fetchers written by hand over `ListenerApi.Client`, which is the same client call Alchemy's Foldkit bridge makes (`alchemy/Foldkit.ts:264-299`). When the connector lands, those fetchers are replaced and the branch is merged.
+
+`main` keeps shipping the Foldkit app. The branch merges `main` in regularly. Merges stay cheap because the Foldkit files stay where they are until the last step.
+
+Every rule in the root `CLAUDE.md` stays a requirement: navigation, playback, styling, and how the app looks and installs. One mismatch has to be fixed separately. Playback rule 10 still describes `watchLettingGo` and `Leaving`, but commit a5a32f9 removed them (`web/src/sheet/mount.ts:114-120`). The port follows the code.
+
+## What changes
+
+The differences between Foldkit and Effect UI that matter for Bafle, each with what it does to the app:
+
+1. **Fetched data leaves the Model.**
+   - Effect UI: "The Model holds what the user did, and never a copy of fetched data" (`ui/AGENTS.md:540-562`). Results are read as `h.queries.x` and `$.queries.x`, as `AsyncResult` values (`fx/reactivity/AsyncResult.ts:290-293`).
+   - For Bafle: the section `AsyncData` fields, `searched`, and the six HashMaps in `web/src/model.ts:196-264` go. The Page lenses in `web/src/main.ts:138-258` go with them.
+2. **The latest run wins by interruption.**
+   - Effect UI: a `switch` Command interrupts the earlier run, and a run that was cut delivers nothing (`ui/src/Command.ts:151-177`).
+   - For Bafle: `requestIds`, the `requestId` on `Awaiting`, and the id checks in `main.ts:282-289` and `963-989` go.
+3. **No OutMessages, no `Got*`, no InMessages.**
+   - Effect UI: children emit events, and the parent maps them in `onEmit` (`ui/AGENTS.md:51-61`, `270-283`). A parent cannot send a message to a child. A request to a child becomes a prop, a different key, or the child being unmounted (`ui/AGENTS.md:53-61`, `786-800`).
+   - For Bafle: the player's `choose`, `enqueue`, `collapse`, `closeMenu` and `showDetails`, and the island's `informSound` and `informTrackChanged`, all have to be restructured.
+4. **Commands that report nothing send nothing.**
+   - Effect UI: `Command.asNoop` and `Component.noop` (`ui/AGENTS.md:259-268`).
+   - For Bafle: about 25 `Completed*` Messages go.
+5. **I/O sits behind services.**
+   - Effect UI: a `Command.make` body may require framework services only (`ui/src/Command.ts:1236-1259`). A Subscription's source is "a service or the clock, never a captured global" (`ui/src/Subscription.ts:11-13`).
+   - For Bafle: new services `MediaSession` and `DocumentGestures`. `AudioEngine` stays as it is.
+6. **The view builder chains.**
+   - Effect UI: `h.div.class(...).attr(...).children(...)` (`ui/src/html/Html.ts:1226-1259`, `ui/src/View.ts:1625-1660`). `.style()` replaces the previous style instead of merging (`Html.ts:906-908`). There are no attribute arrays to spread.
+   - For Bafle: the change is mechanical across about 150 view functions. Icons take `h` (`Html.ts:1808-1845`).
+7. **Links are intercepted.**
+   - Effect UI: BrowserRouter follows any anchor its routes parse, at once (`ui/src/html/BrowserRouter.ts:478-513`). It skips a click whose default was already prevented (`:505`).
+   - For Bafle: every internal link goes through one `AppLink` that prevents the default (navigation rule 2).
+8. **Only the innermost handler gets an event.**
+   - Effect UI: propagation never reaches an outer handler (`ui/src/html/Html.ts:17-19`, `ui/src/View.ts:133-136`).
+   - For Bafle: the sheet's overlay Escape (`web/src/sheet/view.ts:127-129`) moves to a document-level subscription.
+9. **View transitions are asked for per step.**
+   - Effect UI: `$.viewTransition(types)`. Types from one flush are merged and no step can veto another's (`ui/src/Component.ts:984-1046`, `1203-1217`). Nothing between the step and `startViewTransition` lets `BrowserHost.mount` read the document (`ui/src/html/BrowserHost.ts:421-449`, `ui/src/html/internal/dom.ts:746-770`).
+   - For Bafle: `viewTransition(previousModel, model)` in `main.ts:2090-2192` and the document reads in `entry.ts:103-158` have to move.
+10. **Commands start a task later by default.**
+    - Effect UI: an ordinary Command yields first (`ui/src/internal/fork.ts:39-51`). `BrowserHost` supplies `HtmlScheduler`, which posts a new task (`BrowserHost.ts:611-617`, `ui/src/html/HtmlScheduler.ts:205-239`).
+    - For Bafle: playback rule 5 is at risk, because `play()` may land outside the tap.
+11. **History restore.**
+    - Effect UI: the Router saves every mounted instance's Model. On a reload of a pushed entry it restores them (`ui/AGENTS.md:939-968`).
+    - For Bafle: `restore: false` on the root, the player and the expanded player (playback rule 9).
+12. **The kit is different.**
+    - Effect UI: `@effect/ui-kit`'s Menu, Popover, Slider and Button are headless, and the consumer owns `open` (`kit/Menu.ts:1-15`, `kit/Popover.ts:1-45`). Their data attributes differ from Foldkit UI's (`kit/Menu.ts:72-109`).
+    - For Bafle:
+      - `data-[active]` becomes `data-highlighted`, `data-[placement=…]` becomes `data-side`, and there are new `data-starting-style` and `data-ending-style` attributes. Class lists are rewritten whole (styling rule 3).
+      - SortableList's pointer drag is HTML5 drag and drop on the whole item (`kit/SortableList.ts:581-636`), and Drawer follows the pointer (`kit/Drawer.ts:1292-1293`). Bafle keeps its own drag and its own sheet.
+13. **Tests.**
+    - Effect UI: a Scene shows one component's own view (`ui/ai-docs/src/10_ui/50_testing.ts:280-286`). `Case.model` seeds the root instance only (`ui/src/internal/caseRun.ts:36-48`). Stories demand that every Command be acknowledged (`50_testing.ts:57-66`).
+    - For Bafle: the whole-app scenes and `test/visual/models.ts` cannot carry over as they are.
+
+## The components
+
+All new code lives under `web/src/ui/` until the final step moves it up to `web/src/`. The layout follows the guide: `routes.ts`, `queries/`, `pages/`, `components/`, `kit/` (`ui/AGENTS.md:1024-1101`).
+
+| Name                                                                                                                                                                                                                          | Kind                   | Owns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Replaces                                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `App` (`App.ts`, `AppNoDeps` for tests)                                                                                                                                                                                       | component              | The route on screen; `awaiting` (Nothing / Intention{route, viaKeyboard?, onPage?} / Arrival{route, entrance, viaKeyboard?}, with no requestId); `trail`; `refused` (LoadError or Missing per asked route); `albumRows`; `maybeFailedTile`; `maybeSearchText`; `sectionsInDocument`; `launch`; `staleNotice`; `connection`; `lastNoticeReason`; `screen`; `inputMethod`; `navigation`; `aboutOpen`; `openRowMenu`; `done`; `cameOver`; `playingTrackId` (written only by the player's `ChangedTrack`); `columnOpen`. Also the root `update` with the `transitionOf` wrapper, the subscriptions and the head. `restore: false` | `main.ts` init/update, `model.ts` minus the 13 data fields, `view.ts`'s `view`, `Runtime.makeApplication` in `entry.ts` |
+| `routes.ts` (`AppRoute`)                                                                                                                                                                                                      | route                  | `Route.union` of Home, New, Genres, Radio, Search (`?q`), Track, Album, Artist, Playlist, Genre, Station, NotFound (`/*`), with the same printed URLs; plus `maybeMenuSection`, `circleSectionOf`, `isSamePage`, `searchedTerm`                                                                                                                                                                                                                                                                                                                                                                                               | `web/src/route.ts`                                                                                                      |
+| `AppLink`                                                                                                                                                                                                                     | view function          | Every internal anchor: its href, and a click handler with `{ preventDefault: true }` that sends `ClickedLink({ route })`, or returns `undefined` for a modified click                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `routing.onUrlRequest`, `UrlRequest.Internal`                                                                           |
+| `queries/` (HomeFeed, NewMusic, GenreList, StationList, CatalogSearch, TrackDetail, AlbumDetail, ArtistDetail, PlaylistDetail, GenreDetail, StationDetail)                                                                    | query                  | The catalog's answers keyed by args. Each is named `catalog/<ApiQueryName>`. Details succeed with `Schema.OptionFromNullOr(entity)`; the error is `CatalogError`. All use `staleTime: "Infinity"` and `idleTimeToLive: "Infinity"`, and Bafle invalidates explicitly                                                                                                                                                                                                                                                                                                                                                          | `catalog.ts`, the `ask*` in `command.ts`, the `*Data` schemas and the HashMaps                                          |
+| `queries/asking.ts`, `catalog/CatalogError.ts`, `queries/catalogLayer.ts`                                                                                                                                                     | other                  | The shared fetcher: client call, keep the declared rejection, turn the rest into `Unreachable`, leave interrupts alone, `timeoutOrElse(REPLY_TIMEOUT → fail Unreachable)`, NotFound to `Option.none`. `CatalogQueries = Layer.mergeAll(...)`                                                                                                                                                                                                                                                                                                                                                                                  | `catalog.ts:22-190`, the classification in `alchemy/Foldkit.ts:228-314`                                                 |
+| `OpenPage`                                                                                                                                                                                                                    | command                | One `switch` run per destination: `peek`; if there is no Success, `get` under `asWait("catalog")`; then `preparePictures(firstPicturesOf(route, value))` under `asWait("pictures")`. Returns `SucceededOpenPage({ route, outcome, held })` or `FailedOpenPage({ route, error })`                                                                                                                                                                                                                                                                                                                                              | `send`, `requestPage`, `load(…forIntention/forArrival)`, `receive*`, `receiveCatalogMessage`                            |
+| `RefreshPage`                                                                                                                                                                                                                 | command                | Invalidates the entry of the page on screen when it takes the screen again, on Try again, and on a regained connection                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `load(route, forTheScreen)`, `Awaiting.Reply`, `reload`                                                                 |
+| `AskAhead`                                                                                                                                                                                                                    | command                | `queue` mode: one section at a time, skipped under saveData, `get` then the picture wait, `SucceededAskAhead({ section })`. Failures are silent                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `Ahead`, `askNextAhead`, `receiveAhead`, `askSectionAhead`                                                              |
+| `pages/` (HomePage, new/NewPage, genres/GenresPage, radio/RadioPage, search/SearchPage, track/TrackPage, album/AlbumPage, artist/ArtistPage, playlist/PlaylistPage, genre/GenrePage, station/StationPage, NotFound)           | component              | Each page's own query entry, whose args stay `undefined` until the shell has asked for that page; its view; and the `RequestedPlay({ trackId, list })` and row events it emits. Search owns its debounced entry and its field's place. Each is written inside a hidden `PagePlace`                                                                                                                                                                                                                                                                                                                                            | `page/*.ts`, `view.ts`'s place views, `listPlayedFrom`, `playOrigin.ts`                                                 |
+| `WaitForTypingPause` (Search)                                                                                                                                                                                                 | command                | `switch` mode, 300 ms, then `CatalogSearch.invalidate({ term })`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `Awaiting.TypingPause`, `pauseId`, `recallAnswerFor`                                                                    |
+| `PagePlace`, `PageBox`                                                                                                                                                                                                        | view function          | The always-written, keyed, hidden or inert place of each page, and the scrolling box's attributes                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `view/layout.ts`                                                                                                        |
+| `components/` (Icon, IconButton, Pill, Artwork, Likeness, Tile, Record, Shelf, TrackRow, TrackList, TrackSection, SectionPage, DetailPage, DetailHead, Failure, Notice, Placeholders, Turning, Crash, DockNavigation, Credit) | view function          | Markup over generic `Html.H<M>`. Messages are passed in as arguments. The look tables stay whole class lists                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `view/*.ts`, `view.ts` navigation, `view/about.ts`                                                                      |
+| `RowMenu`                                                                                                                                                                                                                     | component              | One ui-kit Menu per list, with a trigger per row (`kit/Menu.ts:17`, `155-157`). `closeOnClick: false` on the page items. It emits `ChoseRowAction({ rowId, action })`, `RequestedOpenRowMenu` and `RequestedCloseRowMenu`                                                                                                                                                                                                                                                                                                                                                                                                     | `rows/`, `GotRowsMessage`, `rowMenuView`                                                                                |
+| `About`                                                                                                                                                                                                                       | view function          | ui-kit Popover with `open = model.aboutOpen`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `about.ts`, `GotAboutMessage`                                                                                           |
+| `PlayerProvider` (`PlayerProviderNoDeps` for tests)                                                                                                                                                                           | provider               | `lastOrder`, the session, the engine Commands, and the `engineReports`, `mediaKeys` and `soundPlace` subscriptions. `shares = { playingTrackId, playingStatus, canQueue }`, primitives only. `receives` RequestedTrack, RequestedEnqueue, RequestedPlay, RequestedPause, RequestedNext, RequestedPrevious, RequestedSeek, RequestedRetry, RequestedQueueTrack, RequestedMoveInQueue. `events` ChangedTrack. `restore: false`. Its Layer is provided with `Component.provide` as a plain value                                                                                                                                 | `player/model.ts`, `update.ts`, `subscription.ts`, `index.ts` helpers, the app's `soundSubscriptions`                   |
+| `StartPlayback`, `ResumePlayback`, `PausePlayback`, `SeekPlayback`, `WaitBeforeShowingActivity`, `RefreshSource`, `PublishNowPlaying`                                                                                         | command                | `Command.Service`s carrying the order number. Start, Resume, Pause and Seek run `concurrent`. `RefreshSource` calls `TrackDetail.get`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | `player/command.ts`                                                                                                     |
+| `ExpandedPlayer`                                                                                                                                                                                                              | component              | `pane`, the menu's `open`, and the face transitions. Rendered only while expanded. `restore: false`. Emits `RequestedAlbum({ albumId })`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `collapse`, `closeMenu`, `showDetails`, `turnTo`, the expanded views                                                    |
+| `Deck`, `SoundProgress`, `PlayerMenu`                                                                                                                                                                                         | view function          | The controls, the ui-kit Slider (controlled, `Moved` and `Committed`), and the ui-kit Menu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `mainControlView`, `seekBarView`, `moreMenu.ts`                                                                         |
+| `Island`                                                                                                                                                                                                                      | view function          | The section, the surface, the SVG layers and two Marquees. `light` lives in the player's Model                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | `player/island/*` minus `islandOutline.ts` and `light.ts`                                                               |
+| `Marquee`                                                                                                                                                                                                                     | component              | `run`, `placePixels`, `maybeTravelPixels`, `phase`. Keyed `${trackId}/title` and `${trackId}/artist`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `marquee/*`, `restart`                                                                                                  |
+| `DrawFigure`, `FollowPress`, `PaceLight`, `Measure`, `HoldDockMotion`, `FollowSheet`, `ShowFaceFromTop`                                                                                                                       | mount                  | Bodies unchanged, wrapped with `Mount.make` or `Mount.makeStream`. `PaceLight` merges `StartLight` and `ChangeLightPace`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | the Foldkit `Mount.define` versions, the `ChangeLightPace` Command                                                      |
+| `kit/Sheet.ts`                                                                                                                                                                                                                | headless               | Scroll-snap geometry, `reach`, Escape, sliding away. Parts: overlay, backdrop, scroller, sheet, content, stops, closeControl. Prop `leaving`. Events `Reached`, `Left`, `RequestedClose({ reason })`                                                                                                                                                                                                                                                                                                                                                                                                                          | `sheet/` (`geometry.ts` and `sheet.css` unchanged)                                                                      |
+| `kit/QueueReorder.ts`, `Queue`                                                                                                                                                                                                | headless and component | Handle-only pointer drag (`pointerdown` with `capturePointer`), a ghost at the finger's height as a manual popover, keyboard moves copied from SortableList, and `Reordered({ from, to })` with splice semantics. Queue emits `Picked`, `Reordered`, `RequestedOpenColumn` and `RequestedCloseColumn`                                                                                                                                                                                                                                                                                                                         | `player/queue/*`, Foldkit UI DragAndDrop                                                                                |
+| `DocumentGestures`, `MediaSession`                                                                                                                                                                                            | service                | Capture scroll, touch and input-method streams and page-position reads; the Media Session actions and publishing. Each has a browser Layer and a fake                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | the `Dom.streamFromEventFilterMap` calls in `subscription.ts`, `navigator.mediaSession` globals                         |
+| Subscriptions                                                                                                                                                                                                                 | subscription           | `Router.subscription(AppRoute, model.route, ChangedRoute)`, `onMediaQuery(DESKTOP_QUERY)`, `onConnectivity` (deduplicated), `inputMethod`, `pageScroll`, `searchDrag`, the sheet's Escape                                                                                                                                                                                                                                                                                                                                                                                                                                     | `routing.onUrlChange` and `subscription.ts`                                                                             |
+| `PaintSystemBar`, `MeasureReturnedPage`, `ScrollPageToTop`, `Focus*`, `TurnRow`, `LetGoOfBrowserDrawing`, `WaitToClearDone`                                                                                                   | command                | DOM work after commit, ending in `asNoop`. Focus by selector stays a `Command.make`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | `command.ts`                                                                                                            |
+| `entry.ts` (UI)                                                                                                                                                                                                               | other                  | `Layer.launch(BrowserHost.mount(App, Router.props(AppRoute), #root, { fallback }))` with `BrowserRouter.layer({ scroll: false, focus: false, announce: false })`, the microtask Scheduler, `FetchHttpClient`, `CatalogConnection`, the Tracer, the capture `popstate` listener and the service worker                                                                                                                                                                                                                                                                                                                         | `web/src/entry.ts`                                                                                                      |
+| `timing.ts`, `firstPictures.ts`, `islandOutline.ts`, `light.ts`, `turn.ts`, `time.ts`, `likeness.ts`, `geometry.ts`, `seenStart.ts`, `shownByBrowser.ts`, the CSS sheets                                                      | other                  | Imported from their current paths. `firstPicturesOf` is rekeyed by route kind and value, and `timing.ts`'s `nameOf` reads a `page` attribute                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | unchanged                                                                                                               |
+
+## The answers to the open questions
+
+### 1. Holding the page until its data arrives (navigation rules 1 to 4)
+
+**Answer.**
+
+- A plain anchor is followed at once: BrowserRouter's document listener calls `router.navigate(href)` synchronously (`ui/src/html/BrowserRouter.ts:478-482`, `504-513`, `595-616`), and `go()` writes `history.pushState` before the route is published (`ui/src/Router.ts:1829-1843`). The Options have no switch for this (`BrowserRouter.ts:128-151`).
+- The handlers of the view run in a capture listener on the container (`ui/src/html/internal/dom.ts:723`), before the router's bubble listener on `document`. A handler with `{ preventDefault: true }` cancels the click when it returns a message (`ui/src/View.ts:122-149`, `dom.ts:391-410`). The router then skips it (`BrowserRouter.ts:505`). The click payload carries the modifier keys (`ui/src/html/Html.ts:287-297`).
+- `update` pushes later with `Router.push(AppRoute, route).pipe(Command.asNoop)` (`Router.ts:323-343`). The route on screen is the root's Model; the URL is the Router's (`Router.ts:13-22`). Back and Forward arrive through `Router.subscription` (`Router.ts:732-736`) and cannot be blocked (`Router.ts:1958`). `Router.location()` exposes `action` (`Router.ts:118-135`, `209`).
+- A Command can await `X.get(args)`, which returns a fresh value or joins a fetch (`ui/src/Query.ts:244-262`), because the query cache is a framework service in Command bodies (`ui/src/Command.ts:283-316`). `peek` reads without fetching (`Query.ts:287-297`). `Router.prefetch` never reports when it is done (`Router.ts:977-988`).
+
+**Consequence.** Bafle's design carries over: the intention lives in the Model, `OpenPage` loads and waits for the pictures, and the push happens on commit. Back and Forward hold the screen while the same Command loads. BrowserRouter is mounted with `scroll: false, focus: false, announce: false`, because at settle it restores the window scroll, moves focus and announces the old page's `h1` (`BrowserRouter.ts:319-362`). Snapshots are dropped at settle (`Router.ts:2041-2051`), so a page mounted late starts from `init` and reads the warm cache. `get` from a Command is supported by the types and docs, with no worked example, so spike 5f proves it.
+
+### 2. Keeping pages mounted (navigation rule 9)
+
+**Answer.**
+
+- `h.keepAlive` keeps the same node objects but moves them into a DocumentFragment while the child is not written (`ui/src/internal/keptRun.ts:252-276`, `ui/src/html/BrowserHost.ts:220`), and nothing saves inner scroll (`dom.ts:189-217`, `906-925`).
+- A child written inside a `hidden` element stays a normal child. It pairs by component and key, its props update in place, and toggling `hidden` is an attribute patch on the same node (`ui/src/internal/kernel.ts:1330-1347`, `1385-1431`, `1495-1516`). The guide names this as the way to keep a child with fresh props (`ui/AGENTS.md:97-104`).
+- A different component or key at a position is replaced (`kernel.ts:1357`, `1442-1454`). View functions and `h.lazy` are no identity boundary (`ui/src/View.ts:2298-2328`).
+- The Router saves window scroll only (`BrowserRouter.ts:321-343`, `415-421`).
+
+**Consequence.** Every page in the document is written on every render in its own keyed `PagePlace`, hidden and inert while it is kept, never through `keepAlive`. The kept album, artist, playlist, genre and station places are keyed by the page's id. Subscriptions and Mounts of hidden pages keep running, so the ones that must pause are gated on the Model. Spike 5b checks that `scrollTop` and `<img>` identity survive in a hidden place and are lost under `keepAlive`, and it stays as a regression test.
+
+### 3. View transitions (How it looks 3 and 4, playback rules 10, 11 and 13)
+
+This answer was refuted in part; the corrected answer is used.
+
+**Answer.**
+
+- (a) A step names its types with `$.viewTransition(types)` (`ui/src/Component.ts:1046`, `1203-1209`). The types of one flush are merged as a set (`Component.ts:1213-1217`, `1295`, `ui/src/internal/transitionRun.ts:19-23`). They are passed to `startViewTransition({ update, types })` only where `ViewTransition.prototype` has `types`, otherwise the transition runs untyped. Reduced motion skips it (`dom.ts:746-760`). Types asked for while the callback is pending are dropped (`Component.ts:1003-1006`).
+- (b) A step cannot veto another step's request; `skipTransition` runs only on dispose (`dom.ts:989-991`). BrowserRouter passes `hasUAVisualTransition` (`BrowserRouter.ts:35-36`, `373-376`), and `publish` stills every root during the synchronous delivery of that pop (`Router.ts:1670-1696`, `transitionRun.ts:24-32`). That covers neither a page that arrives later nor CSS or script motion, and `Location` carries no flag (`Router.ts:118-125`).
+- (c) Corrected: `BrowserHost.mount` offers no hook (`BrowserHost.ts:421-449`), but `BrowserHost.makeHost` is public (`BrowserHost.ts:198-202`). A host spread from it with a `viewTransition` of its own, mounted through `Renderer.layer` and `Renderer.mount` (`ui/src/Renderer.ts:431`, `776-806`), misses the DOM fast path's identity lookup (`BrowserHost.ts:273-278`, `ui/src/internal/runtime.ts:381-392`). The runtime then calls `host.viewTransition(update, types)` before the flush renders, and that hook may veto or retype (`Renderer.ts:180-188`, `runtime.ts:192-194`). The cost: it leaves `mountRoot` (hot reload, devtools, the default scheduler; `BrowserHost.ts:583-628`), and it has to redo the reduced-motion and types checks itself.
+- (d) No patch is needed. Effect UI never swaps the container for a placeholder, and a failed root is replaced in place by its fallback (`kernel.ts:468-555`). The crash view becomes `MountOptions.fallback` (`BrowserHost.ts:428-433`).
+
+**Consequence.** By default the decision moves into the Model:
+
+- One pure `transitionOf(before, after)` in the App's update wrapper keeps every veto: keyboard input, a screen-width change, a swiped-away sheet, the same page.
+- Whether the outgoing list shows a picture of the item is derived from the kind of list it was chosen from (`RowLead`, PlayOrigin). `cameOver` becomes a Model field.
+- PlayerProvider asks for `choose-track` and `island-appears`, and ExpandedPlayer for the face turns. Those are the only steps of their flushes that ask, and Stories assert the merged `viewTransitionTypes` for each case.
+- `canSelectCover` becomes a constant read once.
+
+If spike 5e finds a transition that cannot be derived, Bafle mounts through the custom host and keeps `entry.ts`'s document reads at the edge. Bafle keeps its own capture `popstate` listener and `data-shown-by-browser` either way, with `LetGoOfBrowserDrawing` running after `HtmlCommand.WaitForPaint` (`ui/src/html/HtmlCommand.ts:462-509`).
+
+### 4. Sound inside the tap (playback rule 5)
+
+**Answer.**
+
+- The click runs the handler, `update`, and the issuing of Commands synchronously (`dom.ts:159`, `382-410`; `kernel.ts:598-645`, `655-664`; `ui/src/internal/commandRun.ts:544-618`).
+- An ordinary Command is then forked as `Effect.andThen(Effect.yieldNow, effect)` (`ui/src/internal/fork.ts:39-51`). Under BrowserHost's default `HtmlScheduler` the body runs in a new task (`ui/src/html/HtmlScheduler.ts:40-46`, `144`, `205-239`).
+- Public Command options are `args`, `stream`, `mode` and `group` only (`Command.ts:276-280`). The `onCommit` path is `@internal` (`ui/src/internal/services.ts:288-299`), and a requested view transition holds the flush it runs from (`kernel.ts:766-771`, `792-798`).
+- `BrowserHost` uses `HtmlScheduler` only when the caller provides no `Scheduler` (`BrowserHost.ts:611-617`). `onScheduler` then delegates to the caller's (`runtime.ts:942-955`).
+- `fork`'s `withScheduler` puts the executor's scheduler over the instance's context (`fork.ts:55-62`). So a Scheduler given through `Component.provide` loses to `HtmlScheduler`, and the override has to wrap the whole mount.
+- `new Scheduler.MixedScheduler("async", setImmediateFn)` accepts a microtask function (`fx/Scheduler.ts:195-205`).
+- A Mount body runs inline at commit (`ui/src/internal/mountRun.ts:76-84`), and a listener it attaches runs in the event's own task.
+
+**Consequence.**
+
+- The UI entry provides `Layer.succeed(Scheduler.Scheduler, new Scheduler.MixedScheduler("async", (f) => { let on = true; queueMicrotask(() => on && f()); return () => { on = false } }))` around `BrowserHost.mount`. Command bodies then start in a microtask of the tap's task, as under Foldkit. StartPlayback stays an ordinary `concurrent` Command whose first act is `engine.start`.
+- As a second line, `AudioEngine` gains a synchronous, idempotent `unlock` called from a shell Mount's trusted capture listener.
+- `Refused` stays visible on the island.
+- Spike 5c measures in which task `play()` runs, and the check on an iPhone gates step 15.
+- What this costs: Effect's own fibers no longer yield to paint between tasks, as under Foldkit. The dock's motion and the 250 ms progress are measured under it.
+
+### 5. Coverage of the view builder
+
+**Answer.** Everything maps, apart from the gaps listed below:
+
+- Every HTML tag Bafle uses is a builder (`Html.ts:1354-1462`).
+- Every SVG attribute Bafle uses is typed per tag (`Html.ts:1534-1690`).
+- `.attr` takes any name (`View.ts:1625-1660`).
+- `.key`, `.onMount` (one per element, `View.ts:1735`, `1772-1775`), `.on` with `preventDefault`, `.popover(mode, open)` (`Html.ts:1105`), and `capturePointer` on `pointerdown` (`Html.ts:667-669`).
+- Two corrections were added: `createLazy` becomes `h.lazy(fn, ...args)`, keyed on its first argument with `fn` declared at module level (`View.ts:2160-2236`). `childAttributes` becomes attributes set on the builder handed to a headless part, whose layer merges token attributes (`View.ts:164-198`).
+
+Gaps:
+
+1. **`feGaussianBlur` and every other `fe*` tag are missing from `svgTags`** (`ui/src/html/internal/elements.ts:4-30`, checked). Other tags are created in the HTML namespace (`dom.ts:771-772`).
+2. **There is no `style` element** (`Html.ts:1758-1762`), and HtmlHead has no inline style (`ui/src/html/HtmlHead.ts:263-459`).
+3. **Events do not bubble to outer handlers.**
+4. **There is no `pointerenter` or `pointerleave`** (`Html.ts:770-796`).
+5. **There is no pointer drag with a ghost.**
+
+**Consequence.**
+
+1. A `pnpm patch` of `@effect/ui` adds the `fe*` tags. It replaces `patches/foldkit@0.170.0.patch` as the one patch, and the same change is proposed upstream.
+2. `artworkFlightRules` moves into `view/pageTransitions.css`, keyed on `[data-flight]`, which also fits styling rule 2.
+3. The sheet's Escape becomes a document subscription.
+4. Mounts keep handling the pointer events they already handle.
+5. The queue gets `QueueReorder`.
+
+### Other answers that shape the plan
+
+- **The timeout must be a failure.** A fetch that interrupts itself reverts and stores nothing (`Query.ts:5800-5808`). So the 10 s timeout is `timeoutOrElse(… → Effect.fail(new Unreachable()))` inside each fetcher, which keeps rule 3's "a request with no answer after 10 seconds is a failure".
+- **NotFound is a Success.** A Failure is always stale and would be fetched again on every watch (`Query.ts:5282-5288`). So NotFound is `Option.none`, which keeps rule 7.
+- **Defects become `Unreachable`.** A defect that escapes a fetcher fails the component that queries it (`Query.ts:5744-5767`), so `asking.ts` turns every cause other than an interrupt into `Unreachable`.
+- **Explicit invalidation drives refreshes.** The cache refetches watched stale entries on visibility and connectivity edges (`Query.ts:1665-1704`). With `staleTime: "Infinity"` on every catalog query, those edges refetch only failed entries, and Bafle's own `RefreshPage` and `invalidate` drive rule 4. `StationDetail` is never invalidated, so a station is dealt once.
+- **Search's debounce.** It goes through at once for a fresh or in-flight entry (`ui/src/internal/queryRun.ts:391-427`). With `Infinity`, a term searched before shows at once, and `WaitForTypingPause` asks it again behind its results (rule 8). Spike 5g confirms it.
+- **The connection's first value.** `onConnectivity` sends the current value at start (`ui/src/html/HtmlSubscription.ts:1026-1092`), so `update` ignores a value equal to `model.connection`.
+- **Wait spans.** Each Command runs under a root span named after it (`commandRun.ts:210-217`), and a fetch reached through `get` starts its own trace (`Query.ts:5029-5048`). So the waits are measured around `get` in `OpenPage` and `AskAhead`, and `OpenPage` annotates its span with the page kind. `timing.ts`'s `nameOf` reads that annotation, so the measures stay `AlbumDetail: pictures` as `CLAUDE.md` rule 1 cites them.
+
+## Strategy
+
+The spine comes from **side-by-side**: the Effect UI app is built under `web/src/ui/` with its own entry and dev server (`pnpm dev:ui`, `build:ui`), and it runs from the scaffold on. The kept pictures are the oracle for both apps through one scenario format and two drivers. A `PORTED` list of picture names grows commit by commit, and the Effect UI driver runs only those.
+
+Two ideas come from **in-place**:
+
+- Small Foldkit-side preparations land first and are proven by today's pictures: `artworkFlightRules` into CSS, the sheet's Escape on the document, and a round-trip test for `route.ts`.
+- The queries land early with their own protocol test.
+
+One idea is dropped from side-by-side: moving the pure helpers into `src/shared/`. The UI tree imports them where they are, so merges from `main` meet no renames.
+
+From **islands**, only the discipline is kept: leaves take small props and report through events. Custom elements are not used. Each element root has its own query cache (`BrowserHost.ts:720`), a transition started in one runtime cannot be seen from the other, and all the glue would be thrown away at the flip.
+
+Why this choice:
+
+- It is the only strategy in which the new app runs, and is compared pixel for pixel, long before the switch.
+- The rules a still picture cannot see get an early spike each: rule 2 (links), rule 5 (sound), rule 9 (kept pages), the transitions, and the `fe*` patch. Each spike stays as a regression test.
+- The ending is one move of `src/ui/` and one deletion.
+
+| Strategy                                    | Risk to the rules (10 = least) | Keeps the branch verifiable | Total effort (10 = least) | How cleanly it ends | Total |
+| ------------------------------------------- | ------------------------------ | --------------------------- | ------------------------- | ------------------- | ----- |
+| in-place                                    | 6                              | 6                           | 6                         | 7                   | 25    |
+| side-by-side                                | 7                              | 9                           | 5                         | 8                   | 29    |
+| islands                                     | 4                              | 6                           | 4                         | 4                   | 18    |
+| chosen (side-by-side spine with the grafts) | 8                              | 9                           | 6                         | 9                   | 32    |
+
+What the chosen strategy accepts:
+
+- Two copies of the views live on the branch for weeks. Visual changes on the branch are frozen. Fixes merged from `main` into Foldkit files are ported into `src/ui/` by hand in the same merge commit.
+- CI builds both apps and runs the ported pictures twice.
+- The switch of routing and the player is still one step, step 19. By then every picture and every spike has already passed on the Effect UI side.
+
+## Steps
+
+Rules for every step:
+
+- Each step is one commit, pushed to `effect-ui`.
+- No step runs CI's "Draw the pictures again" dispatch, except step 8, which adds pictures on purpose, in a commit of its own.
+- Every step is verified by `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build` and `pnpm test` in CI, plus what the step names.
+- On the Mac, the local pictures drawn at step 1 are the A/B reference.
+
+1. **The plan and the fence.**
+   - Touches:
+     - this file, `web/EFFECT_UI_MIGRATION.md`;
+     - an override in `web/.oxlintrc.json` for `src/ui/**` and `test/ui/**` that forbids imports of `foldkit`, `@foldkit/*` and `@alchemy.run/domain`'s Foldkit module, with Foldkit's plugin off there.
+   - Locally, `pnpm draw-pictures` from this commit gives the Mac's A/B base. Nothing else changes.
+   - Verified by lint and format.
+   - Green: everything, unchanged.
+2. **Scenarios for the visual tests, Foldkit driver.**
+   - Touches: `test/visual/models.ts` becomes `test/visual/scenarios.ts`. Each scenario is a URL, catalog answers per query (a value, `"waiting"` or a rejection), engine reports, and listener steps. `test/visual/draw.ts` keeps `looksAs` with `scenario:` in place of `model:`, and the four `*.visual.test.ts` files change only that key.
+   - Verified by all 82 kept pictures passing in CI with no dispatch, which proves the scenarios reach the same states.
+   - Green: everything.
+3. **Foldkit-side preparations.**
+   - Touches:
+     - `artworkFlightRules` (`view/artwork.ts:196-201`) moves into `view/pageTransitions.css` as rules on `:root:active-view-transition-type(…) [data-flight=…]`;
+     - the sheet's Escape moves from the overlay's keydown to a document subscription gated on the Model;
+     - a new `test/route.test.ts` parses and prints every URL form both ways.
+   - Verified by all pictures unchanged, the sheet scenes, and the new test.
+   - Green: everything.
+4. **Scaffold the UI app.**
+   - Touches:
+     - `web/index-ui.html`, `web/vite.ui.config.ts`, the scripts `dev:ui` (another port) and `build:ui` (to `dist-ui`), and `build:ui` added to the CI workflow;
+     - `src/ui/entry.ts`: `BrowserHost.mount` with `fallback`, `BrowserRouter.layer({ routes: AppRoute, scroll: false, focus: false, announce: false })`, the microtask Scheduler, `FetchHttpClient`, `CatalogConnection` and the Tracer;
+     - `src/ui/routes.ts` (`Route.union`);
+     - an `App` that draws only the shell's frame, with `restore: false`;
+     - `test/ui/routes.test.ts`, which runs step 3's URL table against `AppRoute` with identical printed URLs.
+   - Check that one copy of `effect` resolves (`pnpm why effect`) and keep the `optimizeDeps` note in `vite.config.ts` true for both configs.
+   - Verified by typecheck, `build:ui` and the routes test.
+   - Green: everything, plus the UI build.
+5. **Spikes, each kept as a browser-mode test under `test/ui/spikes/`.** Each result is written into this file's answers.
+   - a. An `AppLink` click leaves `location` and `history.length` unchanged until `Router.push`. A modified click passes through.
+   - b. A page in a hidden place keeps `scrollTop` and the identity of its `<img>` across a round trip, and `keepAlive` loses them.
+   - c. Under the microtask Scheduler, `engine.start` runs before a `MessageChannel` marker posted in the click fires, even with `choose-track` asked in the same update. Under `HtmlScheduler` it runs after. Then `pnpm dev:ui --host` on the LAN, and a first tap on an iPhone that brings the island must sound.
+   - d. `pnpm patch @effect/ui` adds the `fe*` tags to `svgTags`, and an `feGaussianBlur` built with `h` blurs.
+   - e. `transitionOf` from the Model gives the right merged types for every case in `main.ts:2090-2192`. If a case cannot be derived, a custom host built with `BrowserHost.makeHost` and `Renderer.mount` vetoes it.
+   - f. `OpenPage`'s `get`, followed by mounting the page, paints Success on the first frame.
+   - g. A debounced `CatalogSearch` entry at a term cached with `Infinity` shows its Success at once.
+   - h. A `TestClock` reaches Command bodies under BrowserHost, or the picture driver stubs those timers.
+   - Green: everything. A spike that fails stops the plan at the rule it guards, and this file is revised before going on.
+6. **Catalog queries.**
+   - Touches: `src/ui/catalog/CatalogError.ts`, `src/ui/queries/asking.ts` and the 11 query files, `src/ui/queries/catalogLayer.ts`, `src/ui/view/firstPictures.ts` keyed by route kind and value (built from the current one's choices), and `test/ui/protocol.test.ts`.
+   - The test runs over `WorkingCatalog`, `BrokenCatalog` and a client that throws. It covers values, `Option.none` for each NotFound, `CatalogUnavailable` and `Unreachable`, and a 10 s timeout under `TestClock`.
+   - Green: everything. The Foldkit catalog stays in use.
+7. **Services and fakes.**
+   - Touches:
+     - `src/ui/services/DocumentGestures.ts` and `MediaSession.ts`, each with a browser Layer;
+     - `AudioEngine` gains `unlock` in `player/audioEngine.ts` and `htmlAudioEngine.ts`, which the Foldkit app ignores;
+     - `test/ui/layers.ts` with `CatalogFake` (answer sequences per query), a fake engine, and no-op stubs for the `Command.Service` timers.
+   - Verified by `audioEngine.test.ts`, extended for `unlock`.
+   - Green: everything.
+8. **Piece pictures, added on purpose.**
+   - Touches: `test/visual/pieces.visual.test.ts` with a small Foldkit harness for tile states (rest, opening, failed), row states (rest, sounding, failed, no audio), a row menu open, the island on phone and desktop, the sheet's head, and a queue row. Dispatch "Draw the pictures again" once, and look at the commit CI makes.
+   - Green: everything, with more pictures.
+9. **Leaf views.**
+   - Touches: `src/ui/components/*` as in the table, with the menu variants renamed to the kit's attributes as whole class lists, and `test/ui/pieces.visual.test.ts` mounting each piece with `BrowserCase.mount` (`ui/src/html/testing/BrowserCase.ts:20-60`) under the same picture names.
+   - `PORTED` += the piece names.
+   - Green: everything, with both drivers on the pieces.
+10. **Kit and small components.**
+    - Touches: `RowMenu` over ui-kit Menu, `About` over Popover, and `Marquee` with its `Measure` mount and its `WaitToTravel` and `Travel` Commands.
+    - Verified by a Story per component (`ui/src/testing/Story.ts:304`) and the row-menu piece pictures.
+    - Green: everything.
+11. **The shell and Home.**
+    - Touches:
+      - `src/ui/App.ts` with `OpenPage`, `RefreshPage`, `AskAhead`, the hidden `PagePlace`s, `DockNavigation` (Bafle's own list, so the 48rem width stays the style sheet's), the notice, `HoldDockMotion`, the subscriptions, the `transitionOf` wrapper and `restore: false`;
+      - `src/ui/pages/HomePage.ts`;
+      - the Effect UI whole-app driver in `draw.ts` (`BrowserHost.mountEffect` over `Router.memory`, `ui/src/Router.ts:2254`).
+    - Verified by:
+      - Stories for `OpenPage`'s Succeeded, Failed and held outcomes;
+      - Plays on `Router.memory` with a `memoryHistory` for rule 2 (no history entry before the reply), rule 3 (the latest intention wins, a 10 s failure), rule 4 (ahead one at a time, nothing under saveData, a section chosen in flight), and offline and regained connection;
+      - the `home*` and navigation pictures.
+    - `PORTED` += those names.
+    - Green: everything.
+12. **New, Genres, Radio**, one commit each. Each has an HtmlScene with `s.loaded(...)` (`ui/src/testing/Steps.ts:447-485`) and its pictures. `PORTED` grows.
+13. **Search.** Debounce, kept results, the field's place derived from the answer, `Router.patchSearch` while typing, and the push during an Arrival (`Router.ts:163-174`, `379-470`), plus `ShowSearchFromTop` and `searchDrag`. Verified by a Story per rule 8 case and the Search pictures.
+14. **Album, Artist, Playlist, Genre, Station, the plain Track page**, one commit each.
+    - Album keeps its scroll timelines (`page/album.css`, unchanged).
+    - Station uses `StationDetail` with no invalidation.
+    - Rows emit `RequestedPlay({ trackId, list })`, and rows and tiles read failures from `refused` and `albumRows` as props.
+    - Verified by the page and row-menu pictures, and Plays for rules 6 and 7 (a failure on its row, on its tile, on its page).
+15. **The player and the island.**
+    - Touches: `PlayerProvider` with the engine Commands and the subscriptions, the `Island` view function, `DrawFigure`, `FollowPress` and `PaceLight` (each change of pace forked in the mount's Scope), and the `fe*` patch in use.
+    - Verified by:
+      - `test/ui/player.story.test.ts` mounting `PlayerProviderNoDeps` with a fake engine (numbered orders, 400 ms activity, one retry of a source);
+      - the sounding and island pictures;
+      - a Play that reloads after a push and finds nothing current;
+      - spike 5c's check on an iPhone, repeated.
+16. **The sheet and the expanded player.**
+    - Touches: `kit/Sheet.ts` with `FollowSheet` and `SlideAway`, `ExpandedPlayer` with its three faces, `Deck`, the controlled `SoundProgress` slider (its Escape restores the place through a document subscription while scrubbing), `PlayerMenu`, and `ShowFaceFromTop`.
+    - Verified by `sheet.test.ts`'s geometry half unchanged, a Sheet Story and Scene, the sheet and player-menu pictures, and the transitions checked on a phone (`player-opens`, `player-closes`, `sheet-goes-down`, the face turns).
+17. **The queue.**
+    - Touches: `kit/QueueReorder.ts`, `Queue`, the desktop column with `queue-column-opens` and `queue-column-closes`, and `FocusQueueControl` (the island's queue control is a part of the Queue instance).
+    - Verified by Stories for the keyboard and pointer moves, the queue and desktop pictures, and a drag on a phone.
+18. **Test parity.**
+    - Port what the remaining Foldkit stories and scenes assert into per-component Stories and Scenes, plus a few Plays.
+    - `invariant.test.ts` becomes `Story.check` per component (`ui/src/testing/Story.ts:514`) and a seeded Play walker over the App for the invariants that cross components, with seeds kept as the record.
+    - `PORTED` now holds every kept picture.
+    - Green: both full suites.
+19. **The switch.**
+    - `pnpm build` and the deploy build the UI entry: `index.html` and `vite.config.ts` point at `src/ui/entry.ts`, and the service worker's shell list follows.
+    - `pnpm deploy` goes to the personal stage, after asking first, and the app is checked on an iPhone and a desktop:
+      - sound on the first tap;
+      - every view transition;
+      - the swipe from the screen's edge;
+      - the sheet's swipe;
+      - the queue drag;
+      - offline start from the installed app.
+    - CI runs the Effect UI driver over every picture.
+    - Green: everything, now served by Effect UI.
+20. **Delete Foldkit and settle.**
+    - Delete the Foldkit files in `src/`, the Foldkit tests, the Foldkit visual driver, `foldkit`, `@foldkit/ui` and `@foldkit/oxlint-plugin`, `patches/foldkit@0.170.0.patch`, `FOLDKIT.md`, and step 1's fence.
+    - `git mv src/ui/* src/` and `test/ui/* test/`.
+    - Rewrite the sections of `CLAUDE.md` that describe the old structure:
+      - "How the app is put together";
+      - the stack line and the skills to load;
+      - "How the app is tested";
+      - playback rule 5 (sound starts from a Command run in a microtask of the tap, with a Mount's `unlock` behind it);
+      - playback rule 10 (the code's behaviour on let-go);
+      - the file references in every rule (`main.ts`, `model.ts`, `entry.ts`).
+    - Green: everything.
+    - The branch then waits for Alchemy's connector. When it ships, the fetchers in `queries/` are replaced in one commit and the branch is merged.
+
+## Risks
+
+**Navigation 1 (hold until data and first pictures)**
+
+- A page mounted after `get` might paint Initial for one frame. Spike 5f checks it.
+- A background refetch writes without the 300 ms picture wait. That is accepted, because a refreshed list rarely brings new first pictures.
+- The swap for a page already held is one Command hop later than today, through `OpenPage`'s `peek`. Measure it in step 11. If it costs a frame before the transition, the root declares per-kind query entries on the destination and decides from `$.queries`.
+
+**Navigation 2 (the URL moves with the screen)**
+
+- A raw anchor would be followed at once (`BrowserRouter.ts:478-513`). Every link goes through `AppLink`. A CI grep fails on a raw internal `href` in `src/ui`, and spike 5a stays as a test.
+
+**Navigation 3 (the latest intention wins; 10 s is a failure)**
+
+- A timeout written as an interruption would revert the entry and leave the page waiting. The timeout is `timeoutOrElse(fail)`, tested with `TestClock`.
+- Whether interrupting a superseded fetch cancels its HTTP request is unknown. That is harmless, because only the awaited route swaps a page.
+
+**Navigation 4 (ahead, refresh, a station dealt once)**
+
+- Hidden pages would fetch at mount. Their args stay `undefined` until asked.
+- Visibility and connectivity refetches are avoided with `staleTime: "Infinity"`.
+- `StationDetail` is never invalidated.
+
+**Navigation 6 and 7 (failures where the listener is)**
+
+- Rows cannot read the cache without watching it. The outcomes of asking are kept in the App's `refused`, as state of what the listener did.
+- A fetcher defect would fail the component. `asking.ts` makes every cause `Unreachable`.
+
+**Navigation 8 (Search)**
+
+- The debounce on a stale entry would delay a known term. `Infinity` plus spike 5g.
+- `patchSearch` returns `"stale"` during an Arrival. In that case Search pushes its route.
+
+**Navigation 9 (kept pages)**
+
+- `keepAlive` moves nodes out of the document. Pages use hidden places, never `keepAlive`.
+- `h.lazy` misses when places share a first argument. Each place passes its own tag first.
+
+**Navigation 11 (the dock)**
+
+- `onDocument` lacks scroll and touch events. They come from `DocumentGestures`.
+- BrowserRouter's focus and scroll would fight Bafle's. They are turned off.
+
+**Playback 2 (the progress bar)**
+
+- PlayerProvider's closure re-runs about four times a second while a bar is drawn. Pages and other normal children with equal props are skipped. `shares` holds three primitives, and rows get `status` as a prop.
+- Profile in step 15. If the shell shows up, the place moves into `SoundProgress`'s own Model.
+
+**Playback 3 (numbered orders)**
+
+- Command modes do not replace the order check, because reports arrive through a Subscription. `lastOrder` and `forLatestOrder` stay.
+
+**Playback 4 (one audio element)**
+
+- A keyed provide or a remounting owner would build a second engine. `AudioEngine` is provided as a plain Layer value on PlayerProvider, which never unmounts.
+
+**Playback 5 (sound inside the tap)**
+
+- `HtmlScheduler` posts a new task. The microtask Scheduler around the mount, plus `unlock` from a Mount.
+- A message sent while a transition is pending under a dirty ancestor is held (`kernel.ts:603-605`). Measure on a phone.
+- Tests cannot see this, because TestHost has its own executor. Spike 5c runs in the real browser and on an iPhone.
+
+**Playback 9 (nothing current after a reload)**
+
+- History restore. `restore: false` on App, PlayerProvider and ExpandedPlayer, and a Play that reloads after a push.
+
+**Playback 10 (the sheet)**
+
+- ui-kit Drawer follows the pointer. Bafle uses its own headless Sheet over native scroll.
+- Escape inside the player's menu could reach the sheet. The sheet ignores Escape while its menu is open.
+
+**Playback 11 (the island)**
+
+- There is no `feGaussianBlur`. The patch from spike 5d, kept until upstream adds it.
+- The light depends on its previous value. It lives in the player's Model.
+- A sequential `PaceLight` would delay a change that overtakes another. Each change is forked.
+- Marquees restart when the island comes back from the expanded player. That is accepted.
+
+**Playback 12 (row menus)**
+
+- One Menu instance per row across every kept page. One Menu per list, with a trigger per row.
+- Top-layer popovers during view transitions. Menus close before a page swaps. `topLayer: false` is the fallback (`kit/Menu.ts:63-70`).
+
+**Playback 13 (desktop)**
+
+- Merged transition types could animate a screen-width crossing. The App's wrapper vetoes it, with a Story assertion.
+
+**Styling 1 to 4**
+
+- The kit's data attributes and its popover top layer move pixels. Whole class lists on the new variants, held to identical pictures.
+- `.style()` replacing would drop a flight name or a likeness. One `Html.Style` object per element, and a Scene asserts both.
+
+**How it looks 3 and 4 (transitions)**
+
+- There are no document reads at transition time. Derive them from the Model, or use the custom host after spike 5e.
+- The browser's own drawing is not held beyond the popstate flush. Keep `data-shown-by-browser` and `LetGoOfBrowserDrawing`.
+
+**How it looks 8 (installs, offline)**
+
+- The service worker's shell list must name the new entry's files. Checked in step 19 with the network off.
+
+**How it looks 11 (the notice)**
+
+- `onConnectivity`'s first `true` would look like a regained connection. It is deduplicated in `update`.
+
+**How the app is tested**
+
+- A whole-app Model can no longer be handed over. Scenarios replace it.
+- Live mounts in pictures are nondeterministic. Timers are `Command.Service`s stubbed with `Effect.never`, and the driver waits on the DOM.
+- A dispatch on a port commit would turn a regression into the new reference. Only step 8 dispatches.
+
+**Merges from `main`**
+
+- A Foldkit fix merged in is not carried into `src/ui`. Every merge commit lists the files it touched in `src/` and ports their change into `src/ui/` in the same commit.
+
+## Open items to check when the snapshot moves
+
+Re-run the spikes in `test/ui/spikes/` and check each item against the new source before updating the pinned commit:
+
+- **BrowserRouter and links.** It still skips a click whose default was prevented (`BrowserRouter.ts:505`), and element handlers still run in the container's capture phase before it (`dom.ts:723`). Look for a new option to turn interception off; if one appears, `AppLink`'s handler gets simpler.
+- **Router at settle.** It still honours `scroll`, `focus` and `announce: false` (`BrowserRouter.ts:137-142`). It still drops snapshots at settle (`Router.ts:2041-2051`). `Router.location()` still exposes `action`.
+- **Keep-alive and hidden children.** `keepAlive` still moves nodes out of the document (`keptRun.ts:252-276`), and a child written under `hidden` still pairs in place (`kernel.ts:1330-1347`).
+- **View transitions.** Look for a veto or a document hook on `BrowserHost.mount` or on a step. If one appears, the custom host and part of `transitionOf` can go. Check whether stilling now covers a page that arrives after a UA-drawn pop. The `browser-router-ua-visual-transition` changeset is absent from dec1ca9.
+- **The scheduler.** `BrowserHost` still uses `HtmlScheduler` only when no Scheduler is provided (`BrowserHost.ts:611-617`), and `fork` still yields first (`fork.ts:39-51`). Watch for a public way to run a Command inside its event, which would let the Scheduler override go.
+- **SVG tags.** Look for `fe*` tags in `svgTags` (`elements.ts:4-30`). Drop the patch when they land.
+- **Head and style.** Look for a `style` or `media` meta in HtmlHead (`HtmlHead.ts:263-459`). `PaintSystemBar` and the two `theme-color` metas in `index.html` depend on it.
+- **Queries.**
+  - A Failure is still always stale (`Query.ts:5282-5288`).
+  - An interrupt still reverts the entry (`Query.ts:5808`).
+  - The debounce's skip rule is unchanged (`queryRun.ts:391-427`).
+  - The visibility and connectivity edges are unchanged (`Query.ts:1665-1704`).
+  - Look for a timeout option.
+- **The kit.**
+  - Menu and Popover data attributes (`kit/Menu.ts:72-109`).
+  - Whether SortableList gained a handle-only pointer drag (`kit/SortableList.ts:581-636`), which would let `QueueReorder` go.
+  - Whether Drawer gained native scroll (`kit/Drawer.ts:1292-1293`).
+  - Whether Slider gained Escape.
+- **Testing.** `Case.model` still seeds the root only (`caseRun.ts:36-48`). The acknowledgement rules of Story and Scene are unchanged (`50_testing.ts:57-66`). Replay tokens from `Story.check` may not survive a release, so keep the seeds.
+- **Events.** Look for `pointerenter`, `pointerleave` or touch events on elements (`Html.ts:770-796`), and for `onDocument` gaining scroll and touch, which would shrink `DocumentGestures`.
+- **Alchemy.** Watch for an Effect UI connector in `@alchemy.run/domain`. It replaces `queries/asking.ts`'s classification and is the condition for merging into `main`.
+- **Stability.** The whole Effect UI API is marked experimental. Keep `@effect/ui` and `@effect/ui-kit` pinned to one commit in the catalog, and move both together.
