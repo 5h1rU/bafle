@@ -19,10 +19,11 @@ import { Turning, turningRowIdOf } from "./Turning.ts";
 // is the list's. What each row says of its track is the page's: the list
 // gives each its place (`TrackRowOf`) and the page draws it (`TrackRow`).
 //
-// NOTE: what stands in the list's place before the tracks are known comes
-// with the pages, and so do the rules that give a row's cover its name only
-// while its flight is under way (`artworkFlightRules` there), in a
-// constructed sheet a Mount keeps (`EFFECT_UI_MIGRATION.md`, step 3).
+// NOTE: what stands in the list's place before the tracks are known is in
+// `Placeholders.ts` (`TrackListPlaceholder`, `TrackSectionPlaceholder`).
+// The rules that give a row's cover its name only while its flight is under
+// way (`artworkFlightRules` in `src/view/trackList.ts`) come with the pages,
+// in a constructed sheet a Mount keeps (`EFFECT_UI_MIGRATION.md`, step 3).
 
 /** Ranked lists number their rows: the order is the catalog's chart. */
 export type TrackOrder = "Ranked" | "Unranked";

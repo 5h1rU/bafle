@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import { App } from "./App.ts";
+import { Crash } from "./components/Crash.ts";
 import { MicrotaskScheduler } from "./scheduler.ts";
 import { AppRoute, tidiedAddress } from "./routes.ts";
 
@@ -93,14 +94,10 @@ if (root !== null) {
   tidyAddress();
 
   const Main = BrowserHost.mount(App, Router.props(AppRoute), root, {
-    // NOTE: shown in the shell's place when the shell itself fails. The
-    // Foldkit app's crash page (`view/crash.ts`) is ported with the leaf views
-    // (step 9).
-    fallback: (_failure, h) =>
-      h.main
-        .attr("data-place", "Crash")
-        .attr("role", "alert")
-        .children(h.h1("Bafle stopped."), h.p("Reload the app to keep listening.")),
+    // NOTE: shown in the shell's place when the shell itself fails: the page
+    // that says the app stopped, as the Foldkit app's (`view/crash.ts`).
+    // `data-place` names it as the shell names each place.
+    fallback: (_failure, h) => Crash(h).attr("data-place", "Crash"),
   }).pipe(Layer.provide([AppRouter, MicrotaskScheduler, CatalogConnection]));
 
   Layer.launch(Main).pipe(

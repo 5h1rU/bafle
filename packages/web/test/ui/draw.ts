@@ -169,8 +169,9 @@ const staged = (
     // NOTE: the region a page scrolls in, as the app's page says of itself
     // (`pageAttributes` in `src/view/layout.ts`): up and down only, so a
     // tile's record that comes out past the page's edge does not make it
-    // one that can be pushed sideways. Until the page's own view is ported
-    // (`SectionPage`, step 9b of the move), the stage draws its region.
+    // one that can be pushed sideways. That box is `PageBox` in
+    // `components/Page.ts`; the stage draws its region by hand until the
+    // pages are drawn whole (steps 11 to 14 of the move).
     const scroller = document.createElement("div");
     Object.assign(scroller.style, {
       position: "absolute",

@@ -39,3 +39,6 @@ export const SEARCH_FIELD_ID = "search-field";
 
 /** The data attribute that marks the box Search's field is drawn in: the field, its magnifier and the control that empties it. */
 export const SEARCH_FIELD_BOX_ATTRIBUTE = "search-field-box";
+
+/** The navigation's own id: the focus goes to it when it is brought out again. */
+export const NAVIGATION_ID = "main-navigation";
