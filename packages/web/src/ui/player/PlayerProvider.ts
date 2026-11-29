@@ -1005,9 +1005,10 @@ export const PlayerProvider = Html.component({
 
 /**
  * The player's Commands, over the engine, the system's controls and the
- * catalog: what the shell provides for the one player there is, which never
- * unmounts (playback rule 4). `Component.provide` takes no headless
- * component, so they cannot be provided on the player itself.
+ * catalog: what the shell provides for the one player there is, which stays
+ * mounted for as long as the app runs (playback rule 4).
+ * `Component.provide` takes no headless component, so they cannot be provided
+ * on the player itself.
  *
  * NOTE: the engine itself is the platform's, and is named by the entry with
  * the rest of it (`resources` in `entry.ts`), one for the life of the page.

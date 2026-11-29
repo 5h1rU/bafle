@@ -230,6 +230,34 @@ describe("the latest intention wins (navigation rule 3)", () => {
     ));
 });
 
+describe("a first page that could not be reached", () => {
+  test("is asked once as the app launches, and once when it is tried again", () =>
+    played("/", { HomeFeed: [Answer.later("3 seconds", Answer.broken)] }, (app) =>
+      Effect.gen(function* () {
+        yield* app.wait("3 seconds");
+        expect(app.model().launch).toBe("Launched");
+        expect(app.model().refused["/"]).toBe("Unreachable");
+        expect(reads(app.catalog)).toEqual(["HomeFeed"]);
+        app.container.querySelector<HTMLElement>("#home-page button:not(#about-button)")?.click();
+        yield* app.wait("3 seconds");
+        expect(app.model().refused["/"]).toBe("Unreachable");
+        expect(reads(app.catalog)).toEqual(["HomeFeed", "HomeFeed"]);
+      }),
+    ));
+
+  test("is not waited for past ten seconds", () =>
+    played("/", {}, (app) =>
+      Effect.gen(function* () {
+        yield* app.wait("9999 millis");
+        expect(app.model().launch).toBe("Launching");
+        yield* app.wait("1 millis");
+        expect(app.model().launch).toBe("Launched");
+        expect(app.model().refused["/"]).toBe("Unreachable");
+        expect(reads(app.catalog)).toEqual(["HomeFeed"]);
+      }),
+    ));
+});
+
 describe("the sections asked ahead (navigation rule 4)", () => {
   test("are asked one at a time, once the first page has the screen", () =>
     played(

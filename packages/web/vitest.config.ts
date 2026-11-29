@@ -1,4 +1,5 @@
 import { resolve } from "node:path";
+import { foldkit } from "@foldkit/vite-plugin";
 import { playwright } from "@vitest/browser-playwright";
 import { defineConfig, mergeConfig } from "vitest/config";
 import app from "./vite.config.ts";
@@ -17,11 +18,28 @@ const picturesOf = (testFileDirectory: string, testFileName: string): string =>
 export default mergeConfig(
   app,
   defineConfig({
-    // NOTE: what only a test imports is not found as Vite starts with nothing
-    // bundled yet, as in CI. Found while the tests run, it is bundled then and
-    // the page is reloaded under them, and `@effect/ui/testing` goes on with
-    // another copy of it: `Story.check` could then generate nothing.
-    optimizeDeps: { include: ["effect/Arbitrary"] },
+    // NOTE: the Foldkit app is no longer what is built (`vite.config.ts`),
+    // and its tests are run until it is deleted, so what it is built with is
+    // said here: its plugin, its entry, and Effect's barrels by hand. The
+    // plugin excludes foldkit from pre-bundling, so foldkit's bare imports of
+    // the barrels are never found. Without them in the pre-bundle Vite would
+    // serve a second copy of Effect next to the app's.
+    plugins: [foldkit()],
+    optimizeDeps: {
+      entries: ["src/entry.ts"],
+      include: [
+        "effect",
+        "effect/Function",
+        "effect/http",
+        "@effect/platform-browser",
+        // NOTE: what only a test imports is not found as Vite starts with
+        // nothing bundled yet, as in CI. Found while the tests run, it is
+        // bundled then and the page is reloaded under them, and
+        // `@effect/ui/testing` goes on with another copy of it:
+        // `Story.check` could then generate nothing.
+        "effect/Arbitrary",
+      ],
+    },
     test: {
       // NOTE: the name heads this package's report in the summary of a CI
       // run, where every package's tests write one.

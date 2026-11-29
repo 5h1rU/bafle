@@ -134,7 +134,7 @@ const asking = <A, B>(
     ),
     Effect.timeoutOrElse({
       duration: REPLY_TIMEOUT,
-      orElse: () => Effect.fail(new Unreachable()),
+      orElse: () => Effect.fail(new Unreachable({ outOfTime: true })),
     }),
   );
 

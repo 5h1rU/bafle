@@ -7,7 +7,10 @@ import * as Schema from "effect/Schema";
  * reply that never came (`REPLY_TIMEOUT` in `queries/asking.ts`), a refusal
  * the catalog does not declare, or a client that broke.
  */
-export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", {}) {}
+export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable", {
+  /** Set when the reply never came: whoever joined the call late may have time left (`OpenPage`). */
+  outOfTime: Schema.optionalKey(Schema.Boolean),
+}) {}
 
 /**
  * What a catalog read fails with: the catalog's own refusal

@@ -1,7 +1,6 @@
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Renderer, Router } from "@effect/ui";
 import { BrowserHost, BrowserRouter } from "@effect/ui/html";
-import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
@@ -10,19 +9,16 @@ import * as Timing from "../timing.ts";
 import { SHOWN_BY_BROWSER_ATTRIBUTE } from "../view/shownByBrowser.ts";
 import { App } from "./App.ts";
 import { CrashFallback } from "./components/Crash.ts";
-import { MicrotaskScheduler } from "./scheduler.ts";
+import { showFailedLaunch } from "./failedLaunch.ts";
 import { AppRoute, tidiedAddress } from "./routes.ts";
+import { MicrotaskScheduler } from "./scheduler.ts";
 import * as DocumentGestures from "./services/DocumentGestures.ts";
 import * as MediaSession from "./services/MediaSession.ts";
 import { makeViewTransition } from "./viewTransitions.ts";
 
-// The browser entry of the Effect UI app, served by `index-ui.html`. It
-// mounts the shell and provides the platform's Layers, and defines nothing
-// of the app.
-//
-// NOTE: no service worker yet. The installed app's shell is the Foldkit
-// app's until the switch (step 19), which registers `/sw.js` here with the
-// new entry's files in its list.
+// The browser entry of the app, named by `index.html` (and by `index-ui.html`
+// under `pnpm dev:ui`). It mounts the shell, provides the platform's Layers
+// and registers the service worker, and defines nothing of the app.
 
 /**
  * The Api client for the life of the app, over plain HTTP on the app's own
@@ -31,9 +27,9 @@ import { makeViewTransition } from "./viewTransitions.ts";
  * reads (`watch`, `events`), and Bafle has none.
  *
  * NOTE: deployed, the app Worker answers `/api` on that origin
- * (`src/worker.ts`). Under `pnpm dev:ui` Vite does not: it sends `/api` on
- * to the app Worker of `pnpm dev`, which has to be running
- * (`vite.ui.config.ts`).
+ * (`src/worker.ts`), and so it does under `pnpm dev`. Under `pnpm dev:ui`
+ * Vite answers none of it: it sends `/api` on to the app Worker of
+ * `pnpm dev`, which has to be running (`vite.ui.config.ts`).
  *
  * NOTE: a platform Layer, so the entry provides it; the queries that call it
  * (`CatalogQueries` in `queries/catalogLayer.ts`) are a domain Layer, which
@@ -138,26 +134,6 @@ const tidyAddress = (): void => {
   if (tidied !== given) history.replaceState(history.state, "", `${tidied}${location.hash}`);
 };
 
-/**
- * What stands in `root` when the app could not start at all.
- *
- * NOTE: `fallback` covers a shell that fails once mounted; the Router and
- * `Router.props` are built before the mount, and a failure there would
- * otherwise leave a blank page with nothing logged.
- */
-const showFailedLaunch = (root: HTMLElement, cause: Cause.Cause<unknown>): void => {
-  console.error(Cause.pretty(cause));
-  const main = document.createElement("main");
-  main.dataset["place"] = "Crash";
-  main.setAttribute("role", "alert");
-  const heading = document.createElement("h1");
-  heading.textContent = "Bafle stopped.";
-  const line = document.createElement("p");
-  line.textContent = "Reload the app to keep listening.";
-  main.append(heading, line);
-  root.replaceChildren(main);
-};
-
 const root = document.getElementById("root");
 
 if (root !== null) {
@@ -177,7 +153,19 @@ if (root !== null) {
   ).pipe(Layer.provide([ShellHost, AppRouter, MicrotaskScheduler, resources]));
 
   Layer.launch(Main).pipe(
-    Effect.catchCause((cause) => Effect.sync(() => showFailedLaunch(root, cause))),
+    Effect.catchCause((cause) => showFailedLaunch(root, cause)),
     Effect.runFork,
   );
+}
+
+// THE APP WITH NO NETWORK
+
+// NOTE: the app's shell is kept for when there is no network (`public/sw.js`),
+// so the app added to a home screen starts without one and says in its own
+// words that it could not reach the catalog. Only in a build: while the app
+// is being worked on, a page kept from a moment ago is the wrong page.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+  });
 }

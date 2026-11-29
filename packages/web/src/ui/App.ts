@@ -26,6 +26,7 @@ import { SHOWN_BY_BROWSER_ATTRIBUTE } from "../view/shownByBrowser.ts";
 import { startWhenSeen, transitionsJustMade } from "../view/seenStart.ts";
 import { CatalogError, Unreachable } from "./catalog/CatalogError.ts";
 import { coverTransitionName, pictureFlightName } from "./components/Artwork.ts";
+import { CRASH_TITLE, Crash } from "./components/Crash.ts";
 import { Credit } from "./components/Credit.ts";
 import { DockNavigation } from "./components/DockNavigation.ts";
 import { reason } from "./components/Feedback.ts";
@@ -222,6 +223,8 @@ export const AppModel = Schema.Struct({
    * when another list is played.
    */
   columnOpen: Schema.Boolean,
+  /** Whether a part of the app has failed: the page that says the app stopped then has the screen, for good. */
+  stopped: Schema.Boolean,
 });
 export type AppModel = typeof AppModel.Type;
 
@@ -269,6 +272,8 @@ export const AppMessage = UiSchema.TaggedEnum({
   ChangedSearchText: { text: Schema.String },
   ClearedSearch: {},
   DraggedSearchPage: {},
+  /** The player, a page, the island or what the shell says failed. */
+  FailedPart: {},
 });
 export type AppMessage = typeof AppMessage.Type;
 
@@ -1151,6 +1156,7 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
             }),
           ),
       ]),
+    FailedPart: () => done(evolve(model, { stopped: true })),
     ClickedDismissStaleNotice: () => done(evolve(model, { staleNotice: "Dismissed" })),
     // NOTE: on Search the circle shows a section the listener is not on, the
     // one they came from, and a press of it is taken as its item in the menu
@@ -1393,10 +1399,13 @@ export const transitionOf = (
  *
  * The answer is waited for ten seconds from the tap, and is then a failure
  * (navigation rule 3). A call already on its way for the same page, one
- * asked ahead or one abandoned, is joined, and an `Unreachable` it ends with
- * before the tap's ten seconds are up is asked again once: it is that call's
- * time that ran out, and the listener's has not (`EFFECT_UI_MIGRATION.md`,
- * "Other answers").
+ * asked ahead or one abandoned, is joined, and if its time runs out before
+ * the tap's ten seconds are up the page is asked for again once: it is that
+ * call's time that ran out, and the listener's has not
+ * (`EFFECT_UI_MIGRATION.md`, "Other answers"). Any other failure is the
+ * answer. The page on screen has a call on its way too, the one its own
+ * watch has just made, and a first page whose server fails is not asked for
+ * again under the mark.
  *
  * NOTE: the two waits are measured apart (`asWait`), under a span named
  * after the page's query, so they are written `AlbumDetail: catalog` and
@@ -1419,7 +1428,11 @@ export class OpenPage extends Command.Service<OpenPage>()("app/OpenPage", {
         return Effect.gen(function* () {
           const before = yield* entry.peek;
           const asked = AsyncResult.isWaiting(before)
-            ? entry.get.pipe(Effect.catchTag("Unreachable", () => entry.get))
+            ? entry.get.pipe(
+                Effect.catchTag("Unreachable", (error) =>
+                  error.outOfTime === true ? entry.get : Effect.fail(error),
+                ),
+              )
             : entry.get;
           const answer = yield* asked.pipe(
             Effect.timeoutOrElse({
@@ -1948,6 +1961,20 @@ const routeInDocument = (model: AppModel, kind: AppRoute["_tag"]): AppRoute | un
   }
 };
 
+/**
+ * What the shell gives each child of its own: one that fails stops the app,
+ * and the page that says so takes the screen.
+ *
+ * NOTE: a child that fails goes no further than itself and is left blank
+ * (`fallback` in `@effect/ui/src/Component.ts`). Left at that, a page that
+ * could not be drawn would be an empty screen with nothing to reload it by,
+ * and the player, which everything is drawn in, an empty place with the mark
+ * the page opened with standing over it for good. A `fallback` would be drawn
+ * in the child's own place, with the navigation over it. What the entry
+ * gives the mount is for a failure of the shell itself.
+ */
+const STOPS_THE_APP = { onFailure: () => AppMessage.FailedPart() };
+
 /** What every section says to the shell, heard alike. */
 const SECTION_EVENTS = {
   RequestedPage: ({ route }: { readonly route: AppRoute }) => AppMessage.ClickedLink({ route }),
@@ -2009,6 +2036,7 @@ const SearchPlace = (h: Html.H<AppMessage>, model: AppModel) => {
   return PagePlace(h, "Search", presence).children(
     isInDocument
       ? SearchPage(h, {
+          ...STOPS_THE_APP,
           props: {
             presence,
             text: route._tag === "Search" ? (route.search?.q ?? "") : "",
@@ -2075,6 +2103,7 @@ type Player = Readonly<{ session: Session | null; light: Light }>;
 const Expanded = (h: Html.H<AppMessage>, model: AppModel, session: Session) => {
   const headedFor = maybeHeadedFor(model);
   return ExpandedPlayer(h, {
+    ...STOPS_THE_APP,
     props: {
       session,
       refusal: loadErrorOf(model, model.route) ?? null,
@@ -2101,6 +2130,7 @@ const PlainTrack = (
   route: Extract<AppRoute, { _tag: "Track" }>,
 ) =>
   TrackPage(h, {
+    ...STOPS_THE_APP,
     key: addressOf(route),
     props: {
       trackId: route.params.trackId,
@@ -2141,6 +2171,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
   return [
     SectionPlace(h, model, "Home", (props) =>
       HomePage(h, {
+        ...STOPS_THE_APP,
         props: { ...props, aboutOpen: model.aboutOpen },
         onEmit: {
           ...SECTION_EVENTS,
@@ -2151,6 +2182,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
     ),
     SectionPlace(h, model, "New", (props) =>
       NewPage(h, {
+        ...STOPS_THE_APP,
         props: { ...props, rows: rowsOf(model) },
         onEmit: { ...SECTION_EVENTS, ...rowEventsFrom("New") },
       }),
@@ -2160,6 +2192,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
       route._tag !== "Album"
         ? undefined
         : AlbumPage(h, {
+            ...STOPS_THE_APP,
             key: addressOf(route),
             props: { albumId: route.params.albumId, ...detailPropsOf(model, route, presence) },
             onEmit: detailEventsFrom("Album"),
@@ -2169,6 +2202,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
       route._tag !== "Artist"
         ? undefined
         : ArtistPage(h, {
+            ...STOPS_THE_APP,
             key: addressOf(route),
             props: {
               artistId: route.params.artistId,
@@ -2183,6 +2217,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
       route._tag !== "Playlist"
         ? undefined
         : PlaylistPage(h, {
+            ...STOPS_THE_APP,
             key: addressOf(route),
             props: {
               playlistId: route.params.playlistId,
@@ -2191,12 +2226,17 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
             onEmit: detailEventsFrom("Playlist"),
           }),
     ),
-    SectionPlace(h, model, "Genres", (props) => GenresPage(h, { props, onEmit: SECTION_EVENTS })),
-    SectionPlace(h, model, "Radio", (props) => RadioPage(h, { props, onEmit: SECTION_EVENTS })),
+    SectionPlace(h, model, "Genres", (props) =>
+      GenresPage(h, { ...STOPS_THE_APP, props, onEmit: SECTION_EVENTS }),
+    ),
+    SectionPlace(h, model, "Radio", (props) =>
+      RadioPage(h, { ...STOPS_THE_APP, props, onEmit: SECTION_EVENTS }),
+    ),
     DetailPlace(h, model, "Genre", (route, presence) =>
       route._tag !== "Genre"
         ? undefined
         : GenrePage(h, {
+            ...STOPS_THE_APP,
             key: addressOf(route),
             props: {
               genreId: route.params.genreId,
@@ -2211,6 +2251,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
       route._tag !== "Station"
         ? undefined
         : StationPage(h, {
+            ...STOPS_THE_APP,
             key: addressOf(route),
             props: { stationId: route.params.stationId, ...detailPropsOf(model, route, presence) },
             onEmit: detailEventsFrom("Station"),
@@ -2245,6 +2286,7 @@ const IslandPlace = (h: Html.H<AppMessage>, model: AppModel, { session, light }:
   session === null || (isPlayerExpanded(model) && !isSheetAway(model))
     ? undefined
     : Island(h, {
+        ...STOPS_THE_APP,
         props: {
           session,
           light,
@@ -2319,7 +2361,7 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, player: Player) =>
       model.screen === "Desktop" && model.columnOpen && player.session !== null
         ? QueueColumn(h, player.session, AppMessage.ClickedCloseQueueColumn())
         : undefined,
-      PageStatus(h, { props: pageStatus(model, player) }),
+      PageStatus(h, { ...STOPS_THE_APP, props: pageStatus(model, player) }),
     );
 
 // APP
@@ -2372,6 +2414,7 @@ export const AppNoDeps = Html.component({
       playingTrackId: null,
       playerSheet: SHEET_ENTERING,
       columnOpen: false,
+      stopped: false,
     };
     // NOTE: nothing has been on screen yet, so there is no page to hold: the
     // page is shown at once, as placeholders in its shape, and asks for what
@@ -2385,6 +2428,9 @@ export const AppNoDeps = Html.component({
     return $.set(outcome.model).run(...outcome.commands);
   },
   update: ($, message) => {
+    // NOTE: stopped, the app does nothing more, whatever the browser goes on
+    // telling it: there is only the page that says so, and reloading.
+    if ($.model.stopped) return $.model;
     const outcome = combine($.model, [
       (model) => respond(model, message),
       withSheetAnew($.model),
@@ -2432,12 +2478,17 @@ export const AppNoDeps = Html.component({
   ],
   // NOTE: the page of one thing on screen gives the document its own title,
   // the thing's, which the template wraps as it wraps the shell's.
-  head: ({ model }) => [
-    Head.titleTemplate((title) => `${title} · ${APP_NAME}`),
-    Head.title(`${pageName(model.route)} · ${APP_NAME}`),
-  ],
-  view: (h, model) =>
-    PlayerProvider(h, {
+  head: ({ model }) =>
+    model.stopped
+      ? [Head.title(CRASH_TITLE)]
+      : [
+          Head.titleTemplate((title) => `${title} · ${APP_NAME}`),
+          Head.title(`${pageName(model.route)} · ${APP_NAME}`),
+        ],
+  view: (h, model) => {
+    if (model.stopped) return Crash(h);
+    return PlayerProvider(h, {
+      ...STOPS_THE_APP,
       props: {
         screen: model.screen,
         inputMethod: model.inputMethod,
@@ -2450,7 +2501,8 @@ export const AppNoDeps = Html.component({
         ChangedTrack: ({ trackId }) => AppMessage.ChangedPlayerTrack({ trackId }),
       },
       view: (player) => Shell(h, model, player),
-    }),
+    });
+  },
 });
 
 /** Every query of the catalog, the shell's Commands over them, and the player's. */

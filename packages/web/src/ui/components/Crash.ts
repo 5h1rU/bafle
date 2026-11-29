@@ -4,9 +4,11 @@ import { RetryIcon } from "./Icon.ts";
 
 // THE PAGE THAT SAYS THE APP STOPPED
 
-// What stands in the app's place when the shell itself fails: the Foldkit
-// app's (`crashView` in `src/view/crash.ts`), with its class lists whole and
-// the same words. It reads nothing of the app and says nothing to it.
+// What has the screen when a part of the app fails: the Foldkit app's
+// (`crashView` in `src/view/crash.ts`), with its class lists whole and the
+// same words. It reads nothing of the app and says nothing to it. The shell
+// draws it when one of its children fails (`stopped` in its Model), the
+// mount when the shell does, and `failedLaunch.ts` when nothing was mounted.
 
 // NOTE: clear of what the screen keeps for itself at each edge, and no
 // nearer an edge than the page's own margin.
@@ -62,14 +64,20 @@ export const Crash = <M>(h: Html.H<M>) =>
   );
 
 /**
- * The page, shown in the app's place when the shell fails: what the mount is
- * given as its `fallback`.
+ * The page, shown in the app's place when the shell itself fails: what the
+ * mount is given as its `fallback`.
  *
- * NOTE: a root's fallback draws no head and starts no Mount, and the shell's
- * own head is gone with it. So the document is titled as the page is drawn,
- * which happens once.
+ * NOTE: a root's fallback has no head, and the shell's is gone with it. The
+ * drawing under way ends by writing that: the title `index.html` has, over
+ * any set as the page is drawn (`sync` in
+ * `@effect/ui/src/html/internal/head.ts`). So the document is titled at once,
+ * and again in a task of its own, after that drawing.
  */
 export const CrashFallback = <M>(h: Html.H<M>) => {
-  document.title = CRASH_TITLE;
+  const title = (): void => {
+    document.title = CRASH_TITLE;
+  };
+  title();
+  setTimeout(title);
   return Crash(h);
 };

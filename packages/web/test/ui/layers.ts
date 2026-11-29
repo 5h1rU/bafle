@@ -61,14 +61,16 @@ type ValueOf<Name extends ReadName> = Effect.Success<ReturnType<CatalogClient[Na
 /**
  * How the catalog answers one call of a read: with a value, that it does not
  * have the thing (a read of one thing only), with its own refusal, not at
- * all, or with one of those after a while on Effect's clock (a `TestClock`'s
- * in a test that holds it).
+ * all, with something on the way to it broken (`Unreachable`, to the app), or
+ * with one of those after a while on Effect's clock (a `TestClock`'s in a
+ * test that holds it).
  */
 export type Answer<A> =
   | Readonly<{ _tag: "Value"; value: A }>
   | Readonly<{ _tag: "NotFound" }>
   | Readonly<{ _tag: "Unavailable" }>
   | Readonly<{ _tag: "Unanswered" }>
+  | Readonly<{ _tag: "Broken" }>
   | Readonly<{ _tag: "Later"; after: Duration.Input; answer: Answer<A> }>;
 
 export const Answer = {
@@ -76,6 +78,7 @@ export const Answer = {
   notFound: { _tag: "NotFound" } as const satisfies Answer<never>,
   unavailable: { _tag: "Unavailable" } as const satisfies Answer<never>,
   unanswered: { _tag: "Unanswered" } as const satisfies Answer<never>,
+  broken: { _tag: "Broken" } as const satisfies Answer<never>,
   later: <A>(after: Duration.Input, answer: Answer<A>): Answer<A> => ({
     _tag: "Later",
     after,
@@ -169,6 +172,8 @@ export const makeCatalogFake = (script: CatalogScript): CatalogFake => {
         return Effect.fail(new CatalogUnavailable());
       case "Unanswered":
         return Effect.never;
+      case "Broken":
+        return Effect.die(new Error(`Nothing answered ${read}, as this test asks`));
       case "Later":
         return Effect.andThen(Effect.sleep(answer.after), settle(read, answer.answer, missing));
     }

@@ -159,7 +159,7 @@ describe("the catalog's fake", () => {
         yield* TestClock.adjust(REPLY_TIMEOUT);
         const exit = yield* Fiber.join(asking);
         expect(outcomeOf(exit)).toEqual({
-          failure: new Unreachable(),
+          failure: new Unreachable({ outOfTime: true }),
           dies: false,
           interrupted: false,
         });

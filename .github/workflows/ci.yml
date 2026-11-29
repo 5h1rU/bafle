@@ -69,7 +69,8 @@ jobs:
       # above.
       - run: pnpm build
 
-      # The Effect UI app, built beside the Foldkit app until it takes its place.
+      # The same app by its other page (`vite.ui.config.ts`), from before the
+      # deploy built it, kept until the Foldkit app is deleted.
       - run: pnpm --filter @bafle/web build:ui
 
       - if: ${{ !inputs.draw-pictures }}

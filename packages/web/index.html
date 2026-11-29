@@ -30,7 +30,7 @@
     <!-- The colour a phone draws its own bar in, over the installed app: the ground of what is
          under it, so the two are one surface, light or dark. The page opens on the mark, so
          that is its ground at first; once the app has a page of its own to show, each takes the
-         page's ground, which it carries here (`PaintSystemBar` in command.ts). -->
+         page's ground, which it carries here (`PaintSystemBar` in src/ui/App.ts). -->
     <meta
       name="theme-color"
       media="(prefers-color-scheme: light)"
@@ -224,11 +224,11 @@
         height: auto;
       }
       /* It shows for as long as the app's place stands empty beside it, and then for as long as
-         the app, which takes that place over, says it is launching (`launch` in the Model).
-         Anything else in that place, the page that says the app stopped among them, has no such
-         word, and the mark gives way. */
+         the app, which is drawn inside that place, says it is launching (`launch` in the shell's
+         Model). Anything else in that place, the page that says the app stopped and the one that
+         says it could not start among them, has no such word, and the mark gives way. */
       #root:empty + #splash,
-      [data-launching] + #splash {
+      #root:has(> [data-launching]) + #splash {
         display: grid;
         visibility: visible;
         opacity: 1;
@@ -298,6 +298,6 @@
         </text>
       </svg>
     </div>
-    <script type="module" src="/src/entry.ts"></script>
+    <script type="module" src="/src/ui/entry.ts"></script>
   </body>
 </html>
