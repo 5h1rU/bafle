@@ -60,6 +60,11 @@ import { IslandProgress } from "./SoundProgress.ts";
 export const PLAYER_ID = "player";
 
 const IslandProps = Schema.Struct({
+  /**
+   * Whether it is drawn under the expanded player's sheet, which is on its
+   * way off the screen. It is then a picture of the island to come.
+   */
+  isUnderSheet: Schema.Boolean,
   session: Session,
   light: Light,
   screen: Screen,
@@ -186,12 +191,13 @@ const Words = (h: Html.H<IslandMessage>, { current, playback }: Session) => {
  * expanded player. On a desktop's there is no expanded player to lead to,
  * and they are only words: the track's page is in the island's menu.
  */
-const Lead = (h: Html.H<IslandMessage>, { session, screen }: IslandProps) => {
+const Lead = (h: Html.H<IslandMessage>, { session, screen, isUnderSheet }: IslandProps) => {
   const { current } = session;
   const content = [
     PlayerCover(h, current, {
       boxClass: "relative -my-[3px] size-[3.125rem] shrink-0 rounded-full",
-      isNamed: true,
+      rendition: "small",
+      isNamed: !isUnderSheet,
     }),
     Words(h, session),
   ];
@@ -252,10 +258,10 @@ const Transport = (h: Html.H<IslandMessage>, { session, screen }: IslandProps) =
  * The island, while something has been played. What stands under its body,
  * the chin's progress among it, is no part of the surface a press swells.
  */
-// NOTE: under the expanded player's sheet, on its way off the screen, the
-// island is a picture of the island to come, out of reach and with no names
-// in a view transition (`data-under-sheet`): that comes with the sheet (step
-// 16 of the move).
+// NOTE: under the sheet the island is out of reach, and gives up its id and
+// its names: the player on the sheet has them, and two pieces by one name
+// end a view transition before it starts. `data-under-sheet` takes the names
+// of its light and its shadow too (`IslandFigure.ts`).
 export const Island = Html.component({
   name: "Island",
   props: IslandProps,
@@ -278,13 +284,13 @@ export const Island = Html.component({
       ChosePlayerAction: ({ action }) => $.emit(IslandEvents.ChosePlayerAction({ action })),
     }),
   view: (h) => {
-    const { session, light, screen, isPageOpening } = h.props;
+    const { session, light, screen, isPageOpening, isUnderSheet } = h.props;
     const { current } = session;
     const isDesktop = screen === "Desktop";
 
     return h.section
       .attrs({
-        id: PLAYER_ID,
+        ...(isUnderSheet ? { "data-under-sheet": "", inert: "" } : { id: PLAYER_ID }),
         "aria-label": "Player",
         "data-layout": "island",
         "data-playback": session.playback._tag,

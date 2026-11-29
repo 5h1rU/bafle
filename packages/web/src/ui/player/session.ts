@@ -9,9 +9,9 @@ import { type TrackStatus, isPlayable } from "../view/track.ts";
 // WHAT THE PLAYER HOLDS ONCE SOMETHING HAS BEEN PLAYED
 
 // The Foldkit app's (`src/player/model.ts`), less what is a thing on screen
-// and has an owner of its own here: the slider and the menu are the kit's,
-// the face of the expanded player is the expanded player's (step 16 of the
-// move), and the song being carried is the queue's (step 17).
+// and has an owner of its own here: the slider is the kit's, the menu and
+// the face of the expanded player are kept by whoever draws them, and the
+// song being carried is the queue's (step 17 of the move).
 
 /** A track as the queue holds it: what a row shows, whichever page it was played from. */
 export const toQueued = (track: TrackSummary | Track): TrackSummary => ({
@@ -92,6 +92,12 @@ export const Session = Schema.Struct({
   maybeDurationSeconds: Schema.Option(Schema.Number),
   bufferedSeconds: Schema.Number,
   seek: Seek,
+  /**
+   * How many drags of the bar were given up with Escape. The bar is keyed by
+   * it, so the drag given up ends with the bar it was of, and what is left
+   * of it, the moves until the finger lifts and the letting go, says nothing.
+   */
+  dragsGivenUp: Schema.Int,
 });
 export type Session = typeof Session.Type;
 
@@ -123,6 +129,7 @@ export const queueFrom = (
         maybeDurationSeconds: Option.none(),
         bufferedSeconds: 0,
         seek: Seek.Settled(),
+        dragsGivenUp: 0,
       }),
   });
 };

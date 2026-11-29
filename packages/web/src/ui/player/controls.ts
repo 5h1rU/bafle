@@ -19,9 +19,9 @@ import {
 
 // The controls of what is playing and its cover: the Foldkit app's
 // (`src/player/view.ts`), as view functions. They are drawn by whatever
-// shows the player, the island and, once it is ported, the expanded player
-// (step 16 of the move), and say what was pressed in its messages
-// (`CONTROL_MESSAGES`), which it sends on to the player (`REQUESTS`).
+// shows the player, the island and the expanded player, and say what was
+// pressed in its messages (`CONTROL_MESSAGES`), which it sends on to the
+// player (`REQUESTS`).
 
 /** What whatever draws the player's controls hears from them. */
 export const CONTROL_MESSAGES = {
@@ -121,17 +121,19 @@ const ActivityMark = <M>(h: Html.H<M>, playback: Playback) => {
     : undefined;
 };
 
-/** Where the main control stands. */
-export type MainControlPlace = "OnIsland";
+/** Where the main control stands: in the island's swell, or under the expanded player's progress. */
+export type MainControlPlace = "OnIsland" | "OnSheet";
 
 /**
  * The main control's disc, the size of its glyph, and the ring it wears when
  * the system stopped the sound, in each place it stands.
  */
 // NOTE: on the island the ring has to fit in the rim of island around the
-// control, which is three pixels wide: one of gap and two of ring. The
-// expanded player's main control is another place, and comes with it (step
-// 16 of the move).
+// control, which is three pixels wide: one of gap and two of ring. On the
+// sheet the control is 84 across and its glyph half of that, and it is
+// pressed in under the finger and comes back when it is let go, as the
+// island swells under a press: quickly in, and back on the island's own
+// spring. It has the one colour in both places.
 const MAIN_CONTROL_LOOKS: Readonly<
   Record<MainControlPlace, Readonly<{ disc: string; glyph: string; stopped: string }>>
 > = {
@@ -139,6 +141,11 @@ const MAIN_CONTROL_LOOKS: Readonly<
     disc: "size-12 cursor-pointer bg-island-control text-on-island-control hover:brightness-110",
     glyph: "size-6",
     stopped: "ring-2 ring-island-light ring-offset-1 ring-offset-island",
+  },
+  OnSheet: {
+    disc: "size-[5.25rem] cursor-pointer bg-island-control text-on-island-control hover:brightness-110 motion-safe:transition-[scale] motion-safe:duration-280 motion-safe:ease-(--ease-island-out) motion-safe:active:scale-[0.935] motion-safe:active:duration-85 motion-safe:active:ease-[ease-out]",
+    glyph: "size-[2.625rem]",
+    stopped: "ring-2 ring-island-light ring-offset-2 ring-offset-canvas",
   },
 };
 
@@ -227,14 +234,18 @@ export const nextLabel = (session: Session): string => {
 /**
  * The cover the row handed over. The picture is the rendition the row had
  * already drawn, so it is there at once. It is keyed by its track: another
- * track's cover is another picture, and comes in place of this one. Under
- * the expanded player's sheet it has no name in a view transition, since
- * the player on the sheet is the one that carries it.
+ * track's cover is another picture, and comes in place of this one. One with
+ * no name in a view transition stays in the picture of what it is drawn in:
+ * the island's under the expanded player's sheet, whose own cover carries
+ * the name, and the second one at the head of the song's face.
  */
+// NOTE: a large one has the small rendition under it: the small one is the
+// one the row and the island have already drawn, so it is there at once, and
+// the cover is never an empty box on the way.
 export const PlayerCover = <M>(
   h: Html.H<M>,
   track: TrackSummary,
-  options: Readonly<{ boxClass: string; isNamed: boolean }>,
+  options: Readonly<{ boxClass: string; rendition: "small" | "large"; isNamed: boolean }>,
 ) => {
   const name = coverTransitionName(track.id);
   return h.div
@@ -251,10 +262,16 @@ export const PlayerCover = <M>(
           h.div
             .class("flex size-full items-center justify-center text-muted")
             .children(NoteIcon(h, "size-2/5")),
-        onSome: (cover) =>
+        onSome: (cover) => [
           h.img
             .attrs({ decoding: "sync", src: cover.small, alt: "" })
             .class("absolute inset-0 size-full object-cover"),
+          options.rendition === "large"
+            ? h.img
+                .attrs({ decoding: "async", src: cover.large, alt: "" })
+                .class("absolute inset-0 size-full object-cover")
+            : undefined,
+        ],
       }),
     );
 };
@@ -272,6 +289,20 @@ export const shortNotice = (playback: Playback): string | undefined => {
       return playback.cause === "Refused" ? "Press play to start" : "Stopped. Press play";
     case "Failed":
       return "Could not be played";
+    default:
+      return undefined;
+  }
+};
+
+/** The whole of what the island says in a few words: the expanded player has the room for it. */
+export const wholeNotice = (playback: Playback): string | undefined => {
+  switch (playback._tag) {
+    case "Stopped":
+      return playback.cause === "Refused"
+        ? "Your browser did not let the sound start. Press play."
+        : "The sound was stopped. Press play to go on.";
+    case "Failed":
+      return "This song could not be played.";
     default:
       return undefined;
   }

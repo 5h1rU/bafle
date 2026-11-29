@@ -251,8 +251,14 @@ describe("a track's own page", () => {
           yield* app.rest;
           expect(app.fakes.engine.orders).toHaveLength(orders + 1);
           expect(app.model().playingTrackId).toBe(secondTrack.id);
-          // The player holds the track now: there is nothing to queue it after.
+          // The player holds the track now: there is nothing to queue it
+          // after, and its page is the player, expanded.
           expect(page.getByRole("button", { name: /^Add to queue/ }).query()).toBeNull();
+          expect(document.getElementById("player")?.dataset["layout"]).toBe("expanded");
+
+          // On a desktop's screen the player does not expand: the page is the
+          // track's own, and the track's control.
+          yield* Effect.promise(() => page.viewport(1280, 800));
           app.fakes.engine.say(sound);
           yield* app.rest;
           expect(app.container.querySelector("#track-page button[aria-busy]")?.textContent).toBe(

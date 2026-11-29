@@ -10,14 +10,16 @@ import {
   CLOSE_DETAIL,
   OPEN_DETAIL,
   OpenPage,
+  PLAYER_CLOSES,
+  PLAYER_OPENS,
   RefreshPage,
   SWITCH_SECTION,
   WaitForTypingPause,
   transitionOf,
 } from "../../src/ui/App.ts";
-import { pictureFlightName } from "../../src/ui/components/Artwork.ts";
+import { coverTransitionName, pictureFlightName } from "../../src/ui/components/Artwork.ts";
 import { AppRoute } from "../../src/ui/routes.ts";
-import { fullAlbum } from "../visual/catalog.ts";
+import { firstTrack, fullAlbum, secondTrack } from "../visual/catalog.ts";
 
 // THE SHELL, AS A STORY
 
@@ -277,6 +279,251 @@ describe("Search (navigation rule 8)", () => {
     leaveTheDocument(s);
     s.send(AppMessage.ClickedLink({ route: home }));
     expect(s.model.maybeSearchText).toBe("punk");
+  });
+});
+
+describe("the player expanded (playback rules 4, 9 and 10)", () => {
+  const REPLACE = "@effect/ui/Router/Replace";
+  const BACK = "@effect/ui/Router/Back";
+
+  const newRoute = AppRoute.New();
+  const first = AppRoute.Track({ params: { trackId: firstTrack.id } });
+  const second = AppRoute.Track({ params: { trackId: secondTrack.id } });
+
+  /** New on screen over Home, with the first track in the player. */
+  const playing = (): Steps => {
+    const s = homeShown();
+    s.resolve(AskAhead, AppMessage.CompletedAskAhead({ route: newRoute, held: true }));
+    leaveTheDocument(s.send(AppMessage.ClickedLink({ route: newRoute })));
+    s.resolve(RefreshPage, AppMessage.SucceededRefreshPage({ route: newRoute }));
+    return s.send(AppMessage.ChangedPlayerTrack({ trackId: firstTrack.id }));
+  };
+
+  /** The island pressed: the player expanded on the first track, over New. */
+  const expanded = (): Steps =>
+    leaveTheDocument(playing().send(AppMessage.ClickedLink({ route: first })));
+
+  /** A track's own page reached by its address, and played there: no page of the app is behind it. */
+  const expandedAlone = (): Steps => {
+    const s = Story.start(AppNoDeps, { route: first });
+    s.resolve(
+      OpenPage,
+      AppMessage.SucceededOpenPage({ route: first, forScreen: true, missing: false }),
+    );
+    return leaveTheDocument(s).send(AppMessage.ChangedPlayerTrack({ trackId: firstTrack.id }));
+  };
+
+  const count = (s: Steps, name: string): number =>
+    pendingNames(s).filter((each) => each === name).length;
+
+  test("takes the screen and its entry at once, and asks the catalog for what it adds", () => {
+    const s = playing().send(AppMessage.ClickedLink({ route: first }));
+    expect(s.model.route).toEqual(first);
+    expect(s.model.awaiting._tag).toBe("Nothing");
+    expect(s.model.trail).toEqual([home, newRoute]);
+    expect(s.pending.find(({ command }) => command.name === "app/OpenPage")?.command.args).toEqual({
+      route: first,
+      forScreen: true,
+    });
+  });
+
+  test("on a desktop's screen does not expand: the track's page is waited for", () => {
+    const s = playing()
+      .send(AppMessage.ChangedScreen({ screen: "Desktop" }))
+      .send(AppMessage.ClickedLink({ route: first }));
+    expect(s.model.route).toEqual(newRoute);
+    expect(s.model.awaiting).toMatchObject({ _tag: "Intention", route: first });
+  });
+
+  test("gone on to another track, the screen follows and its entry is rewritten, so Back still closes it", () => {
+    const s = expanded();
+    const pushes = count(s, PUSH);
+    s.send(AppMessage.ChangedPlayerTrack({ trackId: secondTrack.id }));
+    expect(s.model.route).toEqual(second);
+    expect(s.model.trail).toEqual([home, newRoute]);
+    expect(count(s, REPLACE)).toBe(1);
+    expect(count(s, PUSH)).toBe(pushes);
+    leaveTheDocument(s);
+    // The URL's own change, coming back, changes nothing.
+    const followed = s.model;
+    s.send(AppMessage.ChangedRoute({ route: second }));
+    expect(s.model).toBe(followed);
+    s.send(AppMessage.ChangedRoute({ route: newRoute }));
+    expect(s.model.route).toEqual(newRoute);
+    expect(s.model.trail).toEqual([home]);
+  });
+
+  test("as its island, or beside another track's page, the screen does not follow its track", () => {
+    const s = playing().send(AppMessage.ChangedPlayerTrack({ trackId: secondTrack.id }));
+    expect(s.model.route).toEqual(newRoute);
+    expect(count(s, REPLACE)).toBe(0);
+  });
+
+  test("a page waited for is waited for still, but not one that arrives as the track changes", () => {
+    const s = expanded();
+    s.resolve(
+      OpenPage,
+      AppMessage.SucceededOpenPage({ route: first, forScreen: true, missing: false }),
+    );
+    leaveTheDocument(s).send(AppMessage.ClickedLink({ route: album }));
+    s.send(AppMessage.ChangedPlayerTrack({ trackId: secondTrack.id }));
+    expect(s.model.route).toEqual(second);
+    expect(s.model.awaiting).toMatchObject({ _tag: "Intention", route: album });
+
+    const t = expanded();
+    t.resolve(
+      OpenPage,
+      AppMessage.SucceededOpenPage({ route: first, forScreen: true, missing: false }),
+    );
+    leaveTheDocument(t).send(AppMessage.ClickedLink({ route: second }));
+    expect(t.model.awaiting).toMatchObject({ _tag: "Intention", route: second });
+    t.send(AppMessage.ChangedPlayerTrack({ trackId: secondTrack.id }));
+    expect(t.model.awaiting._tag).toBe("Nothing");
+    expect(t.model.trail).toEqual([home, newRoute]);
+  });
+
+  test("while the browser's URL is at a page on its way, that URL is not rewritten", () => {
+    const s = expanded();
+    s.resolve(
+      OpenPage,
+      AppMessage.SucceededOpenPage({ route: first, forScreen: true, missing: false }),
+    );
+    leaveTheDocument(s).send(AppMessage.ChangedRoute({ route: album }));
+    expect(s.model.awaiting).toMatchObject({ _tag: "Arrival", route: album });
+    leaveTheDocument(s).send(AppMessage.ChangedPlayerTrack({ trackId: secondTrack.id }));
+    expect(s.model.route).toEqual(second);
+    expect(s.model.awaiting).toMatchObject({ _tag: "Arrival", route: album });
+    expect(count(s, REPLACE)).toBe(0);
+  });
+
+  test("is closed by its handle, and by a sheet swiped away, back through the history", () => {
+    const byHandle = expanded().send(AppMessage.RequestedClosePlayer({ reason: "CloseControl" }));
+    expect(count(byHandle, BACK)).toBe(1);
+    // Nothing moves until the browser has: the route is still the player's.
+    expect(byHandle.model.route).toEqual(first);
+
+    const swiped = expanded()
+      .send(AppMessage.ReachedPlayerSheet({ reach: "Partly" }))
+      .send(AppMessage.ReachedPlayerSheet({ reach: "Gone" }));
+    expect(count(swiped, BACK)).toBe(0);
+    swiped.send(AppMessage.LeftPlayerSheet());
+    expect(count(swiped, BACK)).toBe(1);
+  });
+
+  test("with no page behind, a sheet swiped away or closed with Escape leaves Home on screen at once", () => {
+    const left = expandedAlone()
+      .send(AppMessage.ReachedPlayerSheet({ reach: "Gone" }))
+      .send(AppMessage.LeftPlayerSheet());
+    expect(left.model.route).toEqual(home);
+    expect(left.model.trail).toEqual([first]);
+    expect(count(left, PUSH)).toBe(1);
+    expect(left.pending.map(({ command }) => command.args)).toContainEqual({
+      selector: "#home-page",
+      orElse: null,
+      preventScroll: false,
+    });
+
+    const before = expandedAlone();
+    const opened = before.model;
+    const escaped = before.send(AppMessage.RequestedClosePlayer({ reason: "Escape" }));
+    expect(escaped.model.route).toEqual(home);
+    expect(transitionOf(opened, escaped.model)).toBeUndefined();
+  });
+
+  test("a sheet's word that comes after the player closed closes nothing else", () => {
+    const s = expanded().send(AppMessage.ChangedRoute({ route: newRoute }));
+    leaveTheDocument(s);
+    const closed = s.model;
+    s.send(AppMessage.ReachedPlayerSheet({ reach: "Gone" })).send(AppMessage.LeftPlayerSheet());
+    expect(s.model).toBe(closed);
+    expect(count(s, BACK)).toBe(0);
+  });
+
+  test("the album chosen from its menu is followed, and takes the screen with whatever there is to say", () => {
+    const s = expanded();
+    s.resolve(
+      OpenPage,
+      AppMessage.SucceededOpenPage({ route: first, forScreen: true, missing: false }),
+    );
+    leaveTheDocument(s).send(AppMessage.RequestedPlayerAlbum({ albumId }));
+    expect(s.model.route).toEqual(first);
+    expect(s.model.awaiting).toEqual({
+      _tag: "Intention",
+      route: album,
+      viaKeyboard: false,
+      onPage: true,
+    });
+  });
+
+  test("holds the page chosen from it while what the catalog adds is still on its way", () => {
+    const s = expanded().send(AppMessage.RequestedPlayerAlbum({ albumId }));
+    expect(s.model.route).toEqual(first);
+    expect(s.model.awaiting).toMatchObject({ _tag: "Intention", route: album });
+  });
+
+  test("what is scrolled in it, and how it is found again, leave the navigation as it was", () => {
+    const s = expanded();
+    for (const message of [
+      AppMessage.ScrolledDown(),
+      AppMessage.MeasuredReturnedPage({ top: 400 }),
+    ]) {
+      s.send(message);
+      expect(s.model.navigation).toBe("Open");
+    }
+  });
+
+  test("opens and closes as a transition, with its cover, but once its sheet has left", () => {
+    const cover = coverTransitionName(firstTrack.id);
+    const before = playing().model;
+    const s = expanded();
+    const open = s.model;
+    expect(transitionOf(before, open)).toEqual([PLAYER_OPENS, cover]);
+
+    const back = AppMessage.ChangedRoute({ route: newRoute });
+    expect(transitionOf(open, s.send(back).model)).toEqual([PLAYER_CLOSES, cover]);
+
+    const swiping = expanded().send(AppMessage.ReachedPlayerSheet({ reach: "Partly" }));
+    const partly = swiping.model;
+    leaveTheDocument(swiping.send(AppMessage.ReachedPlayerSheet({ reach: "Gone" })));
+    const gone = swiping.model;
+    const closed = swiping.send(back).model;
+    expect(transitionOf(gone, closed)).toBeUndefined();
+    // Nor when the sheet's last word and the page change reach one frame together.
+    expect(transitionOf(partly, closed)).toBeUndefined();
+
+    // Opened again, the sheet is whole, whatever was said of the last one.
+    leaveTheDocument(swiping).send(AppMessage.ClickedLink({ route: first }));
+    expect(swiping.model.playerSheet).toEqual({ reach: "Whole", dismissedByKeyboard: false });
+  });
+
+  test("closed with Escape, goes with nothing set moving, however long the history takes", () => {
+    const s = expanded().send(AppMessage.RequestedClosePlayer({ reason: "Escape" }));
+    const asked = s.model;
+    expect(count(s, BACK)).toBe(1);
+    leaveTheDocument(s).send(AppMessage.ChangedRoute({ route: newRoute }));
+    expect(transitionOf(asked, s.model)).toBeUndefined();
+  });
+
+  test("is no transition as it goes on to another track, nor for a window made wider", () => {
+    const s = expanded();
+    const before = s.model;
+    s.send(AppMessage.ChangedPlayerTrack({ trackId: secondTrack.id }));
+    expect(transitionOf(before, s.model)).toBeUndefined();
+    expect(transitionOf(before, { ...before, screen: "Desktop" })).toBeUndefined();
+  });
+
+  test("a track played from its own page expands on it", () => {
+    const s = Story.start(AppNoDeps, { route: first });
+    s.resolve(
+      OpenPage,
+      AppMessage.SucceededOpenPage({ route: first, forScreen: true, missing: false }),
+    );
+    const before = leaveTheDocument(s).model;
+    s.send(AppMessage.ChangedPlayerTrack({ trackId: firstTrack.id }));
+    expect(transitionOf(before, s.model)).toEqual([
+      PLAYER_OPENS,
+      coverTransitionName(firstTrack.id),
+    ]);
   });
 });
 

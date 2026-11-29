@@ -62,8 +62,7 @@ const PICTURES = {
 type PictureName = keyof typeof PICTURES;
 
 /** The pictures whose screens are ported and held to the Foldkit app's. */
-// NOTE: the expanded player's come with it (step 16 of the move), and the
-// queue's with the queue (step 17).
+// NOTE: the queue's column comes with step 17 of the move.
 const PORTED: ReadonlyArray<PictureName> = [
   "island-phone",
   "island-phone-dark",
@@ -73,6 +72,11 @@ const PORTED: ReadonlyArray<PictureName> = [
   "row-menu-phone",
   "row-menu-desktop",
   "row-hovered-desktop",
+  "player-song-phone",
+  "player-song-phone-dark",
+  "player-queue-phone",
+  "player-details-phone",
+  "player-menu-phone",
 ];
 
 const drawings: Readonly<Record<string, AppDrawing>> = PICTURES;

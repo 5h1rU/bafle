@@ -1,14 +1,24 @@
 import { isShownByBrowser } from "../view/shownByBrowser.ts";
-import { CLOSE_DETAIL, OPEN_DETAIL, POP_PAGE, PUSH_PAGE, SWITCH_SECTION } from "./App.ts";
+import {
+  CLOSE_DETAIL,
+  OPEN_DETAIL,
+  PLAYER_CLOSES,
+  PLAYER_FACE_CLOSES,
+  POP_PAGE,
+  PUSH_PAGE,
+  SWITCH_SECTION,
+} from "./App.ts";
 import { CHOOSE_TRACK, ISLAND_APPEARS } from "./components/Artwork.ts";
+import { FACE_ATTRIBUTE } from "./player/ExpandedPlayer.ts";
+import { holdScreen } from "./screenHeld.ts";
 
 // THE VIEW TRANSITIONS
 
-// What the host does when a flush asks for a view transition. The shell and
-// the player say what changed (`transitionOf` in `App.ts`,
-// `trackTransitionOf` in `player/PlayerProvider.ts`), and what only the
-// document knows is read here, as the Foldkit app's entry reads it
-// (`src/entry.ts`).
+// What the host does when a flush asks for a view transition. The shell, the
+// player and the expanded player say what changed (`transitionOf` in
+// `App.ts`, `trackTransitionOf` in `player/PlayerProvider.ts`, `turnTo` in
+// `player/ExpandedPlayer.ts`), and what only the document knows is read
+// here, as the Foldkit app's entry reads it (`src/entry.ts`).
 
 // Older browsers can snapshot a page without supporting transition types.
 // Shared artwork needs types so both snapshots can opt in the same picture.
@@ -28,6 +38,10 @@ const hasPictureOf = (name: string | undefined): boolean =>
   name !== undefined &&
   document.querySelector(`[data-flight="${CSS.escape(name)}"]:not([inert] *)`) !== null;
 
+/** Whether the expanded player on the outgoing screen shows another face than its song's. */
+const isOnAnotherFace = (): boolean =>
+  document.querySelector(`[${FACE_ATTRIBUTE}]:not([${FACE_ATTRIBUTE}="Artwork"])`) !== null;
+
 /**
  * The types the browser is given for a transition the app asked for, or
  * `undefined` for none: what only the document can tell, decided here
@@ -36,7 +50,8 @@ const hasPictureOf = (name: string | undefined): boolean =>
  * off it the way it came. A track chosen where the list has no picture of it
  * (an album's numbered rows) has nothing to carry to the island, and nothing
  * is set moving for it, but for the first one: the island itself comes then,
- * with its cover on it.
+ * with its cover on it. A player closed from another face than its song's
+ * has the cover as a thumbnail, and it travels as one.
  */
 const typesFor = (asked: ReadonlyArray<string>): ReadonlyArray<string> | undefined => {
   const [action, artwork] = asked;
@@ -59,7 +74,7 @@ const typesFor = (asked: ReadonlyArray<string>): ReadonlyArray<string> | undefin
     if (action !== CHOOSE_TRACK) return action === undefined ? undefined : [action];
     return asked.includes(ISLAND_APPEARS) ? [ISLAND_APPEARS] : undefined;
   }
-  return asked;
+  return action === PLAYER_CLOSES && isOnAnotherFace() ? [...asked, PLAYER_FACE_CLOSES] : asked;
 };
 
 /**
@@ -119,9 +134,17 @@ export const makeViewTransition = () => {
     }
     const artwork = asked[1];
     nameFlight(artwork !== undefined && types.includes(artwork) ? artwork : undefined);
+    const drawn = holdScreen();
+    const drawScreen = (): void => {
+      try {
+        update();
+      } finally {
+        drawn();
+      }
+    };
     const transition = canSelectCover
-      ? document.startViewTransition({ update, types: [...types] })
-      : document.startViewTransition(update);
+      ? document.startViewTransition({ update: drawScreen, types: [...types] })
+      : document.startViewTransition(drawScreen);
     transition.ready.catch(() => undefined);
     transition.finished.catch(() => undefined);
   };

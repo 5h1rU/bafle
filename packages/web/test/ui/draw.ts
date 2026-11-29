@@ -15,6 +15,8 @@ import { frameDrawn, pictured } from "../visual/picture.ts";
 import type { Scenario, Step } from "../visual/scenarios.ts";
 import { App, type AppModel } from "../../src/ui/App.ts";
 import { MEASURES_AFTER } from "../../src/ui/components/Marquee.ts";
+import { ACTION_LOOKS } from "../../src/ui/components/Menu.ts";
+import { QUEUE_PANEL_ID } from "../../src/ui/player/Deck.ts";
 import { AppRoute } from "../../src/ui/routes.ts";
 import { PAGE_IDS, pageIdOf } from "../../src/ui/view/documentIds.ts";
 import { type CatalogScript, type Fakes, makeFakes, withHeldClock } from "./layers.ts";
@@ -331,6 +333,25 @@ const rowPlay = (
   return found;
 };
 
+/** Presses the element `selector` finds. */
+const press = (selector: string): void => {
+  const found = document.querySelector(selector);
+  if (!(found instanceof HTMLElement)) {
+    throw new Error(`Nothing at ${selector} to press`);
+  }
+  found.click();
+};
+
+/** Chooses the item called `label` from the menu that is open. */
+const chooseItem = (label: string): void => {
+  const items = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+  const item = items.find((each) => each.textContent === label);
+  if (item === undefined) {
+    throw new Error(`No open menu offers ${label}`);
+  }
+  item.click();
+};
+
 /** How far down the page goes when a scenario scrolls it: far enough for the navigation to draw back. */
 const SCROLLED_DOWN_TO = 120;
 
@@ -338,7 +359,7 @@ const SCROLLED_DOWN_TO = 120;
 type Drawn = Readonly<{ container: HTMLElement; fakes: Fakes; model: () => AppModel }>;
 
 /** One step of a scenario, taken in the document as the listener would take it, or said by the engine. */
-const take = (step: Step, { container, fakes, model }: Drawn): void => {
+const take = async (step: Step, { container, fakes, model }: Drawn): Promise<void> => {
   switch (step.step) {
     case "PressedLink":
       linkTo(container, step.path).click();
@@ -351,16 +372,23 @@ const take = (step: Step, { container, fakes, model }: Drawn): void => {
     case "ScrolledDown":
       fakes.gestures.scroll(pageIdOf(model().route), SCROLLED_DOWN_TO);
       return;
+    case "OpenedQueue":
+      press(`[aria-controls="${QUEUE_PANEL_ID}"]`);
+      return;
+    case "ChoseFromPlayerMenu":
+      press("#player-more-button");
+      await cameToRest(model, container);
+      chooseItem(ACTION_LOOKS[step.action].label);
+      return;
     case "EngineSaid": {
       const { durationSeconds, ...said } = step.said;
       fakes.engine.say({ ...said, maybeDurationSeconds: Option.some(durationSeconds) });
       return;
     }
     default:
-      // NOTE: the expanded player, its menu and the queue come with the steps
-      // of the move that port them (16 and 17). A row's menu is chosen from
-      // by the Plays (`details.play.test.ts`): no page's picture has one
-      // chosen from.
+      // NOTE: the queue's column comes with step 17 of the move. A row's menu
+      // is chosen from by the Plays (`details.play.test.ts`): no page's
+      // picture has one chosen from.
       throw new Error(`The Effect UI app cannot take ${step.step} yet`);
   }
 };
@@ -434,7 +462,7 @@ export const appLooksAs = async (name: string, drawing: AppDrawing): Promise<voi
       await mounted.promise;
       await cameToRest(model, container);
       for (const step of drawing.scenario.steps ?? []) {
-        take(step, { container, fakes, model });
+        await take(step, { container, fakes, model });
         await cameToRest(model, container);
       }
       await measureMarquees();

@@ -52,6 +52,8 @@ import {
 import { RadioPage } from "./pages/RadioPage.ts";
 import { SearchPage, TYPING_PAUSE } from "./pages/SearchPage.ts";
 import type { SectionProps } from "./pages/section.ts";
+import { CloseReason, Reach } from "./kit/Sheet.ts";
+import { ExpandedPlayer } from "./player/ExpandedPlayer.ts";
 import { Island } from "./player/Island.ts";
 import { PlayerAction } from "./player/PlayerMenu.ts";
 import { PlayerCommands, PlayerProvider, canEnqueue } from "./player/PlayerProvider.ts";
@@ -69,6 +71,7 @@ import {
   isSection,
   menuSectionRoute,
 } from "./routes.ts";
+import { screenDrawn } from "./screenHeld.ts";
 import {
   type DocumentGestures,
   InputMethod,
@@ -98,7 +101,9 @@ import { QueuePlace } from "./view/track.ts";
 //
 // The player (`player/PlayerProvider.ts`) is round all of it: what is drawn
 // in it reads what plays, and sends it what is to play. The shell hears of
-// the player only which track it holds.
+// the player only which track it holds. On a compact screen, while that
+// track's page is on screen, that page is the player expanded, on its sheet
+// (`player/ExpandedPlayer.ts`).
 
 // MODEL
 
@@ -135,6 +140,21 @@ const Refusal = PageRefusal;
 type Refusal = PageRefusal;
 
 const StaleReason = Schema.Literals(["CatalogUnavailable", "Unreachable"]);
+
+/**
+ * What the sheet the expanded player is drawn on has said of itself. There
+ * is a sheet only while the player is expanded, which is derived
+ * (`isPlayerExpanded`), and the last one's word outlives it: it tells a
+ * player that was swiped away, or closed with Escape, from one that closed
+ * with something to see (`transitionOf`).
+ */
+const PlayerSheet = Schema.Struct({
+  reach: Reach,
+  dismissedByKeyboard: Schema.Boolean,
+});
+
+/** The sheet as it enters the document: whole, brought on screen by the island growing into it. */
+const SHEET_ENTERING: typeof PlayerSheet.Type = { reach: "Whole", dismissedByKeyboard: false };
 
 const AppProps = Schema.Struct({ route: AppRoute });
 
@@ -184,6 +204,7 @@ export const AppModel = Schema.Struct({
   queued: Schema.NullOr(QueuedRow),
   /** The track the player holds, as the player told it (`ChangedPlayerTrack`): until there is one there is no island. */
   playingTrackId: Schema.NullOr(TrackId),
+  playerSheet: PlayerSheet,
 });
 export type AppModel = typeof AppModel.Type;
 
@@ -204,6 +225,14 @@ export const AppMessage = UiSchema.TaggedEnum({
   ChangedPlayerTrack: { trackId: TrackId },
   /** Something was chosen from the island's menu, for the track the player holds. */
   ChoseIslandAction: { action: PlayerAction, trackId: TrackId, albumId: AlbumId },
+  /** The expanded player's menu: the page of the album its track is on. */
+  RequestedPlayerAlbum: { albumId: AlbumId },
+  /** How much of the expanded player's sheet is on screen has changed. */
+  ReachedPlayerSheet: { reach: Reach },
+  /** The expanded player's sheet is off the screen, swiped away. */
+  LeftPlayerSheet: {},
+  /** The expanded player was asked to close, with its handle or with Escape. */
+  RequestedClosePlayer: { reason: CloseReason },
   SucceededOpenPage: { route: AppRoute, forScreen: Schema.Boolean, missing: Schema.Boolean },
   FailedOpenPage: { route: AppRoute, forScreen: Schema.Boolean, error: CatalogError },
   SucceededRefreshPage: { route: AppRoute },
@@ -267,24 +296,54 @@ const hasSearchedBefore = (model: AppModel): boolean =>
   );
 
 /**
+ * Whether a route's page is the player itself, expanded: the page of the
+ * track it holds, on a compact screen. On a desktop's screen the player does
+ * not expand, and that page is a track's page like any other.
+ */
+const isPlayersPage = (model: AppModel, route: AppRoute): boolean =>
+  model.screen === "Compact" &&
+  route._tag === "Track" &&
+  route.params.trackId === model.playingTrackId;
+
+/**
  * Whether a route's page has more than placeholders to show: what the
  * catalog said of it, or that it could not be asked. Search shows what an
  * earlier term found while a new one waits (navigation rule 8), so it has
  * something to show once any term was answered, as the Foldkit app's
- * `canShow` says of its one `search`.
+ * `canShow` says of its one `search`. The page of the track the player
+ * holds always has: it is the player itself.
  */
 const canShow = (model: AppModel, route: AppRoute): boolean =>
   isHeld(model, route) ||
   refusalOf(model, route) !== undefined ||
-  (route._tag === "Search" && hasSearchedBefore(model));
+  (route._tag === "Search" && hasSearchedBefore(model)) ||
+  isPlayersPage(model, route);
+
+/**
+ * Whether the player is expanded (playback rule 9). Nothing records this:
+ * the route says which track is on screen, the player said which it holds,
+ * and the two are compared. On any other page the player is its island.
+ */
+const isPlayerExpanded = (model: AppModel): boolean => isPlayersPage(model, model.route);
+
+/**
+ * Whether the expanded player's sheet is short of whole: on its way off the
+ * screen under the listener's finger, or already off it. What is behind the
+ * sheet is drawn only then. With the sheet whole nothing of it could be seen,
+ * and it stays as it is behind any other page: hidden, and out of reach.
+ */
+const isSheetAway = (model: AppModel): boolean =>
+  isPlayerExpanded(model) && model.playerSheet.reach !== "Whole";
 
 /**
  * Whether a page can take the screen without a wait: the app holds what it
  * shows, or the screen only holds placeholders, which is nothing worth
- * holding.
+ * holding. The page of the track the player holds is a third case, on a
+ * compact screen: it is the player expanded, drawn from what its queue
+ * already holds, and what the catalog adds fills in place.
  */
 const needsNoWait = (model: AppModel, route: AppRoute): boolean =>
-  isHeld(model, route) || !canShow(model, model.route);
+  isHeld(model, route) || !canShow(model, model.route) || isPlayersPage(model, route);
 
 /**
  * Whether a page was chosen from a tile: an album's that no row asked for,
@@ -324,9 +383,15 @@ const leadsToAlbums = (route: AppRoute): boolean =>
 const leadsToArtistsAndPlaylists = (route: AppRoute): boolean =>
   isSection(route) || route._tag === "Genre";
 
-/** How a page of a kind stands: on screen, or kept behind it. */
-const presenceOf = (model: AppModel, kind: AppRoute["_tag"]): Presence =>
-  model.route._tag === kind ? "OnScreen" : "Kept";
+/**
+ * How a page of a kind stands: on screen, kept behind it, or uncovered by
+ * the player's sheet as it goes. The page a sheet uncovers is the one the
+ * player was opened over, which is where closing it leads.
+ */
+const presenceOf = (model: AppModel, kind: AppRoute["_tag"]): Presence => {
+  if (model.route._tag === kind) return "OnScreen";
+  return isSheetAway(model) && wayBackOn(model.trail)?._tag === kind ? "Uncovered" : "Kept";
+};
 
 // UPDATE
 
@@ -344,6 +409,8 @@ type AppCommand =
   | ReturnType<typeof LetGoOfSearchField.make>
   | ReturnType<typeof WaitToClearQueued.make>
   | ReturnType<typeof pushed>
+  | ReturnType<typeof replaced>
+  | ReturnType<typeof wentBack>
   | ReturnType<typeof patchedSearch>;
 
 /** What an update comes to: the Model it leaves, and the Commands it gives, in order. */
@@ -369,6 +436,12 @@ const evolve = (model: AppModel, fields: Partial<AppModel>): AppModel => ({ ...m
 
 /** The URL follows the screen: a new history entry, for a page that is shown. */
 const pushed = (route: AppRoute) => Router.push(AppRoute, route).pipe(Command.asNoop);
+
+/** The URL follows the screen in the history entry it has, which is rewritten. */
+const replaced = (route: AppRoute) => Router.replace(AppRoute, route).pipe(Command.asNoop);
+
+/** Back through the browser's history, to the page it has behind. */
+const wentBack = () => Router.Back.make({}).pipe(Command.asNoop);
 
 const SearchRoute = AppRoute.subset(["Search"]);
 type SearchRoute = typeof SearchRoute.Type;
@@ -785,6 +858,12 @@ const followOnPage =
         ),
     ]);
 
+/** The page of the album the track the player holds is on, chosen from the player's menu: no row asked for it. */
+const openAlbumOfPlayer = (model: AppModel, albumId: AlbumId): Outcome => {
+  const route = AppRoute.Album({ params: { albumId } });
+  return followOnPage(route)(forgetAlbumRow(model, route));
+};
+
 /**
  * What was chosen from the island's menu, on a desktop's screen, where the
  * player does not expand: the page of the album the track it holds is on,
@@ -794,21 +873,113 @@ const chooseFromIsland = (
   model: AppModel,
   action: PlayerAction,
   { trackId, albumId }: Readonly<{ trackId: TrackId; albumId: AlbumId }>,
-): Outcome => {
-  if (action === "SongDetails") {
-    return followOnPage(AppRoute.Track({ params: { trackId } }))(model);
-  }
-  const route = AppRoute.Album({ params: { albumId } });
-  return followOnPage(route)(forgetAlbumRow(model, route));
+): Outcome =>
+  action === "SongDetails"
+    ? followOnPage(AppRoute.Track({ params: { trackId } }))(model)
+    : openAlbumOfPlayer(model, albumId);
+
+/**
+ * Another track has become the one the player holds. An expanded player
+ * takes the screen and the URL with it: its page was the page of the track
+ * it held, and is now the page of this one, whether Next was pressed or the
+ * track followed by itself. The history entry is rewritten, not added to, so
+ * Back still closes the player (playback rule 4).
+ *
+ * Two things already under way are left alone. A page the listener chose and
+ * is waiting for keeps being waited for, but when it turns out to be this
+ * very one, which has arrived by another way. And where the browser has
+ * already moved the URL to a page still on its way, that URL is not this
+ * page's to rewrite, unless it is this page's own.
+ */
+// NOTE: what the catalog knows of the new track is asked for whatever is
+// awaited: unlike the Foldkit app's, a request for the page on screen takes
+// nothing from the one awaited.
+const changePlayerTrack =
+  (trackId: TrackId): Step =>
+  (model) => {
+    const holding = evolve(model, { playingTrackId: trackId });
+    if (!isPlayerExpanded(model)) return done(holding);
+    const route = AppRoute.Track({ params: { trackId } });
+    const shown = evolve(holding, { route });
+    const followed = isAwaited(model, route) ? abandon(shown) : shown;
+    return combine(followed, [
+      (moved) => (model.awaiting._tag === "Arrival" ? done(moved) : giving(moved, replaced(route))),
+      loadForScreen(route),
+    ]);
+  };
+
+/**
+ * The way out of the expanded player, whoever asks for it: back through the
+ * browser's history to the page it was opened over when the app knows of
+ * one, and to Home when the player's page was reached directly.
+ */
+const closePlayer: Step = (model) =>
+  wayBackOn(model.trail) === undefined ? follow(AppRoute.Home())(model) : giving(model, wentBack());
+
+/**
+ * The player's sheet has gone, or goes at once: what was behind it has to be
+ * the page on screen at once. With a page behind in the history, that page
+ * is the one the sheet uncovers. With none, the player's page having been
+ * reached directly, there was nothing under the sheet: Home takes the screen
+ * without a wait, in placeholders until its answer comes, since an empty
+ * screen is nothing to hold, and the focus with it: what held it left with
+ * the sheet.
+ */
+const leavePlayer: Step = (model) => {
+  if (wayBackOn(model.trail) !== undefined) return giving(model, wentBack());
+  const home = AppRoute.Home();
+  return combine(abandon(model), [
+    commit(home, urlRouteOf(model)),
+    loadForScreen(home),
+    (shown) =>
+      giving(
+        shown,
+        FocusElement.make({ selector: `#${pageIdOf(home)}`, orElse: null, preventScroll: false }),
+      ),
+  ]);
 };
+
+/**
+ * What the expanded player's sheet says counts only while the player is
+ * expanded: a word that comes after it closed, from a sheet on its way out
+ * of the document, would otherwise close whatever page came next.
+ */
+const whileExpanded =
+  (step: Step): Step =>
+  (model) =>
+    isPlayerExpanded(model) ? step(model) : done(model);
+
+/**
+ * The player that takes the screen finds its sheet as a sheet is before the
+ * document has said anything of it: what was said of the last one is not
+ * true of this one.
+ */
+// NOTE: this is done as the player opens and not as it closes: what the
+// sheet said last has to outlive the close (`transitionOf`).
+const withSheetAnew =
+  (before: AppModel): Step =>
+  (model) =>
+    done(
+      isPlayerExpanded(model) && !isPlayerExpanded(before)
+        ? evolve(model, { playerSheet: SHEET_ENTERING })
+        : model,
+    );
 
 /**
  * The menu draws back to make room for the island, which comes down into
  * the row it leaves: with nothing played there is no island, and the menu
- * stays whole however far the page goes (navigation rule 11).
+ * stays whole however far the page goes (navigation rule 11). The expanded
+ * player has no navigation under it on a narrow screen: what is scrolled in
+ * it moves nothing, and the page behind it finds its navigation as it was.
  */
 const drawnBack = (model: AppModel): AppModel =>
-  model.playingTrackId === null ? model : evolve(model, { navigation: "Minimized" });
+  model.playingTrackId === null || isPlayerExpanded(model)
+    ? model
+    : evolve(model, { navigation: "Minimized" });
+
+/** The navigation comes out whole again, at the top of a page. */
+const broughtOut = (model: AppModel): AppModel =>
+  isPlayerExpanded(model) ? model : evolve(model, { navigation: "Open" });
 
 /**
  * An album chosen by a link, its tile's or any other, was not asked from a
@@ -927,8 +1098,26 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
     ChoseRowAction: ({ from, track, action }) => chooseFromRow(model, from, track, action),
     QueuedRowTrack: ({ from, track, place }) => showQueued(model, from, track, place),
     CompletedWaitToClearQueued: () => done(evolve(model, { queued: null })),
-    ChangedPlayerTrack: ({ trackId }) => done(evolve(model, { playingTrackId: trackId })),
+    ChangedPlayerTrack: ({ trackId }) => changePlayerTrack(trackId)(model),
     ChoseIslandAction: ({ action, ...held }) => chooseFromIsland(model, action, held),
+    RequestedPlayerAlbum: ({ albumId }) => openAlbumOfPlayer(model, albumId),
+    ReachedPlayerSheet: ({ reach }) =>
+      whileExpanded((expanded) =>
+        done(evolve(expanded, { playerSheet: { ...expanded.playerSheet, reach } })),
+      )(model),
+    LeftPlayerSheet: () => whileExpanded(leavePlayer)(model),
+    // NOTE: that it was Escape has to outlive the history's answer, so that
+    // the keyboard dismisses the sheet with nothing set moving for it.
+    RequestedClosePlayer: ({ reason }) =>
+      whileExpanded((expanded) =>
+        reason === "Escape"
+          ? leavePlayer(
+              evolve(expanded, {
+                playerSheet: { ...expanded.playerSheet, dismissedByKeyboard: true },
+              }),
+            )
+          : closePlayer(expanded),
+      )(model),
     SucceededOpenPage: ({ route, missing }) => {
       const held = noteHeld(model, route, missing);
       return isAwaited(model, route) ? answerAwaited(route, false)(held) : done(held);
@@ -960,13 +1149,13 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
             }),
           ),
     ScrolledDown: () => done(drawnBack(model)),
-    ScrolledToTop: () => done(evolve(model, { navigation: "Open" })),
+    ScrolledToTop: () => done(broughtOut(model)),
     // NOTE: a page gone back to is found as it was left, scrolled where the
     // listener left it, and the navigation beside it the same way: drawn back
     // over a page left below its top, whole over one left at it. How it stood
     // on the pages between says nothing of this one.
     MeasuredReturnedPage: ({ top }) =>
-      done(top <= TOP_WITHIN_PIXELS ? evolve(model, { navigation: "Open" }) : drawnBack(model)),
+      done(top <= TOP_WITHIN_PIXELS ? broughtOut(model) : drawnBack(model)),
     ChangedSearchText: ({ text }) => followText(text)(model),
     // NOTE: the field keeps the focus, which its control would otherwise
     // take away with it as it goes.
@@ -986,6 +1175,17 @@ export const OPEN_DETAIL = "open-detail";
 export const CLOSE_DETAIL = "close-detail";
 export const PUSH_PAGE = "push-page";
 export const POP_PAGE = "pop-page";
+
+/** What a transition is called when the island grows into the player, and when the player closes (`player/transitions.css`). */
+export const PLAYER_OPENS = "player-opens";
+export const PLAYER_CLOSES = "player-closes";
+/**
+ * Said with `PLAYER_CLOSES` when the player was closed from its queue's face
+ * or its song's details, where the cover is a thumbnail and travels as one.
+ * Which face it shows is the expanded player's own, and the screen being left
+ * says it, so the host adds this (`viewTransitions.ts`).
+ */
+export const PLAYER_FACE_CLOSES = "player-face-closes";
 
 /** The name a route's own picture travels under, for a page that has one. */
 export const routeArtwork = (route: AppRoute): string | undefined =>
@@ -1014,13 +1214,23 @@ export const routeArtwork = (route: AppRoute): string | undefined =>
  * Models and not from the message, since several messages can share one
  * frame.
  *
+ * Opening the player and closing it, by whatever way, are told apart by
+ * name, since the style sheet has to know which of the two pictures is the
+ * island's. An expanded player that goes on to another track changes route
+ * and is the same sheet. A sheet the listener swiped off the screen has
+ * already gone, and the page behind it is what they see: a transition would
+ * bring it back to close it. It is read from the Model as it is now, since
+ * the sheet's last word and the page change it caused can reach one frame
+ * together.
+ *
  * Nothing is drawn moving for the keys, nor for a window made wider or
  * narrower, nor for a change within one page.
  */
-// NOTE: the Foldkit app's `viewTransition` (`src/main.ts`), for the pages.
-// A track put in the player is the player's to ask for
-// (`trackTransitionOf`), and is no change of page. The expanded player's and
-// the queue's come with them (steps 16 and 17).
+// NOTE: the Foldkit app's `viewTransition` (`src/main.ts`), for the pages and
+// the player opening and closing. A track put in the player is the player's
+// to ask for (`trackTransitionOf`), and the expanded player turning to
+// another face is its own (`turnTo` in `player/ExpandedPlayer.ts`): neither
+// is a change of page. The queue's column comes with it (step 17).
 export const transitionOf = (
   before: AppModel,
   after: AppModel,
@@ -1032,7 +1242,17 @@ export const transitionOf = (
   ) {
     return undefined;
   }
-  if (before.screen !== after.screen || isSamePage(before.route, after.route)) return undefined;
+  if (before.screen !== after.screen) return undefined;
+  const wasExpanded = isPlayerExpanded(before);
+  const isExpanded = isPlayerExpanded(after);
+  if (wasExpanded && isExpanded) return undefined;
+  if (wasExpanded !== isExpanded) {
+    const hasGone = after.playerSheet.reach === "Gone" || after.playerSheet.dismissedByKeyboard;
+    if (wasExpanded && hasGone) return undefined;
+    const cover = routeArtwork(isExpanded ? after.route : before.route);
+    return [isExpanded ? PLAYER_OPENS : PLAYER_CLOSES, ...(cover === undefined ? [] : [cover])];
+  }
+  if (isSamePage(before.route, after.route)) return undefined;
   const behind = wayBackOn(before.trail);
   const returning = behind !== undefined && isSamePage(behind, after.route);
   if (isSection(after.route) && (isSection(before.route) || !returning)) return [SWITCH_SECTION];
@@ -1106,7 +1326,8 @@ export class OpenPage extends Command.Service<OpenPage>()("app/OpenPage", {
  * Asks again for the page on screen, behind what it shows: as it takes the
  * screen again, on "Try again", and when the connection is back
  * (navigation rule 4). The page's own watch shows what comes; this says how
- * it went, so that a refresh that failed is said over the page.
+ * it went, so that a refresh that failed is said over the page. A page that
+ * takes the screen in a view transition is drawn first (`screenHeld.ts`).
  */
 export class RefreshPage extends Command.Service<RefreshPage>()("app/RefreshPage", {
   args: { route: AppRoute },
@@ -1119,7 +1340,9 @@ export class RefreshPage extends Command.Service<RefreshPage>()("app/RefreshPage
       return ({ route }) => {
         const entry = pageEntryOf(route);
         if (entry === undefined) return Effect.succeed(AppMessage.SucceededRefreshPage({ route }));
-        return Effect.andThen(entry.invalidate, entry.get).pipe(
+        return screenDrawn.pipe(
+          Effect.andThen(entry.invalidate),
+          Effect.andThen(entry.get),
           Effect.as(AppMessage.SucceededRefreshPage({ route })),
           Effect.catch((error: CatalogError) =>
             Effect.succeed(AppMessage.FailedRefreshPage({ route, error })),
@@ -1502,7 +1725,8 @@ const maybeNoticeReason = (model: AppModel): NoticeReason | undefined => {
 const noticeOf = (model: AppModel): NoticeOf => {
   const maybeReason = maybeNoticeReason(model);
   return {
-    isShown: model.staleNotice === "Open" && maybeReason !== undefined,
+    // NOTE: under the expanded player there is no page to speak of.
+    isShown: model.staleNotice === "Open" && !isPlayerExpanded(model) && maybeReason !== undefined,
     reason: maybeReason ?? model.lastNoticeReason,
     holdsEarlier:
       staleErrorOf(model) !== undefined ||
@@ -1515,8 +1739,23 @@ const SHELL_CLASS =
 
 // NOTE: on a desktop's screen the navigation is narrower, as the design draws
 // it: the page keeps its room when the queue opens beside it.
-const HEADER_CLASS =
-  "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-linear-to-t from-canvas/90 to-transparent px-5 pt-8 pb-3.5 md:pointer-events-auto md:static md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-line md:bg-panel md:bg-none md:px-3 md:py-6 lg:w-44 [view-transition-name:navigation]";
+//
+// Under the expanded player there is no navigation on a narrow screen, and
+// it has no name in a view transition. It is drawn again, under the player's
+// sheet, as the sheet uncovers it.
+const HEADER_CLASSES: Readonly<Record<"OnPage" | "UnderPlayer" | "Uncovered", string>> = {
+  OnPage:
+    "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-linear-to-t from-canvas/90 to-transparent px-5 pt-8 pb-3.5 md:pointer-events-auto md:static md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-line md:bg-panel md:bg-none md:px-3 md:py-6 lg:w-44 [view-transition-name:navigation]",
+  UnderPlayer:
+    "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-linear-to-t from-canvas/90 to-transparent px-5 pt-8 pb-3.5 md:pointer-events-auto md:static md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-line md:bg-panel md:bg-none md:px-3 md:py-6 lg:w-44 max-md:hidden",
+  Uncovered:
+    "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-linear-to-t from-canvas/90 to-transparent px-5 pt-8 pb-3.5 md:pointer-events-auto md:static md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-line md:bg-panel md:bg-none md:px-3 md:py-6 lg:w-44",
+};
+
+const headerStands = (model: AppModel): keyof typeof HEADER_CLASSES => {
+  if (!isPlayerExpanded(model)) return "OnPage";
+  return isSheetAway(model) ? "Uncovered" : "UnderPlayer";
+};
 
 /** The place of a page, kept or on screen: every place is always in the document, in the same order. */
 const PLACE_CLASSES: Readonly<Record<"Shown" | "Kept", string>> = {
@@ -1683,32 +1922,70 @@ const detailPropsOf = (model: AppModel, route: AppRoute, presence: Presence) => 
 /** What a page of one thing says to the shell, heard alike, by the page its list is on. */
 const detailEventsFrom = (from: string) => ({ ...SECTION_EVENTS, ...rowEventsFrom(from) });
 
+/** What is playing, and what the island's light does, as the player has them. */
+type Player = Readonly<{ session: Session | null; light: Light }>;
+
 /**
- * The pages that are not kept: a track's and the page that is not there.
- * Each is drawn while it is on screen and gone once it leaves.
+ * The expanded player, which is the page of the track it holds. It is not
+ * keyed by the track: another track becoming the current one is the same
+ * sheet with other words.
  */
-const PassingPlace = (h: Html.H<AppMessage>, model: AppModel) => {
+const Expanded = (h: Html.H<AppMessage>, model: AppModel, session: Session) => {
+  const headedFor = maybeHeadedFor(model);
+  return ExpandedPlayer(h, {
+    props: {
+      session,
+      refusal: loadErrorOf(model, model.route) ?? null,
+      hasPageBehind: wayBackOn(model.trail) !== undefined,
+      isAlbumOpening:
+        headedFor?._tag === "Album" && headedFor.params.albumId === session.current.album.id,
+      inputMethod: model.inputMethod,
+    },
+    onEmit: {
+      RequestedAlbum: ({ albumId }) => AppMessage.RequestedPlayerAlbum({ albumId }),
+      RequestedPage: ({ route }) => AppMessage.ClickedLink({ route }),
+      RequestedTryAgain: () => AppMessage.ClickedTryAgain(),
+      ReachedSheet: ({ reach }) => AppMessage.ReachedPlayerSheet({ reach }),
+      LeftSheet: () => AppMessage.LeftPlayerSheet(),
+      RequestedClose: ({ reason }) => AppMessage.RequestedClosePlayer({ reason }),
+    },
+  });
+};
+
+/** A track's own page, the plain one. */
+const PlainTrack = (
+  h: Html.H<AppMessage>,
+  model: AppModel,
+  route: Extract<AppRoute, { _tag: "Track" }>,
+) =>
+  TrackPage(h, {
+    key: addressOf(route),
+    props: {
+      trackId: route.params.trackId,
+      presence: "OnScreen",
+      refusal: loadErrorOf(model, route) ?? null,
+      queued: Option.getOrNull(queuedPlaceOf(rowsOf(model), "Track", route.params.trackId)),
+    },
+    onEmit: {
+      RequestedTryAgain: () => AppMessage.ClickedTryAgain(),
+      QueuedTrack: ({ track, place }) => AppMessage.QueuedRowTrack({ from: "Track", track, place }),
+    },
+  });
+
+/**
+ * The pages that are not kept: the expanded player, a track's and the page
+ * that is not there. Each is drawn while it is on screen and gone once it
+ * leaves.
+ */
+const PassingPlace = (h: Html.H<AppMessage>, model: AppModel, { session }: Player) => {
   const route = model.route;
   const isPassing = route._tag === "Track" || route._tag === "NotFound";
   return PagePlace(h, "Passing", isPassing ? "OnScreen" : "Kept").children(
-    route._tag === "Track"
-      ? TrackPage(h, {
-          key: addressOf(route),
-          props: {
-            trackId: route.params.trackId,
-            presence: "OnScreen",
-            refusal: loadErrorOf(model, route) ?? null,
-            queued: Option.getOrNull(queuedPlaceOf(rowsOf(model), "Track", route.params.trackId)),
-          },
-          onEmit: {
-            RequestedTryAgain: () => AppMessage.ClickedTryAgain(),
-            QueuedTrack: ({ track, place }) =>
-              AppMessage.QueuedRowTrack({ from: "Track", track, place }),
-          },
-        })
-      : route._tag === "NotFound"
-        ? NotFoundPage(h, addressOf(route), (link) => AppMessage.ClickedLink({ route: link }))
-        : undefined,
+    session !== null && isPlayerExpanded(model) ? Expanded(h, model, session) : undefined,
+    route._tag === "Track" && !isPlayerExpanded(model) ? PlainTrack(h, model, route) : undefined,
+    route._tag === "NotFound"
+      ? NotFoundPage(h, addressOf(route), (link) => AppMessage.ClickedLink({ route: link }))
+      : undefined,
   );
 };
 
@@ -1718,7 +1995,7 @@ const PassingPlace = (h: Html.H<AppMessage>, model: AppModel) => {
  * pictures as the listener left them (navigation rule 9). Going from one to
  * another changes which place is seen and rebuilds nothing.
  */
-const Pages = (h: Html.H<AppMessage>, model: AppModel) => {
+const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
   return [
     SectionPlace(h, model, "Home", (props) =>
       HomePage(h, {
@@ -1797,7 +2074,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel) => {
             onEmit: detailEventsFrom("Station"),
           }),
     ),
-    PassingPlace(h, model),
+    PassingPlace(h, model, player),
   ];
 };
 
@@ -1815,14 +2092,15 @@ const isIslandsPageOpening = (model: AppModel, { current }: Session): boolean =>
   return headedFor?._tag === "Track" && isSaidOnPage(model.awaiting);
 };
 
-/** The island over the foot of the page, once something has been played. */
-const IslandPlace = (
-  h: Html.H<AppMessage>,
-  model: AppModel,
-  player: Readonly<{ session: Session | null; light: Light }>,
-) => {
-  const { session, light } = player;
-  return session === null
+/**
+ * The island over the foot of the page, once something has been played.
+ * Expanded, the player is the page on screen, and there is no island under
+ * itself. The island is drawn again as the player's sheet uncovers the page
+ * it stands on, so that a sheet swiped away leaves the screen as it will be,
+ * with nothing to come in after it.
+ */
+const IslandPlace = (h: Html.H<AppMessage>, model: AppModel, { session, light }: Player) =>
+  session === null || (isPlayerExpanded(model) && !isSheetAway(model))
     ? undefined
     : Island(h, {
         props: {
@@ -1830,6 +2108,7 @@ const IslandPlace = (
           light,
           screen: model.screen,
           isPageOpening: model.screen === "Desktop" && isIslandsPageOpening(model, session),
+          isUnderSheet: isPlayerExpanded(model),
         },
         onEmit: {
           RequestedPage: ({ route }) => AppMessage.ClickedLink({ route }),
@@ -1841,21 +2120,19 @@ const IslandPlace = (
             }),
         },
       });
-};
 
 /**
- * All that is on screen, drawn inside the player. Once something has been
- * played the shell says so in `data-player`, which every page reads to
- * leave room for the island.
+ * All that is on screen, drawn inside the player. While there is an island
+ * the shell says so in `data-player`, which every page reads to leave room
+ * for it: a page the player's sheet uncovers too, as it did before the
+ * player was opened over it, and will once it is closed.
  */
-const Shell = (
-  h: Html.H<AppMessage>,
-  model: AppModel,
-  player: Readonly<{ session: Session | null; light: Light }>,
-) =>
+const Shell = (h: Html.H<AppMessage>, model: AppModel, player: Player) =>
   h.div
     .attrs({
-      ...(player.session === null ? {} : { "data-player": "" }),
+      ...(player.session !== null && (!isPlayerExpanded(model) || isSheetAway(model))
+        ? { "data-player": "" }
+        : {}),
       "data-launching": model.launch === "Launching" ? "" : undefined,
       "data-input": model.inputMethod,
       [NAVIGATION_ATTRIBUTE]: model.navigation === "Minimized" ? "minimized" : "open",
@@ -1864,7 +2141,7 @@ const Shell = (
     .onMount(HoldDockMotion())
     .children(
       h.header
-        .class(HEADER_CLASS)
+        .class(HEADER_CLASSES[headerStands(model)])
         .onMount(UnlockSound())
         .children(
           h.p
@@ -1883,7 +2160,7 @@ const Shell = (
           Credit(h),
         ),
       h.div.class("relative min-h-0 min-w-0 flex-1").children(
-        h.main.class("absolute inset-0").children(Pages(h, model)),
+        h.main.class("absolute inset-0").children(Pages(h, model, player)),
         // NOTE: over the page and no part of it: the page does not move
         // when this comes or is put away.
         Notice(h, {
@@ -1942,6 +2219,7 @@ export const AppNoDeps = Html.component({
       albumRows: {},
       queued: null,
       playingTrackId: null,
+      playerSheet: SHEET_ENTERING,
     };
     // NOTE: nothing has been on screen yet, so there is no page to hold: the
     // page is shown at once, as placeholders in its shape, and asks for what
@@ -1955,7 +2233,11 @@ export const AppNoDeps = Html.component({
     return $.set(outcome.model).run(...outcome.commands);
   },
   update: ($, message) => {
-    const outcome = combine($.model, [(model) => respond(model, message), launchOnceShown]);
+    const outcome = combine($.model, [
+      (model) => respond(model, message),
+      withSheetAnew($.model),
+      launchOnceShown,
+    ]);
     const step = $.set(outcome.model).run(...outcome.commands);
     const types = transitionOf($.model, outcome.model);
     return types === undefined ? step : step.viewTransition(types);
@@ -2003,7 +2285,14 @@ export const AppNoDeps = Html.component({
   ],
   view: (h, model) =>
     PlayerProvider(h, {
-      props: { screen: model.screen, inputMethod: model.inputMethod },
+      props: {
+        screen: model.screen,
+        inputMethod: model.inputMethod,
+        pageTrackId:
+          model.screen === "Compact" && model.route._tag === "Track"
+            ? model.route.params.trackId
+            : null,
+      },
       onEmit: {
         ChangedTrack: ({ trackId }) => AppMessage.ChangedPlayerTrack({ trackId }),
       },

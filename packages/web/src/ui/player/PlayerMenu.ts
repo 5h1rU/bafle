@@ -31,10 +31,8 @@ export type PlayerAction = typeof PlayerAction.Type;
 
 const MENU_ID = "player-more";
 
-/** Where the menu's control stands. */
-// NOTE: under the expanded player's controls is the other place, and comes
-// with it (step 16 of the move).
-type PlayerMenuPlace = "OnIsland";
+/** Where the menu's control stands: on the island of a desktop's screen, or under the expanded player's controls. */
+type PlayerMenuPlace = "OnIsland" | "OnSheet";
 
 /** The control's mark in each place, at rest and while a page chosen from the menu is on its way: it then breathes. */
 const GLYPHS: Readonly<Record<PlayerMenuPlace, Readonly<{ rest: string; opening: string }>>> = {
@@ -42,11 +40,16 @@ const GLYPHS: Readonly<Record<PlayerMenuPlace, Readonly<{ rest: string; opening:
     rest: "size-5",
     opening: "size-5 motion-safe:animate-breathe motion-reduce:animate-pulse",
   },
+  OnSheet: {
+    rest: "size-6",
+    opening: "size-6 motion-safe:animate-breathe motion-reduce:animate-pulse",
+  },
 };
 
-/** Where the menu stands by its control: over it, at its far end, and kept off the screen's edges. */
+/** Where the menu stands by its control: over it, at the control's inner end, and kept off the screen's edges. */
 const PLACES = {
   OnIsland: { side: "top", align: "end", sideOffset: 8, collisionPadding: 12 },
+  OnSheet: { side: "top", align: "start", sideOffset: 8, collisionPadding: 12 },
 } as const;
 
 /**

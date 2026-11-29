@@ -334,6 +334,18 @@ describe("seeking", () => {
     expect(followsSound(session(there))).toBe(true);
   });
 
+  test("a drag given up with Escape asks nothing, and the bar is where the engine has the sound, another bar", () => {
+    const listens = (model: Model) => Story.start(Player, {}).given(model).subscriptions.join();
+    const dragging = after(sounding, scrubbed(25));
+    expect(listens(dragging)).toContain("keydown");
+    const givenUp = told(dragging, Message.PressedEscapeWhileScrubbing());
+    expect(givenUp.asked).toEqual([]);
+    expect(session(givenUp.model)).toEqual({ ...session(sounding), dragsGivenUp: 1 });
+    expect(listens(givenUp.model)).not.toContain("keydown");
+    // Escape with no drag under way is not the player's.
+    expect(after(sounding, Message.PressedEscapeWhileScrubbing())).toBe(sounding);
+  });
+
   test("seeking while paused stays paused", () => {
     const moved = after(sounding, Message.RequestedPause(), sought(30));
     expect(playback(moved)).toEqual(Playback.Paused());
@@ -596,25 +608,32 @@ describe("the island's light", () => {
 
 describe("the view transition a track put in the player is drawn with", () => {
   test("the first brings the island with its cover, and any later one only its cover", () => {
-    expect(trackTransitionOf(EMPTY, acknowledged, "Pointer")).toEqual([
+    expect(trackTransitionOf(EMPTY, acknowledged, { inputMethod: "Pointer" })).toEqual([
       CHOOSE_TRACK,
       coverTransitionName(track.id),
       ISLAND_APPEARS,
     ]);
     const next = after(sounding, Message.RequestedNext());
-    expect(trackTransitionOf(sounding, next, "Pointer")).toEqual([
+    expect(trackTransitionOf(sounding, next, { inputMethod: "Pointer" })).toEqual([
       CHOOSE_TRACK,
       coverTransitionName(explicitTrack.id),
     ]);
   });
 
   test("none for the keys, for a track that followed or that a headset asked for, or for the same track", () => {
-    expect(trackTransitionOf(EMPTY, acknowledged, "Keyboard")).toBeUndefined();
+    expect(trackTransitionOf(EMPTY, acknowledged, { inputMethod: "Keyboard" })).toBeUndefined();
     const followed = after(soundingMiddle, said(1, "Ended"));
-    expect(trackTransitionOf(soundingMiddle, followed, "Pointer")).toBeUndefined();
+    expect(trackTransitionOf(soundingMiddle, followed, { inputMethod: "Pointer" })).toBeUndefined();
     const remote = after(soundingMiddle, Message.PressedMediaKey({ key: "Next" }));
-    expect(trackTransitionOf(soundingMiddle, remote, "Pointer")).toBeUndefined();
-    expect(trackTransitionOf(acknowledged, sounding, "Pointer")).toBeUndefined();
+    expect(trackTransitionOf(soundingMiddle, remote, { inputMethod: "Pointer" })).toBeUndefined();
+    expect(trackTransitionOf(acknowledged, sounding, { inputMethod: "Pointer" })).toBeUndefined();
+  });
+
+  test("none of the player's while it is expanded, or expands on the track chosen: the shell draws those", () => {
+    const next = after(sounding, Message.RequestedNext());
+    expect(trackTransitionOf(sounding, next, { pageTrackId: track.id })).toBeUndefined();
+    expect(trackTransitionOf(EMPTY, acknowledged, { pageTrackId: track.id })).toBeUndefined();
+    expect(trackTransitionOf(EMPTY, acknowledged, { pageTrackId: thirdTrack.id })).toBeDefined();
   });
 });
 
@@ -634,6 +653,11 @@ describe("what is listened to", () => {
     const desktop = { screen: "Desktop" } as const;
     expect(listening(sounding, compact)).not.toContain("soundPlace");
     expect(listening(sounding, desktop)).toContain("soundPlace");
+    // Expanded, on the page of the track it holds and on no other.
+    expect(listening(sounding, { ...compact, pageTrackId: track.id })).toContain("soundPlace");
+    expect(listening(sounding, { ...compact, pageTrackId: thirdTrack.id })).not.toContain(
+      "soundPlace",
+    );
     expect(listening(acknowledged, desktop)).not.toContain("soundPlace");
     expect(
       listening(after(sounding, Message.RequestedScrub({ positionSeconds: 3 })), desktop),

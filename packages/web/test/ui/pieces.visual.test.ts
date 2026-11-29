@@ -68,8 +68,9 @@ import {
 
 /**
  * The pieces whose Effect UI view is drawn and held to the Foldkit app's
- * pictures. The island is drawn by the whole app, played the scenario that
- * reaches its state, and its picture is its piece of that (`IN_APP`). A tile
+ * pictures. The island and the head of the expanded player's sheet are drawn
+ * by the whole app, played the scenario that reaches their state, and each
+ * one's picture is its piece of that (`IN_APP`). A tile
  * is drawn on the shelf or in the grid the app draws it in (`Shelf`,
  * `TileGrid`), laid out in the page's column, so its picture holds the
  * list's layout too: a genre's tile is as wide as the Genres grid makes it
@@ -91,6 +92,7 @@ const PORTED: ReadonlyArray<PieceName> = [
   "row-menu-open",
   "island-sounding-title-fits",
   "island-sounding-title-travels",
+  "sheet-head",
 ];
 
 const RECORDS = { Rest: "behind", Opening: "turning", Failed: "broken" } as const;
@@ -413,14 +415,33 @@ const islandOf =
     return [island];
   };
 
+type SheetHeadState = Extract<PieceState, Readonly<{ piece: "SheetHead" }>>;
+
+/** The head of the expanded player's sheet in the app, held to its state. */
+const sheetHeadOf =
+  (state: SheetHeadState) =>
+  (root: HTMLElement): ReadonlyArray<Element> => {
+    const head = found(root, '[data-layout="expanded"][data-pane="Artwork"] header');
+    expect(head.querySelector("h1")?.textContent).toBe(oneOf(tracks, state.trackId).title);
+    return [head];
+  };
+
 /**
- * The pieces pictured in the whole app: the island is a component within the
- * player, which plays through the engine and draws nothing until it does, so
- * what reaches its state is a scenario, as in the Foldkit app's pictures.
+ * The pieces pictured in the whole app: the island and the expanded player
+ * are components within the player, which plays through the engine and draws
+ * nothing until it does, so what reaches their state is a scenario, as in
+ * the Foldkit app's pictures.
  */
 const IN_APP: Readonly<Partial<Record<PieceName, Scenarios.Scenario>>> = {
   "island-sounding-title-fits": Scenarios.soundingTitleFits,
   "island-sounding-title-travels": Scenarios.soundingTitleTravels,
+  "sheet-head": Scenarios.expanded,
+};
+
+/** The elements of a piece pictured in the whole app, or nothing for one that is drawn alone. */
+const inAppOf = (state: PieceState, screen: ScreenName) => {
+  if (state.piece === "Island") return islandOf(state, screen);
+  return state.piece === "SheetHead" ? sheetHeadOf(state) : undefined;
 };
 
 const SCREEN_NAMES: ReadonlyArray<ScreenName> = ["Phone", "Desktop"];
@@ -441,14 +462,10 @@ for (const [name, { state, on }] of Record.toEntries<PieceName, PieceDrawing>(PI
           continue;
         }
         const scenario = IN_APP[name];
-        if (scenario !== undefined && state.piece === "Island") {
+        const inApp = inAppOf(state, screen);
+        if (scenario !== undefined && inApp !== undefined) {
           test(picture, () =>
-            appLooksAs(picture, {
-              scenario,
-              screen,
-              scheme,
-              piece: { of: islandOf(state, screen), stage },
-            }),
+            appLooksAs(picture, { scenario, screen, scheme, piece: { of: inApp, stage } }),
           );
           continue;
         }

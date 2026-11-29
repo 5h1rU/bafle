@@ -1,6 +1,6 @@
 import { Track, TrackId, TrackSummary } from "@bafle/domain/Catalog/Track";
 import { Command, type Component, Subscription, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Html, HtmlSubscription } from "@effect/ui/html";
 import * as Array from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -53,6 +53,12 @@ import {
 export const PlayerProviderProps = Schema.Struct({
   /** On a desktop's screen the island has the bar of the sound's progress, which the engine is asked for. */
   screen: Schema.optional(Screen),
+  /**
+   * The track whose page is on screen, where the player expands (a compact
+   * screen): while it is the one the player holds, the player is expanded
+   * (playback rule 9).
+   */
+  pageTrackId: Schema.optional(Schema.NullOr(TrackId)),
   /** Nothing is set moving for the keys. */
   inputMethod: Schema.optional(InputMethod),
 });
@@ -89,6 +95,8 @@ export const PlayerProviderMessage = UiSchema.TaggedEnum({
   RequestedScrub: { positionSeconds: Schema.Number },
   /** The place the listener wants the sound at, chosen. */
   RequestedSeek: { positionSeconds: Schema.Number },
+  /** Escape, while the bar of the sound's progress is being dragged. */
+  PressedEscapeWhileScrubbing: {},
   RequestedRetry: {},
   /** A song of the queue was chosen, by its place among those to come. */
   RequestedQueueTrack: { index: Schema.Int, trackId: TrackId },
@@ -408,6 +416,12 @@ const seekTo = (session: Session, targetSeconds: number): Step =>
         }),
         (order) => [SeekPlayback.make({ order, positionSeconds: targetSeconds })],
       );
+
+/** The drag of the bar is given up: the bar is where the sound is again, and nothing is asked of the engine. */
+const giveUpDrag = (session: Session): Step =>
+  session.seek._tag === "Scrubbing"
+    ? settle(changed(session, { seek: Seek.Settled(), dragsGivenUp: session.dragsGivenUp + 1 }))
+    : unchanged;
 
 /** The listener asks to hear the current track: what that takes depends on why it is silent. */
 const play = (session: Session): Step => {
@@ -747,6 +761,7 @@ const stepOf = (message: PlayerProviderMessage): Step =>
       ),
     RequestedSeek: ({ positionSeconds }) =>
       onSession((session) => seekTo(session, positionSeconds)),
+    PressedEscapeWhileScrubbing: () => onSession(giveUpDrag),
     RequestedRetry: () => onSession(play),
     RequestedQueueTrack: ({ index, trackId }) =>
       onSession((session) => playFromQueue(session, index, trackId)),
@@ -773,6 +788,10 @@ const withLight = (model: Model): Model => {
   return light === model.light ? model : { ...model, light };
 };
 
+/** Whether the player is expanded, its track being the one whose page is on screen. */
+const isExpandedOn = ({ session }: Model, { pageTrackId }: PlayerProviderProps): boolean =>
+  session !== null && session.current.id === pageTrackId;
+
 /**
  * The view transition another track becoming the one the player holds is
  * drawn with, or none. A track the listener chose travels from where it was
@@ -780,22 +799,26 @@ const withLight = (model: Model): Model => {
  * island too, which is seen to come (playback rule 11). A track that
  * followed the one before by itself, or that a headset's control asked for,
  * has none: nobody tapped, and a transition would hold the page still for a
- * moment under a listener who may be scrolling it. Nothing is drawn moving
- * for the keys.
+ * moment under a listener who may be scrolling it. An expanded player that
+ * goes on to another track is the same sheet with other words, and one that
+ * expands on the track just chosen, played from its own page, is the shell's
+ * to draw (`transitionOf` in `App.ts`). Nothing is drawn moving for the keys.
  */
 // NOTE: whether the outgoing screen has that cover only the document knows,
 // so the host decides what of this is drawn (`viewTransitions.ts`).
 export const trackTransitionOf = (
   before: Model,
   after: Model,
-  inputMethod: PlayerProviderProps["inputMethod"],
+  props: PlayerProviderProps,
 ): ReadonlyArray<string> | undefined => {
   const session = after.session;
   if (
     session === null ||
     session.cue !== "Chosen" ||
     session.current.id === before.session?.current.id ||
-    inputMethod === "Keyboard"
+    props.inputMethod === "Keyboard" ||
+    isExpandedOn(before, props) ||
+    isExpandedOn(after, props)
   ) {
     return undefined;
   }
@@ -857,13 +880,28 @@ const mediaKeys: Stream.Stream<PlayerProviderMessage, never, MediaSession> = Str
 );
 
 /**
- * Whether a bar of the sound's progress is on screen and follows the sound.
- * On a desktop's screen it is the island's, always there.
+ * Whether a bar of the sound's progress is on screen and follows the sound:
+ * the expanded player's, or on a desktop's screen the island's, always there.
  */
-// NOTE: the expanded player's bar comes with the expanded player (step 16 of
-// the move).
 const drawsSoundProgress = (model: Model, props: PlayerProviderProps): boolean =>
-  props.screen === "Desktop" && model.session !== null && followsSound(model.session);
+  model.session !== null &&
+  (props.screen === "Desktop" || isExpandedOn(model, props)) &&
+  followsSound(model.session);
+
+/**
+ * Escape, while the bar is dragged: the drag is given up. It is heard on the
+ * document, wherever the focus is, and nothing else hears it: the expanded
+ * player's sheet, which closes by Escape, leaves it alone meanwhile
+ * (`escapeTaken` in `kit/Sheet.ts`).
+ */
+const scrubEscape = HtmlSubscription.shortcuts([
+  {
+    key: "Escape",
+    message: PlayerProviderMessage.PressedEscapeWhileScrubbing(),
+    whileTyping: true,
+    whileModal: true,
+  },
+]);
 
 /** The player before anything is played. */
 const initialPlayer: PlayerProviderModel = { lastOrder: 0, session: null, light: "Dark" };
@@ -890,7 +928,7 @@ const update = (
   const trackId = after.session?.current.id ?? null;
   if (trackId === null || trackId === fromTrackId) return step;
   const told = step.emit(PlayerProviderEvents.ChangedTrack({ fromTrackId, trackId }));
-  const types = trackTransitionOf(before, after, $.props.inputMethod);
+  const types = trackTransitionOf(before, after, $.props);
   return types === undefined ? told : told.viewTransition(types);
 };
 
@@ -916,6 +954,7 @@ export const playerLogic = {
           Subscription.make("mediaKeys", mediaKeys),
         ]),
     ...(drawsSoundProgress(model, props) ? [Subscription.make("soundPlace", soundPlaces)] : []),
+    ...(model.session?.seek._tag === "Scrubbing" ? [scrubEscape] : []),
   ],
 };
 

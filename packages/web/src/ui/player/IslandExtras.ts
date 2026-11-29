@@ -5,6 +5,7 @@ import * as Schema from "effect/Schema";
 import { IconButton } from "../components/Control.ts";
 import { QueueIcon } from "../components/Icon.ts";
 import { PlayerAction, PlayerMenu } from "./PlayerMenu.ts";
+import { nextLine } from "./Queue.ts";
 
 // WHAT THE ISLAND HAS OF ITS OWN ON A DESKTOP'S SCREEN
 
@@ -25,10 +26,6 @@ import { PlayerAction, PlayerMenu } from "./PlayerMenu.ts";
 const NEXT_IN_ISLAND_ID = "player-queue-control-next";
 
 const CONTROL_ID = "player-queue-control";
-
-/** What plays next, in a line: the song and who it is by, or that there is none. */
-const nextLine = (next: TrackSummary | null): string =>
-  next === null ? "No upcoming songs" : `${next.title} · ${next.artist.name}`;
 
 const IslandExtrasProps = Schema.Struct({
   current: TrackSummary,

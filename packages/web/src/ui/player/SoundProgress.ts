@@ -11,15 +11,17 @@ import { type Session, isAwaitingFirstSound, shownPositionSeconds } from "./sess
 // where the sound is and says where the listener moves it: every place on
 // the way (`Moved`), which is only a wish, and the place it was left at, by
 // letting go or by a key (`Committed`), which the engine is asked for. The
-// Foldkit app's (`seekBarView` and `islandProgressView` in
+// Foldkit app's (`seekBarView`, `progressView` and `islandProgressView` in
 // `src/player/view.ts`).
 //
 // NOTE: the kit's slider keeps the focus on a range input hidden in its
 // thumb, where Foldkit UI's thumb has it itself: the thumb's ring is drawn
-// by what it holds (`group-has-focus-visible/thumb`).
-//
-// NOTE: a drag given up with Escape, and the bar as the expanded player
-// draws it, come with the expanded player (step 16 of the move).
+// by what it holds (`group-has-focus-visible/thumb`). Nor does the kit's
+// hear Escape: while the bar is dragged the player does (`scrubEscape` in
+// `PlayerProvider.ts`), and counts the drags given up (`dragsGivenUp`).
+
+/** Where the progress bar stands: in the chin of the island of a desktop's screen, or on the expanded player's sheet. */
+type SeekPlace = "OnIsland" | "OnSheet";
 
 /** The slider steps by whole seconds: an arrow key moves one, Page Up and Down ten. */
 const SEEK_STEP_SECONDS = 1;
@@ -32,8 +34,12 @@ const SEEK_STEP_SECONDS = 1;
 // it last rested at, which under a swipe is the sheet whole: a tick of the
 // clock must not reach that box. Beside the island's bar, in its chin, there
 // is less room than on the sheet, and the times are drawn smaller.
-const ISLAND_TIME_CLASS =
-  "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-8.5 text-11";
+const TIME_CLASSES: Readonly<Record<SeekPlace, string>> = {
+  OnIsland:
+    "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-8.5 text-11",
+  OnSheet:
+    "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-11 text-xs",
+};
 
 /** What is left of the track to play, as the listener reads it: counted down. */
 const formatRemaining = (seconds: number): string => `−${formatDuration(Math.max(0, seconds))}`;
@@ -49,9 +55,6 @@ const fractionOfDuration = (seconds: number, duration: number): number =>
  */
 const countedSeconds = (seconds: number, duration: number): number =>
   seconds >= duration ? duration : Math.floor(seconds);
-
-/** Where the progress bar stands. */
-type SeekPlace = "OnIsland";
 
 /**
  * How the bar is drawn in each place it stands: the box it lies in, the rail
@@ -69,6 +72,12 @@ const SEEK_LOOKS: Readonly<
     rail: "relative touch-none [container-type:inline-size] h-1 w-full cursor-pointer rounded-full before:absolute before:inset-x-0 before:content-[''] bg-on-island/20 before:-inset-y-2.5",
     dot: "rounded-full shadow group-has-focus-visible/thumb:outline-2 group-has-focus-visible/thumb:outline-offset-2 group-has-focus-visible/thumb:outline-accent group-data-dragging/seek:scale-125 size-2.5 bg-on-island",
     reach: "size-6",
+  },
+  OnSheet: {
+    place: "group/seek relative flex w-full touch-none items-center h-11",
+    rail: "relative touch-none [container-type:inline-size] h-1 w-full cursor-pointer rounded-full before:absolute before:inset-x-0 before:content-[''] bg-player-rail before:-inset-y-5",
+    dot: "rounded-full shadow group-has-focus-visible/thumb:outline-2 group-has-focus-visible/thumb:outline-offset-2 group-has-focus-visible/thumb:outline-accent group-data-dragging/seek:scale-125 size-3 bg-ink",
+    reach: "size-11",
   },
 };
 
@@ -115,7 +124,8 @@ const THUMB_CLASS =
 // width and a left are laid out again for every frame they move in.
 //
 // It is keyed by the track: a drag under way as another track begins is of
-// a bar that is gone.
+// a bar that is gone. So is a drag given up with Escape, and the bar is keyed
+// by how many were too.
 const SeekBar = <M>(
   h: Html.H<M>,
   session: Session,
@@ -131,7 +141,7 @@ const SeekBar = <M>(
   const shownSeconds = countedSeconds(shownPositionSeconds(session), durationSeconds);
 
   return Slider(h, {
-    key: current.id,
+    key: `${current.id}/${session.dragsGivenUp}`,
     props: {
       value: shownSeconds,
       min: 0,
@@ -188,7 +198,16 @@ const ISLAND_PROGRESS_CLASS =
   "absolute top-11 right-30 left-20.5 flex h-6.25 items-center gap-2 pb-1.75";
 
 /** The time played: a wish while the listener is seeking, and the engine's word otherwise. */
-const ELAPSED_COLORS = { wish: "text-accent", fact: "text-island-muted" } as const;
+const ELAPSED_COLORS: Readonly<Record<SeekPlace, Readonly<Record<"wish" | "fact", string>>>> = {
+  OnIsland: { wish: "text-accent", fact: "text-island-muted" },
+  OnSheet: { wish: "text-accent", fact: "text-player-time" },
+};
+
+/** The time played stands out while it is waited for: the sound is on its way to it, or has run out of data. */
+const isElapsedWaiting = ({ seek, playback }: Session): boolean =>
+  seek._tag === "Seeking" || playback._tag === "Waiting";
+
+const WAITS_CLASS = "animate-pulse motion-reduce:animate-none";
 
 /**
  * The progress of the sound on the island of a desktop's screen, where the
@@ -205,7 +224,7 @@ export const IslandProgress = <M>(h: Html.H<M>, session: Session, messages: Cont
       onNone: () => [
         h.span
           .key("elapsed")
-          .class(ISLAND_TIME_CLASS, "text-right text-island-muted")
+          .class(TIME_CLASSES.OnIsland, "text-right text-island-muted")
           .children(formatDuration(session.positionSeconds)),
         h.div
           .key("no-bar")
@@ -214,30 +233,27 @@ export const IslandProgress = <M>(h: Html.H<M>, session: Session, messages: Cont
           .children(
             h.div.class(
               "h-1 w-full rounded-full bg-on-island/20",
-              session.playback._tag === "Starting"
-                ? "animate-pulse motion-reduce:animate-none"
-                : undefined,
+              session.playback._tag === "Starting" ? WAITS_CLASS : undefined,
             ),
           ),
         h.span
           .key("remaining")
           .attr("aria-hidden", "true")
-          .class(ISLAND_TIME_CLASS, "text-left text-island-muted")
+          .class(TIME_CLASSES.OnIsland, "text-left text-island-muted")
           .children("–:––"),
       ],
       onSome: (durationSeconds) => {
         const shownSeconds = countedSeconds(shownPositionSeconds(session), durationSeconds);
         const elapsed = session.seek._tag === "Settled" ? "fact" : "wish";
-        const isWaiting = session.seek._tag === "Seeking" || session.playback._tag === "Waiting";
         return [
           h.span
             .key("elapsed")
             .attr("data-elapsed", elapsed)
             .class(
-              ISLAND_TIME_CLASS,
+              TIME_CLASSES.OnIsland,
               "text-right",
-              ELAPSED_COLORS[elapsed],
-              isWaiting ? "animate-pulse motion-reduce:animate-none" : undefined,
+              ELAPSED_COLORS.OnIsland[elapsed],
+              isElapsedWaiting(session) ? WAITS_CLASS : undefined,
             )
             .children(formatDuration(shownSeconds)),
           h.div
@@ -247,8 +263,76 @@ export const IslandProgress = <M>(h: Html.H<M>, session: Session, messages: Cont
           h.span
             .key("remaining")
             .attr("data-remaining", "")
-            .class(ISLAND_TIME_CLASS, "text-left text-island-muted")
+            .class(TIME_CLASSES.OnIsland, "text-left text-island-muted")
             .children(formatRemaining(durationSeconds - shownSeconds)),
+        ];
+      },
+    }),
+  );
+
+// NOTE: the bar is four pixels of a place forty-four high, which is what a
+// finger needs. The place is drawn in over the pieces around it, so that
+// the bar stands seven pixels under the cover and the times ten under the
+// bar, as they are drawn, and the block is thirty-nine high.
+const SHEET_PROGRESS_CLASS = "-mt-[13px] h-[3.25rem]";
+const SHEET_TIMES_CLASS = "-mt-[10px] flex justify-between";
+
+/**
+ * The progress of the sound on the expanded player's sheet: the bar, with
+ * the time played and the time left under its two ends. Before the engine
+ * has read the audio's length there is no bar to move along, and an empty
+ * one stands for it.
+ */
+export const SheetProgress = <M>(h: Html.H<M>, session: Session, messages: ControlMessages<M>) =>
+  h.div.class(SHEET_PROGRESS_CLASS).children(
+    Option.match(session.maybeDurationSeconds, {
+      onNone: () => [
+        h.div
+          .key("no-bar")
+          .attr("aria-hidden", "true")
+          .class("flex h-11 items-center")
+          .children(
+            h.div.class(
+              "h-1 w-full rounded-full bg-player-rail",
+              session.playback._tag === "Starting" ? WAITS_CLASS : undefined,
+            ),
+          ),
+        h.div
+          .key("times")
+          .class(SHEET_TIMES_CLASS)
+          .children(
+            h.span
+              .class(TIME_CLASSES.OnSheet, "text-left text-player-time")
+              .children(formatDuration(session.positionSeconds)),
+            h.span
+              .attr("aria-hidden", "true")
+              .class(TIME_CLASSES.OnSheet, "text-right text-player-time")
+              .children("–:––"),
+          ),
+      ],
+      onSome: (durationSeconds) => {
+        const shownSeconds = countedSeconds(shownPositionSeconds(session), durationSeconds);
+        const elapsed = session.seek._tag === "Settled" ? "fact" : "wish";
+        return [
+          SeekBar(h, session, durationSeconds, "OnSheet", messages),
+          h.div
+            .key("times")
+            .class(SHEET_TIMES_CLASS)
+            .children(
+              h.span
+                .attr("data-elapsed", elapsed)
+                .class(
+                  TIME_CLASSES.OnSheet,
+                  "text-left",
+                  ELAPSED_COLORS.OnSheet[elapsed],
+                  isElapsedWaiting(session) ? WAITS_CLASS : undefined,
+                )
+                .children(formatDuration(shownSeconds)),
+              h.span
+                .attr("data-remaining", "")
+                .class(TIME_CLASSES.OnSheet, "text-right text-player-time")
+                .children(formatRemaining(durationSeconds - shownSeconds)),
+            ),
         ];
       },
     }),
