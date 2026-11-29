@@ -162,6 +162,14 @@ export const reachedTop = (pageId: string): Stream.Stream<void, never, DocumentG
     ),
   );
 
+/**
+ * A finger dragging Search's page while its field has the focus, anywhere
+ * but on the field's own box: the listener has gone from typing to reading.
+ */
+export const searchFieldDrags: Stream.Stream<void, never, DocumentGestures> = Stream.unwrap(
+  Effect.map(DocumentGestures, (gestures) => gestures.dragsUnderSearchField),
+);
+
 /** The way the listener reaches the app, told when it changes from the last told. */
 export const inputMethodChanges: Stream.Stream<InputMethod, never, DocumentGestures> =
   Stream.unwrap(Effect.map(DocumentGestures, (gestures) => Stream.changes(gestures.inputMethods)));

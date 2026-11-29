@@ -388,6 +388,12 @@ export const appLooksAs = async (name: string, drawing: AppDrawing): Promise<voi
       if (!(shell instanceof HTMLElement)) {
         throw new Error("The app drew no shell");
       }
+      // NOTE: the Foldkit app's driver runs none of the app's Commands, so
+      // nothing in its pictures has the focus; this app gives it as it runs
+      // (Search's field, as Search opens). What has it is let go of, so that
+      // the two pictures are of the same page: the focus is no part of how
+      // a page looks to a pointer.
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       return shell;
     },
   );
@@ -400,3 +406,18 @@ export const appLooksAs = async (name: string, drawing: AppDrawing): Promise<voi
 export const pressed = (name: string | RegExp) => async (): Promise<void> => {
   await userEvent.click(page.getByRole("button", { name }));
 };
+
+/**
+ * The page under `selector` scrolled this far down, as a listener would have
+ * left it, as the Foldkit app's driver leaves it (`scrolled` in
+ * `test/visual/draw.ts`).
+ */
+export const scrolled =
+  (selector: string, top: number) =>
+  (root: HTMLElement): void => {
+    const page = root.querySelector(selector);
+    if (page === null) {
+      throw new Error(`Nothing at ${selector} to scroll`);
+    }
+    page.scrollTop = top;
+  };

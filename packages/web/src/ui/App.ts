@@ -12,6 +12,7 @@ import {
 import { Html, HtmlSubscription } from "@effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -32,6 +33,7 @@ import { HomePage } from "./pages/HomePage.ts";
 import { NewPage } from "./pages/NewPage.ts";
 import { PageToCome, pageNameOf } from "./pages/PageToCome.ts";
 import { RadioPage } from "./pages/RadioPage.ts";
+import { SearchPage, TYPING_PAUSE } from "./pages/SearchPage.ts";
 import type { SectionProps } from "./pages/section.ts";
 import { REPLY_TIMEOUT } from "./queries/asking.ts";
 import { CatalogQueries } from "./queries/catalogLayer.ts";
@@ -52,9 +54,10 @@ import {
   TOP_WITHIN_PIXELS,
   inputMethodChanges,
   reachedTop,
+  searchFieldDrags,
   wentDown,
 } from "./services/DocumentGestures.ts";
-import { NAVIGATION_ID, pageIdOf } from "./view/documentIds.ts";
+import { NAVIGATION_ID, SEARCH_FIELD_ID, pageIdOf } from "./view/documentIds.ts";
 import { firstPicturesOf } from "./view/firstPictures.ts";
 import { type Presence, TILE_ATTRIBUTES } from "./view/layout.ts";
 import { preparePictures } from "./view/pictures.ts";
@@ -71,10 +74,9 @@ import { preparePictures } from "./view/pictures.ts";
 // of each page as it asked (`held`, `refused`), which is what the listener
 // did and what decides where the screen goes (navigation rules 1 to 7).
 //
-// NOTE: the pages other than the four sections are not moved yet. Each
-// stands in its place as `PageToCome`, and is asked for, waited for and
-// kept as it will be once it is (steps 13 and 14 of the move). The player
-// comes in step 15.
+// NOTE: the pages of one thing are not moved yet. Each stands in its place
+// as `PageToCome`, and is asked for, waited for and kept as it will be once
+// it is (step 14 of the move). The player comes in step 15.
 
 // MODEL
 
@@ -168,6 +170,9 @@ export const AppMessage = UiSchema.TaggedEnum({
   ScrolledDown: {},
   ScrolledToTop: {},
   MeasuredReturnedPage: { top: Schema.Number },
+  ChangedSearchText: { text: Schema.String },
+  ClearedSearch: {},
+  DraggedSearchPage: {},
 });
 export type AppMessage = typeof AppMessage.Type;
 
@@ -206,9 +211,26 @@ const staleErrorOf = (model: AppModel): CatalogError["_tag"] | undefined =>
     ? model.stale.reason
     : undefined;
 
-/** Whether a route's page has more than placeholders to show: what the catalog said of it, or that it could not be asked. */
+/** Whether the catalog has answered Search for any term, or said it could not be asked. */
+const hasSearchedBefore = (model: AppModel): boolean =>
+  [
+    ...Object.entries(model.held).flatMap(([address, held]) => (held ? [address] : [])),
+    ...Object.keys(model.refused),
+  ].some((address) =>
+    AppRoute.parse(address).pipe(Option.exists((route) => route._tag === "Search")),
+  );
+
+/**
+ * Whether a route's page has more than placeholders to show: what the
+ * catalog said of it, or that it could not be asked. Search shows what an
+ * earlier term found while a new one waits (navigation rule 8), so it has
+ * something to show once any term was answered, as the Foldkit app's
+ * `canShow` says of its one `search`.
+ */
 const canShow = (model: AppModel, route: AppRoute): boolean =>
-  isHeld(model, route) || refusalOf(model, route) !== undefined;
+  isHeld(model, route) ||
+  refusalOf(model, route) !== undefined ||
+  (route._tag === "Search" && hasSearchedBefore(model));
 
 /**
  * Whether a page can take the screen without a wait: the app holds what it
@@ -247,7 +269,10 @@ type AppCommand =
   | ReturnType<typeof MeasureReturnedPage.make>
   | ReturnType<typeof PaintSystemBar.make>
   | ReturnType<typeof LetGoOfBrowserDrawing.make>
-  | ReturnType<typeof pushed>;
+  | ReturnType<typeof WaitForTypingPause.make>
+  | ReturnType<typeof LetGoOfSearchField.make>
+  | ReturnType<typeof pushed>
+  | ReturnType<typeof patchedSearch>;
 
 /** What an update comes to: the Model it leaves, and the Commands it gives, in order. */
 type Outcome = Readonly<{ model: AppModel; commands: ReadonlyArray<AppCommand> }>;
@@ -273,6 +298,25 @@ const evolve = (model: AppModel, fields: Partial<AppModel>): AppModel => ({ ...m
 /** The URL follows the screen: a new history entry, for a page that is shown. */
 const pushed = (route: AppRoute) => Router.push(AppRoute, route).pipe(Command.asNoop);
 
+const SearchRoute = AppRoute.subset(["Search"]);
+type SearchRoute = typeof SearchRoute.Type;
+
+/**
+ * What Search's field holds, written in the URL in place of what it held:
+ * the current history entry is rewritten, so Back never walks a term back
+ * letter by letter (navigation rule 8).
+ */
+const patchedSearch = (held: SearchRoute, text: string) =>
+  Router.patchSearch(AppRoute, held, { q: text === "" ? undefined : text }).pipe(Command.asNoop);
+
+/** Search with `text` in its field, and nothing in it when that is empty. */
+const searchRouteOf = (text: string): AppRoute =>
+  text === "" ? AppRoute.Search() : AppRoute.Search({ search: { q: text } });
+
+/** Gives the focus to Search's field, without scrolling: a page the listener comes back to stays where they left it. */
+const focusSearchField = () =>
+  FocusElement.make({ selector: `#${SEARCH_FIELD_ID}`, orElse: null, preventScroll: true });
+
 /**
  * Asks for what the page on screen shows. A page the app holds is asked
  * again behind it; one it does not is asked for the first time, with its
@@ -295,9 +339,9 @@ const loadForScreen =
  * a tile leads to it is that tile, so the list is as the listener left it,
  * down to where the keyboard was. A page of one thing takes it itself.
  */
-// NOTE: back from a track the focus goes to the row that opened it, and
-// Search gives it to its field: both come with the pages that draw them
-// (steps 13 and 14).
+// NOTE: back from a track the focus goes to the row that opened it: that
+// comes with the pages that draw rows (step 14). Search gives it to its
+// field, ready to be typed into.
 const focusOn = (
   left: AppRoute,
   entered: AppRoute,
@@ -324,6 +368,7 @@ const focusOn = (
       return tile("Station", left.params.stationId);
     }
   }
+  if (entered._tag === "Search") return [focusSearchField()];
   return isSection(entered) || entered._tag === "NotFound"
     ? []
     : [FocusElement.make({ selector: `#${pageId}`, orElse: null, preventScroll: false })];
@@ -439,14 +484,50 @@ const follow =
   };
 
 /**
+ * Search asks for what its field holds once the typing pauses
+ * (`WaitForTypingPause`). A blank field asks for nothing, and cuts short a
+ * pause under way.
+ */
+const followTyping =
+  (route: AppRoute): Step =>
+  (model) =>
+    giving(model, WaitForTypingPause.make({ route }));
+
+/**
+ * The listener typed in Search: the field holds `text` now. Whatever was
+ * awaited is abandoned, and the URL follows the field, in the entry Search
+ * has. That is not its own while a page reached by Back or Forward was still
+ * on its way: the URL is at that page, so Search is given an entry after it
+ * (`bringUrlToScreen`). A term that could not be asked before is asked again.
+ */
+const followText =
+  (text: string): Step =>
+  (model) => {
+    const held = model.route;
+    if (held._tag !== "Search") return done(model);
+    const route = searchRouteOf(text);
+    return combine(forgetLoadError(abandon(model), route), [
+      showPage(route, "Arriving"),
+      model.awaiting._tag === "Arrival"
+        ? bringUrlToScreen(model.awaiting)
+        : (shown) => giving(shown, patchedSearch(held, text)),
+      followTyping(route),
+    ]);
+  };
+
+/**
  * The browser is already at a route: Back, Forward, or the address the app
  * was opened at. Only the screen can be held. A page the app holds takes it
  * at once and refreshes behind it; any other holds the page on screen until
- * its answer comes, but when the screen only holds placeholders.
+ * its answer comes, but when the screen only holds placeholders. Within
+ * Search, a move through the history is followed as typing is.
  */
 const enterByUrl =
   (route: AppRoute, entrance: Entrance): Step =>
   (model) => {
+    if (route._tag === "Search" && model.route._tag === "Search") {
+      return combine(model, [showPage(route, entrance), followTyping(route)]);
+    }
     if (isSamePage(route, model.route) || needsNoWait(model, route)) {
       return combine(model, [showPage(route, entrance), loadForScreen(route)]);
     }
@@ -672,6 +753,15 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
     ScrolledToTop: () => done(evolve(model, { navigation: "Open" })),
     MeasuredReturnedPage: ({ top }) =>
       done(top <= TOP_WITHIN_PIXELS ? evolve(model, { navigation: "Open" }) : model),
+    ChangedSearchText: ({ text }) => followText(text)(model),
+    // NOTE: the field keeps the focus, which its control would otherwise
+    // take away with it as it goes.
+    ClearedSearch: () =>
+      combine(model, [followText(""), (cleared) => giving(cleared, focusSearchField())]),
+    // NOTE: the listener has gone from typing to reading what was found, as
+    // a drag of the page says: the field gives up the focus, and with it a
+    // phone's keyboard.
+    DraggedSearchPage: () => giving(model, LetGoOfSearchField.make({})),
   });
 
 // THE TRANSITION BETWEEN TWO SCREENS
@@ -874,6 +964,52 @@ export class AskAhead extends Command.Service<AskAhead>()("app/AskAhead", {
     }),
   );
 }
+
+/**
+ * Search's field changed, by typing or through the history: once the typing
+ * has paused (`switch`, so each letter starts the pause again), the term is
+ * asked for, behind what the page shows. A term asked before shows what was
+ * found for it at once (`CatalogSearch`, never stale by age) and is asked
+ * again now, so typing through terms already seen asks no more than typing
+ * through new ones; a term never answered is asked by the page's own entry
+ * after the same pause, and this joins that call. How it went is said as a
+ * refresh's is, so that the shell knows which terms it holds.
+ */
+export class WaitForTypingPause extends Command.Service<WaitForTypingPause>()(
+  "app/WaitForTypingPause",
+  { args: { route: AppRoute }, success: AppMessage, mode: "switch" },
+) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const queries = yield* Effect.context<PageQueries>();
+      return ({ route }) => {
+        const entry = pageEntryOf(route);
+        const asked =
+          entry === undefined
+            ? Effect.void
+            : Effect.gen(function* () {
+                const before = yield* entry.peek;
+                if (AsyncResult.isSuccess(before) && !before.waiting) yield* entry.invalidate;
+                yield* entry.get;
+              });
+        return Effect.andThen(Effect.sleep(TYPING_PAUSE), asked).pipe(
+          Effect.as(AppMessage.SucceededRefreshPage({ route })),
+          Effect.catch((error: CatalogError) =>
+            Effect.succeed(AppMessage.FailedRefreshPage({ route, error })),
+          ),
+          Effect.provideContext(queries),
+        );
+      };
+    }),
+  );
+}
+
+/** Takes the focus from Search's field, so a phone puts its keyboard away and what was found is seen whole. */
+export const LetGoOfSearchField = Command.make("LetGoOfSearchField", {}, () =>
+  Effect.sync(() => document.getElementById(SEARCH_FIELD_ID)?.blur()).pipe(
+    Effect.as(Component.noop),
+  ),
+);
 
 /**
  * Gives the focus to what `selector` finds, else to what `orElse` finds:
@@ -1230,6 +1366,43 @@ const SectionPlace = <R>(
   );
 };
 
+/**
+ * Search's place, with Search in it while it is on screen or, kept, while it
+ * holds what its field asked for: shown as the listener left it, the same
+ * text in the field over what was found for it. Search is one page for
+ * every term, so it is not drawn anew as the field changes.
+ */
+const SearchPlace = (h: Html.H<AppMessage>, model: AppModel) => {
+  const presence = presenceOf(model, "Search");
+  const route = routeInDocument(model, "Search") ?? AppRoute.Search();
+  const isInDocument =
+    presence === "OnScreen" || (pageEntryOf(route) !== undefined && isHeld(model, route));
+  return PagePlace(h, "Search", presence).children(
+    isInDocument
+      ? SearchPage(h, {
+          props: {
+            presence,
+            text: route._tag === "Search" ? (route.search?.q ?? "") : "",
+            opening: tileOpening(model),
+            failed: model.maybeFailedTile,
+            refusal: loadErrorOf(model, route) ?? null,
+            openRowMenu: model.openRowMenu,
+          },
+          onEmit: {
+            ...SECTION_EVENTS,
+            ChangedText: ({ text }) => AppMessage.ChangedSearchText({ text }),
+            RequestedClear: () => AppMessage.ClearedSearch(),
+            RequestedOpenRowMenu: ({ menuId }) => AppMessage.RequestedOpenRowMenu({ menuId }),
+            RequestedCloseRowMenu: () => AppMessage.RequestedCloseRowMenu(),
+            // NOTE: as New's rows (`Pages`).
+            RequestedPlay: () => undefined,
+            ChoseRowAction: () => undefined,
+          },
+        })
+      : undefined,
+  );
+};
+
 /** A place for a page not yet moved, drawn while it is on screen or, once held, kept. */
 const PlaceToCome = (h: Html.H<AppMessage>, model: AppModel, kind: AppRoute["_tag"]) => {
   const presence = presenceOf(model, kind);
@@ -1280,7 +1453,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel) => {
         },
       }),
     ),
-    PlaceToCome(h, model, "Search"),
+    SearchPlace(h, model),
     PlaceToCome(h, model, "Album"),
     PlaceToCome(h, model, "Artist"),
     PlaceToCome(h, model, "Playlist"),
@@ -1350,7 +1523,12 @@ export const AppNoDeps = Html.component({
     // NOTE: nothing has been on screen yet, so there is no page to hold: the
     // page is shown at once, as placeholders in its shape, and asks for what
     // it shows. A page that needs nothing is launched here.
-    const outcome = combine(model, [loadForScreen(route), launchOnceShown]);
+    // NOTE: Search opens with its field focused, ready to be typed into.
+    const outcome = combine(model, [
+      loadForScreen(route),
+      (loading) => (route._tag === "Search" ? giving(loading, focusSearchField()) : done(loading)),
+      launchOnceShown,
+    ]);
     return $.set(outcome.model).run(...outcome.commands);
   },
   update: ($, message) => {
@@ -1366,6 +1544,16 @@ export const AppNoDeps = Html.component({
     ),
     HtmlSubscription.onConnectivity((online) =>
       online ? AppMessage.RegainedConnection() : AppMessage.LostConnection(),
+    ),
+    // NOTE: only while Search is on screen: a drag of another page is no
+    // word about Search's field.
+    Subscription.make(
+      "searchDrag",
+      [model.route._tag === "Search"],
+      ([isOnSearch]): Stream.Stream<AppMessage, never, DocumentGestures> =>
+        isOnSearch
+          ? Stream.map(searchFieldDrags, () => AppMessage.DraggedSearchPage())
+          : Stream.empty,
     ),
     Subscription.make(
       "inputMethod",
@@ -1440,6 +1628,7 @@ const AppLayers = Layer.mergeAll(
   OpenPage.layer.pipe(Layer.provide(CatalogQueries)),
   RefreshPage.layer.pipe(Layer.provide(CatalogQueries)),
   AskAhead.layer.pipe(Layer.provide(CatalogQueries)),
+  WaitForTypingPause.layer.pipe(Layer.provide(CatalogQueries)),
 );
 
 /** The shell, with the catalog's queries and the Commands that ask them. */

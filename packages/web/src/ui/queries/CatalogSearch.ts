@@ -8,6 +8,14 @@ import { CatalogError } from "../catalog/CatalogError.ts";
 import { askingList } from "./asking.ts";
 
 /**
+ * What a search found, with the term it was found for: while a newer term is
+ * typed, Search still shows what the last one found, and has to tell the two
+ * apart (the Foldkit app's `SearchAnswer`, `src/model.ts`).
+ */
+export const SearchAnswer = Schema.Struct({ term: Schema.String, results: SearchResults });
+export type SearchAnswer = typeof SearchAnswer.Type;
+
+/**
  * What the catalog finds for a term, for Search (the catalog's
  * `CatalogSearch`), one entry for each term it is asked with. Search asks it
  * with the term as the Foldkit app does, trimmed and never blank
@@ -23,7 +31,7 @@ import { askingList } from "./asking.ts";
  */
 export class CatalogSearch extends Query.Service<CatalogSearch>()("catalog/CatalogSearch", {
   args: { term: Schema.String },
-  success: SearchResults,
+  success: SearchAnswer,
   error: CatalogError,
   staleTime: "Infinity",
   idleTimeToLive: "Infinity",
@@ -31,7 +39,11 @@ export class CatalogSearch extends Query.Service<CatalogSearch>()("catalog/Catal
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* ListenerApi.Client;
-      return ({ term }) => askingList(Read, () => client.CatalogSearch({ term }));
+      return ({ term }) =>
+        Effect.map(
+          askingList(Read, () => client.CatalogSearch({ term })),
+          (results): SearchAnswer => ({ term, results }),
+        );
     }),
   );
 }

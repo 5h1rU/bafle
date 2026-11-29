@@ -95,9 +95,9 @@ export const pageEntryOf = (route: AppRoute): PageEntry | undefined =>
       const term = searchedTerm(route);
       return term === undefined
         ? undefined
-        : entryOf("CatalogSearch", CatalogSearch, { term }, (value) => ({
+        : entryOf("CatalogSearch", CatalogSearch, { term }, (answer) => ({
             kind: "Search",
-            value,
+            value: answer.results,
           }));
     },
     Track: ({ params }) =>

@@ -36,6 +36,23 @@ const routeOf = (place: Place): AppRoute =>
 const parse = (address: string): AppRoute => Option.getOrThrow(AppRoute.parse(address));
 
 /**
+ * The address the Effect UI app writes for a place: the table's, but for a
+ * search's spaces.
+ *
+ * NOTE: Route prints a search value with `encodeURIComponent`
+ * (`@effect/ui/src/Route.ts:532-543`, `:538`), so a space is written `%20`
+ * where the Foldkit app writes `+` (`/search?q=daft%20punk`), and a Schema
+ * on `q` cannot help: whatever it encodes to is escaped again, a `+` as
+ * `%2B`. Both forms are read as the same term (`:515-520`), so the Effect UI
+ * app keeps its own (`EFFECT_UI_MIGRATION.md`, step 13). The table keeps the
+ * Foldkit app's, which `route.test.ts` holds that app to, until that app
+ * goes (step 20). A `+` the term holds is `%2B` in both, so every `+` the
+ * table writes in a search is a space.
+ */
+const writtenByEffectUi = (written: string): string =>
+  written.startsWith("/search?") ? written.replaceAll("+", "%20") : written;
+
+/**
  * The addresses Effect UI's Route cannot make what the table says: whether
  * the address written for the given one's place differs from the table's
  * (`printed`), and whether the address the table writes leads elsewhere
@@ -45,16 +62,6 @@ const parse = (address: string): AppRoute => Option.getOrThrow(AppRoute.parse(ad
  * entry, none of them excused.
  */
 const NOT_AS_THE_TABLE: ReadonlyMap<string, { printed: boolean; written: boolean }> = new Map([
-  // NOTE: Route prints a search value with `encodeURIComponent`
-  // (`@effect/ui/src/Route.ts:532-543`, `:538`), so a space is written
-  // `%20` and never `+`: these three lead to the table's place, and are
-  // written `/search?q=daft%20punk` and `/search?q=%20%20`. A `+` the
-  // address holds is read as a space (`:515-520`), so the address the table
-  // writes leads to the same place. A Schema on `q` cannot help: whatever it
-  // encodes to is escaped again, a `+` as `%2B`.
-  ["/search?q=daft%20punk", { printed: true, written: false }],
-  ["/search?q=daft+punk", { printed: true, written: false }],
-  ["/search?q=%20%20", { printed: true, written: false }],
   // NOTE: Route strips a trailing slash before it matches (`Route.ts:849-851`),
   // so `/track/` is the catch-all at `track`, the path `/track`, and is
   // printed `/track` (`:791-797`): the BrowserRouter replaces the address
@@ -84,9 +91,15 @@ describe("every address", () => {
     (known?.printed === true ? test.fails : test)(
       `the place of ${address.given} is written as the table says`,
       () => {
-        expect(AppRoute.print(routeOf(address.place))).toBe(address.written);
+        expect(AppRoute.print(routeOf(address.place))).toBe(writtenByEffectUi(address.written));
       },
     );
+
+    if (writtenByEffectUi(address.written) !== address.written) {
+      test(`the address the Effect UI app writes for ${address.given} leads to the same place as the table's`, () => {
+        expect(parse(writtenByEffectUi(address.written))).toEqual(parse(address.written));
+      });
+    }
 
     (known?.written === true ? test.fails : test)(
       `the address written for ${address.given} leads to the same place`,

@@ -59,12 +59,17 @@ export type TrackListOf = Readonly<{
   lead?: RowLead;
 }>;
 
-/** A list of songs under a title of its own. */
+/**
+ * A list of songs under a title of its own. `place` is where the section
+ * stands among its neighbours on a page that lays them out itself (Search's
+ * grid), which no look of the list's says.
+ */
 export type TrackSectionOf = Readonly<{
   id: string;
   title: string;
   order: TrackOrder;
   spread: TrackSpread;
+  place?: string | undefined;
 }>;
 
 /** The most rows a column holds: what an artist's ten top songs come to in two. */
@@ -182,7 +187,7 @@ export const TrackSection = <M>(h: Html.H<M>, section: TrackSectionOf, listed: L
   listed.tracks.length === 0
     ? undefined
     : h.section
-        .class(SECTION_CLASSES[section.spread])
+        .class(section.place, SECTION_CLASSES[section.spread])
         .children(
           h.h2.attr("id", section.id).class(SECTION_HEADING_CLASS).children(section.title),
           TrackList(

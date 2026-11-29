@@ -12,6 +12,7 @@ import {
   OpenPage,
   RefreshPage,
   SWITCH_SECTION,
+  WaitForTypingPause,
   transitionOf,
 } from "../../src/ui/App.ts";
 import { pictureFlightName } from "../../src/ui/components/Artwork.ts";
@@ -183,6 +184,99 @@ describe("a page the shell holds", () => {
     );
     expect(s.model.stale).toEqual({ address: "/", reason: "CatalogUnavailable" });
     expect(s.model.staleNotice).toBe("Open");
+  });
+});
+
+describe("Search (navigation rule 8)", () => {
+  const searchFor = (q: string) => AppRoute.Search({ search: { q } });
+
+  /** The name of the Command that rewrites the URL's search in place (`Router.patchSearch`). */
+  const PATCH_SEARCH = "@effect/ui/Router/PatchSearch";
+
+  /** The app opened at Search with `q` in its field, which the catalog answered. */
+  const searchShown = (q: string): Steps => {
+    const route = searchFor(q);
+    const s = Story.start(AppNoDeps, { route });
+    s.resolve(OpenPage, AppMessage.SucceededOpenPage({ route, forScreen: true, missing: false }));
+    return leaveTheDocument(s);
+  };
+
+  test("opens with its field, which takes the focus", () => {
+    const s = Story.start(AppNoDeps, { route: AppRoute.Search() });
+    expect(s.model.maybeSearchText).toBeNull();
+    expect(s.pending.map(({ command }) => command.args)).toContainEqual({
+      selector: "#search-field",
+      orElse: null,
+      preventScroll: true,
+    });
+  });
+
+  test("typing rewrites Search's own entry, and waits for a pause before it asks", () => {
+    const s = searchShown("daft").send(AppMessage.ChangedSearchText({ text: "daft p" }));
+    expect(s.model.route).toEqual(searchFor("daft p"));
+    expect(s.model.maybeSearchText).toBe("daft p");
+    expect(s.model.trail).toEqual([]);
+    expect(pendingNames(s)).toContain(PATCH_SEARCH);
+    expect(pendingNames(s)).not.toContain(PUSH);
+    expect(pendingNames(s)).toContain("app/WaitForTypingPause");
+    expect(pendingNames(s)).not.toContain("app/OpenPage");
+  });
+
+  test("once the typing pauses and the catalog answers, holds the term", () => {
+    const s = searchShown("daft").send(AppMessage.ChangedSearchText({ text: "punk" }));
+    s.resolve(WaitForTypingPause, AppMessage.SucceededRefreshPage({ route: searchFor("punk") }));
+    expect(s.model.held["/search?q=punk"]).toBe(true);
+  });
+
+  test("emptied, leads nowhere: Search with nothing in its field, and the field keeps the focus", () => {
+    const s = searchShown("daft").send(AppMessage.ClearedSearch());
+    expect(s.model.route).toEqual(AppRoute.Search());
+    expect(s.model.maybeSearchText).toBeNull();
+    expect(pendingNames(s)).toContain(PATCH_SEARCH);
+    expect(s.pending.map(({ command }) => command.args)).toContainEqual({
+      selector: "#search-field",
+      orElse: null,
+      preventScroll: true,
+    });
+  });
+
+  test("typing while an arrival is awaited abandons it, and pushes Search after the arrival's page", () => {
+    const s = searchShown("daft");
+    // Back from Search to a page the shell does not hold: the URL is at the album, the screen at Search.
+    s.send(AppMessage.ChangedRoute({ route: album }));
+    leaveTheDocument(s);
+    expect(s.model.awaiting).toMatchObject({ _tag: "Arrival", route: album });
+    s.send(AppMessage.ChangedSearchText({ text: "punk" }));
+    expect(s.model.awaiting._tag).toBe("Nothing");
+    expect(s.model.route).toEqual(searchFor("punk"));
+    expect(s.model.trail).toEqual([album]);
+    expect(pendingNames(s)).toContain(PUSH);
+    expect(pendingNames(s)).not.toContain(PATCH_SEARCH);
+  });
+
+  test("Back within Search is followed as typing is: no wait, and the catalog asked after the pause", () => {
+    const s = searchShown("daft").send(AppMessage.ChangedSearchText({ text: "punk" }));
+    leaveTheDocument(s);
+    s.send(AppMessage.ChangedRoute({ route: searchFor("daft") }));
+    expect(s.model.route).toEqual(searchFor("daft"));
+    expect(s.model.awaiting._tag).toBe("Nothing");
+    expect(pendingNames(s)).toContain("app/WaitForTypingPause");
+  });
+
+  test("a tile pressed while a new term waits holds Search, which still shows what the term before found", () => {
+    const s = searchShown("daft").send(AppMessage.ChangedSearchText({ text: "punk" }));
+    leaveTheDocument(s);
+    s.send(AppMessage.ClickedLink({ route: album }));
+    expect(s.model.route).toEqual(searchFor("punk"));
+    expect(s.model.awaiting).toEqual({ _tag: "Intention", route: album, viaKeyboard: false });
+    expect(pendingNames(s)).not.toContain(PUSH);
+  });
+
+  test("left, keeps what its field held, for the navigation's Search to lead back to", () => {
+    const s = searchShown("daft").send(AppMessage.ChangedSearchText({ text: "punk" }));
+    leaveTheDocument(s);
+    s.send(AppMessage.ClickedLink({ route: home }));
+    expect(s.model.maybeSearchText).toBe("punk");
   });
 });
 

@@ -140,7 +140,11 @@ const LISTS: ReadonlyArray<ListRead> = [
   { name: "NewMusic", get: NewMusic.get({}), value: trending },
   { name: "GenreList", get: GenreList.get({}), value: allGenres },
   { name: "StationList", get: StationList.get({}), value: allStations },
-  { name: "CatalogSearch", get: CatalogSearch.get({ term: "daft" }), value: found },
+  {
+    name: "CatalogSearch",
+    get: CatalogSearch.get({ term: "daft" }),
+    value: { term: "daft", results: found },
+  },
 ];
 
 /** Each read of one thing: of the thing the working catalog has, and of one it does not. */
