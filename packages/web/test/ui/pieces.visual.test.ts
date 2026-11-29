@@ -246,7 +246,12 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
         view: (h) => {
           const drawn =
             list._tag === "Grid"
-              ? TileGrid(h, { labelledBy: list.labelledBy, shape: place.shape, tiles })
+              ? TileGrid(h, {
+                  labelledBy: list.labelledBy,
+                  shape: place.shape,
+                  tiles,
+                  onLink: () => "ClickedLink",
+                })
               : Shelf(h, {
                   id: list.id,
                   title: list.title,
@@ -255,6 +260,7 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
                   place: list.place,
                   layout: "Row",
                   onTurn: (way) => `Turned${way}`,
+                  onLink: () => "ClickedLink",
                 });
           if (drawn === undefined) {
             throw new Error(`No ${state.kind} to draw`);

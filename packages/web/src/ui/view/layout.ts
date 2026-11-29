@@ -1,3 +1,5 @@
+import * as Schema from "effect/Schema";
+
 // What the pieces of the app say of where they stand and what they show,
 // shared by the views that draw them.
 //
@@ -31,7 +33,8 @@ export const TILE_ATTRIBUTES: Readonly<Record<TileKind, string>> = {
  * while the player's sheet is on its way off the screen. It is drawn as it
  * was left, and is not yet a page to act on.
  */
-export type Presence = "OnScreen" | "Uncovered" | "Kept";
+export const Presence = Schema.Literals(["OnScreen", "Uncovered", "Kept"]);
+export type Presence = typeof Presence.Type;
 
 /**
  * The data attribute that marks a row's last control with the track of its

@@ -1,5 +1,6 @@
 import type { Html } from "@effect/ui/html";
 import type { TurnWay } from "../../turn.ts";
+import type { AppRoute } from "../routes.ts";
 import { GRID_TILES_AT_ONCE } from "../view/firstPictures.ts";
 import { SECTION_HEADING_CLASS } from "../view/layout.ts";
 import type { ArtworkShape } from "./Artwork.ts";
@@ -76,6 +77,7 @@ export const Shelf = <M>(
     place: ShelfPlace;
     layout: ShelfLayout;
     onTurn: (way: TurnWay) => M;
+    onLink: (route: AppRoute) => M;
   }>,
 ) =>
   options.tiles.length === 0
@@ -100,6 +102,7 @@ export const Shelf = <M>(
                   shape: options.shape,
                   layout: options.layout,
                   loading: tileLoading(options.place, index),
+                  onLink: options.onLink,
                 }),
               ),
             ),
@@ -121,7 +124,12 @@ const TILE_GRID_CLASS = "mt-8 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr
  */
 export const TileGrid = <M>(
   h: Html.H<M>,
-  options: Readonly<{ labelledBy: string; shape: ArtworkShape; tiles: ReadonlyArray<TileOf> }>,
+  options: Readonly<{
+    labelledBy: string;
+    shape: ArtworkShape;
+    tiles: ReadonlyArray<TileOf>;
+    onLink: (route: AppRoute) => M;
+  }>,
 ) =>
   options.tiles.length === 0
     ? undefined
@@ -136,6 +144,7 @@ export const TileGrid = <M>(
                 shape: options.shape,
                 layout: "Grid",
                 loading: index < GRID_TILES_AT_ONCE ? "AtOnce" : "WhenNear",
+                onLink: options.onLink,
               }),
             ),
           ),

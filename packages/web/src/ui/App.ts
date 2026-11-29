@@ -1,60 +1,1377 @@
-import { Router, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
+import { Command, Component, Head, Mount, Router, Subscription, UiSchema } from "@effect/ui";
+import { Html, HtmlSubscription } from "@effect/ui/html";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+import { AsyncResult } from "effect/reactivity";
 import * as Schema from "effect/Schema";
-import { AppRoute } from "./routes.ts";
+import * as Stream from "effect/Stream";
+import { AudioEngine } from "../player/audioEngine.ts";
+import { DESKTOP_QUERY, Screen } from "../screen.ts";
+import { asWait } from "../timing.ts";
+import { SHOWN_BY_BROWSER_ATTRIBUTE } from "../view/shownByBrowser.ts";
+import { startWhenSeen, transitionsJustMade } from "../view/seenStart.ts";
+import { CatalogError, Unreachable } from "./catalog/CatalogError.ts";
+import { coverTransitionName, pictureFlightName } from "./components/Artwork.ts";
+import { Credit } from "./components/Credit.ts";
+import { DockNavigation } from "./components/DockNavigation.ts";
+import { Said, reason } from "./components/Feedback.ts";
+import { Notice, type NoticeOf, type NoticeReason } from "./components/Notice.ts";
+import { pageTitleIdOf } from "./components/Page.ts";
+import { HomePage } from "./pages/HomePage.ts";
+import { PageToCome, pageNameOf } from "./pages/PageToCome.ts";
+import { REPLY_TIMEOUT } from "./queries/asking.ts";
+import { CatalogQueries } from "./queries/catalogLayer.ts";
+import { type PageQueries, isMissing, pageEntryOf } from "./queries/pages.ts";
+import {
+  AppRoute,
+  type MenuSection,
+  addressOf,
+  circleSectionOf,
+  isSamePage,
+  isSameRoute,
+  isSection,
+  menuSectionRoute,
+} from "./routes.ts";
+import {
+  type DocumentGestures,
+  InputMethod,
+  TOP_WITHIN_PIXELS,
+  inputMethodChanges,
+  reachedTop,
+  wentDown,
+} from "./services/DocumentGestures.ts";
+import { NAVIGATION_ID, pageIdOf } from "./view/documentIds.ts";
+import { firstPicturesOf } from "./view/firstPictures.ts";
+import { type Presence, TILE_ATTRIBUTES } from "./view/layout.ts";
+import { preparePictures } from "./view/pictures.ts";
 
-// APP
+// THE SHELL
 
-/** The route the app starts on, read from the Router as it mounts (`Router.props`). */
+// The app's root (`src/main.ts`, `src/model.ts` and `src/view.ts` in the
+// Foldkit app): the page on screen and the one the listener is heading for,
+// every page in its place, the navigation, the notice over the page and
+// what is said of it to assistive technology.
+//
+// What the catalog said of a page is never in the Model: each page watches
+// its own query entry (`pages/`), and the shell only notes what it learned
+// of each page as it asked (`held`, `refused`), which is what the listener
+// did and what decides where the screen goes (navigation rules 1 to 7).
+//
+// NOTE: the pages other than Home are not moved yet. Each stands in its
+// place as `PageToCome`, and is asked for, waited for and kept as it will be
+// once it is (steps 12 to 14 of the move). The player comes in step 15.
+
+// MODEL
+
+const Entrance = Schema.Literals(["Returning", "Arriving"]);
+type Entrance = typeof Entrance.Type;
+
+/**
+ * The one page the app is waiting to put on screen in place of the one that
+ * is there. A link chose it (`Intention`): the URL has not moved, and moves
+ * when the page takes the screen. Or the browser went to it by Back or
+ * Forward, or a direct link (`Arrival`): the URL has moved already, and only
+ * the screen is held. Whatever the listener does next abandons it.
+ */
+const Awaiting = UiSchema.TaggedEnum({
+  Nothing: {},
+  Intention: { route: AppRoute, viaKeyboard: Schema.Boolean },
+  Arrival: { route: AppRoute, entrance: Entrance, viaKeyboard: Schema.Boolean },
+});
+type Awaiting = typeof Awaiting.Type;
+
+/**
+ * What the catalog said of a page that could not be shown with what it
+ * holds: that it has no such thing, which will not change, or why it could
+ * not be asked.
+ */
+const Refusal = Schema.Literals(["Missing", "CatalogUnavailable", "Unreachable"]);
+type Refusal = typeof Refusal.Type;
+
+const StaleReason = Schema.Literals(["CatalogUnavailable", "Unreachable"]);
+
 const AppProps = Schema.Struct({ route: AppRoute });
 
-/** The route on screen. Every later route arrives through `Router.subscription`. */
-const AppModel = Schema.Struct({ route: AppRoute });
+export const AppModel = Schema.Struct({
+  /** The route whose page is on screen. It is the URL too, but while an `Arrival` is awaited. */
+  route: AppRoute,
+  awaiting: Awaiting,
+  /**
+   * The pages behind the one on screen in the browser's history, as far as
+   * the app knows: a page chosen by a link puts the one it left here.
+   */
+  trail: Schema.Array(AppRoute),
+  /** The pages the catalog has answered, by address: they take the screen at once, and refresh behind it. */
+  held: Schema.Record(Schema.String, Schema.Boolean),
+  /** The pages the catalog has none of, or could not be asked for with nothing held, by address. */
+  refused: Schema.Record(Schema.String, Refusal),
+  /** The page whose refresh failed behind what it holds, and why. */
+  stale: Schema.NullOr(Schema.Struct({ address: Schema.String, reason: StaleReason })),
+  /** The page a tile chose that could not be asked: the tile says so, and the page on screen stays. */
+  maybeFailedTile: Schema.NullOr(Schema.String),
+  /** What Search's field held when the listener left it, which the navigation's Search leads back to. */
+  maybeSearchText: Schema.NullOr(Schema.String),
+  /**
+   * Whether the first page has had anything of its own to show yet. Until it
+   * has, the mark the page opened with stands over the placeholders.
+   */
+  launch: Schema.Literals(["Launching", "Launched"]),
+  staleNotice: Schema.Literals(["Open", "Dismissed"]),
+  connection: Schema.Literals(["Online", "Offline"]),
+  /** Why the notice last spoke, so that it says the same as it goes. */
+  lastNoticeReason: Schema.Literals(["Offline", "Unreachable", "CatalogUnavailable"]),
+  screen: Screen,
+  inputMethod: InputMethod,
+  /** The navigation at the foot of a narrow screen: whole, or drawn back to its circle. */
+  navigation: Schema.Literals(["Open", "Minimized"]),
+  /** Whether what Home's control opens, who made the app, is open. */
+  aboutOpen: Schema.Boolean,
+});
+export type AppModel = typeof AppModel.Type;
 
 export const AppMessage = UiSchema.TaggedEnum({
   ChangedRoute: { route: AppRoute },
+  ClickedLink: { route: AppRoute },
+  ClickedTryAgain: {},
+  ClickedDismissStaleNotice: {},
+  ClickedShowNavigation: {},
+  RequestedOpenAbout: {},
+  RequestedCloseAbout: {},
+  SucceededOpenPage: { route: AppRoute, forScreen: Schema.Boolean, missing: Schema.Boolean },
+  FailedOpenPage: { route: AppRoute, forScreen: Schema.Boolean, error: CatalogError },
+  SucceededRefreshPage: { route: AppRoute },
+  FailedRefreshPage: { route: AppRoute, error: CatalogError },
+  CompletedAskAhead: { route: AppRoute, held: Schema.Boolean },
+  ChangedScreen: { screen: Screen },
+  ChangedInputMethod: { method: InputMethod },
+  RegainedConnection: {},
+  LostConnection: {},
+  ScrolledDown: {},
+  ScrolledToTop: {},
+  MeasuredReturnedPage: { top: Schema.Number },
 });
 export type AppMessage = typeof AppMessage.Type;
 
-/** What a place is called on its frame: the route's tag, and what NotFound was given. */
-const placeName = (route: AppRoute): string =>
+// WHAT THE MODEL SAYS
+
+/** The page the app is waiting to put on screen, if any. */
+const maybeHeadedFor = (model: AppModel): AppRoute | undefined =>
+  model.awaiting._tag === "Nothing" ? undefined : model.awaiting.route;
+
+/** The route the app takes the browser's URL to be. */
+const urlRouteOf = (model: AppModel): AppRoute =>
+  model.awaiting._tag === "Arrival" ? model.awaiting.route : model.route;
+
+/** The page behind the one on screen in the browser's history, when the app knows of one. */
+const wayBackOn = (trail: ReadonlyArray<AppRoute>): AppRoute | undefined => trail.at(-1);
+
+/**
+ * Whether the app holds what a route's page shows, so the page can take the
+ * screen without a wait. A page that needs nothing of the catalog always does.
+ */
+const isHeld = (model: AppModel, route: AppRoute): boolean =>
+  pageEntryOf(route) === undefined || model.held[addressOf(route)] === true;
+
+const refusalOf = (model: AppModel, route: AppRoute): Refusal | undefined =>
+  model.refused[addressOf(route)];
+
+/** Why a page could not be asked, when it could not and holds nothing. */
+const loadErrorOf = (model: AppModel, route: AppRoute): CatalogError["_tag"] | undefined => {
+  const refusal = refusalOf(model, route);
+  return refusal === undefined || refusal === "Missing" ? undefined : refusal;
+};
+
+/** Why the page on screen shows what it loaded earlier, when a refresh behind it failed. */
+const staleErrorOf = (model: AppModel): CatalogError["_tag"] | undefined =>
+  model.stale !== null && model.stale.address === addressOf(model.route)
+    ? model.stale.reason
+    : undefined;
+
+/** Whether a route's page has more than placeholders to show: what the catalog said of it, or that it could not be asked. */
+const canShow = (model: AppModel, route: AppRoute): boolean =>
+  isHeld(model, route) || refusalOf(model, route) !== undefined;
+
+/**
+ * Whether a page can take the screen without a wait: the app holds what it
+ * shows, or the screen only holds placeholders, which is nothing worth
+ * holding.
+ */
+const needsNoWait = (model: AppModel, route: AppRoute): boolean =>
+  isHeld(model, route) || !canShow(model, model.route);
+
+/**
+ * Whether a page was chosen from a tile: an album's, an artist's, a
+ * playlist's, a genre's or a station's, which a tile leads to.
+ */
+// NOTE: an album asked from a row's menu is the row's to speak for; rows
+// come with the pages that list them (step 14).
+const isChosenFromTile = (route: AppRoute): boolean =>
+  route._tag === "Album" ||
+  route._tag === "Artist" ||
+  route._tag === "Playlist" ||
+  route._tag === "Genre" ||
+  route._tag === "Station";
+
+/** How a page of a kind stands: on screen, or kept behind it. */
+const presenceOf = (model: AppModel, kind: AppRoute["_tag"]): Presence =>
+  model.route._tag === kind ? "OnScreen" : "Kept";
+
+// UPDATE
+
+/** The Commands the shell gives. */
+type AppCommand =
+  | ReturnType<typeof OpenPage.make>
+  | ReturnType<typeof RefreshPage.make>
+  | ReturnType<typeof AskAhead.make>
+  | ReturnType<typeof FocusElement.make>
+  | ReturnType<typeof ScrollPageToTop.make>
+  | ReturnType<typeof MeasureReturnedPage.make>
+  | ReturnType<typeof PaintSystemBar.make>
+  | ReturnType<typeof LetGoOfBrowserDrawing.make>
+  | ReturnType<typeof pushed>;
+
+/** What an update comes to: the Model it leaves, and the Commands it gives, in order. */
+type Outcome = Readonly<{ model: AppModel; commands: ReadonlyArray<AppCommand> }>;
+
+type Step = (model: AppModel) => Outcome;
+
+const done = (model: AppModel): Outcome => ({ model, commands: [] });
+
+const giving = (model: AppModel, ...commands: ReadonlyArray<AppCommand>): Outcome => ({
+  model,
+  commands,
+});
+
+/** Each step in turn, each from the Model the one before left. */
+const combine = (model: AppModel, steps: ReadonlyArray<Step>): Outcome =>
+  steps.reduce<Outcome>((outcome, step) => {
+    const next = step(outcome.model);
+    return { model: next.model, commands: [...outcome.commands, ...next.commands] };
+  }, done(model));
+
+const evolve = (model: AppModel, fields: Partial<AppModel>): AppModel => ({ ...model, ...fields });
+
+/** The URL follows the screen: a new history entry, for a page that is shown. */
+const pushed = (route: AppRoute) => Router.push(AppRoute, route).pipe(Command.asNoop);
+
+/**
+ * Asks for what the page on screen shows. A page the app holds is asked
+ * again behind it; one it does not is asked for the first time, with its
+ * placeholders on screen. A station is never asked again once held: a
+ * catalog deals its songs afresh each time, so the list the listener left
+ * would not be found again (navigation rules 4 and 9).
+ */
+const loadForScreen =
+  (route: AppRoute): Step =>
+  (model) => {
+    if (pageEntryOf(route) === undefined) return done(model);
+    if (!isHeld(model, route)) {
+      return giving(model, OpenPage.make({ route, forScreen: true }));
+    }
+    return route._tag === "Station" ? done(model) : giving(model, RefreshPage.make({ route }));
+  };
+
+/**
+ * What takes the focus when another page takes the screen. Back from a page
+ * a tile leads to it is that tile, so the list is as the listener left it,
+ * down to where the keyboard was. A page of one thing takes it itself.
+ */
+// NOTE: back from a track the focus goes to the row that opened it, and
+// Search gives it to its field: both come with the pages that draw them
+// (steps 13 and 14).
+const focusOn = (
+  left: AppRoute,
+  entered: AppRoute,
+  entrance: Entrance,
+): ReadonlyArray<AppCommand> => {
+  const pageId = pageIdOf(entered);
+  const tile = (kind: keyof typeof TILE_ATTRIBUTES, id: string) => [
+    FocusElement.make({
+      selector: `#${pageId} [data-${TILE_ATTRIBUTES[kind]}="${CSS.escape(id)}"]`,
+      orElse: `#${pageId}`,
+      preventScroll: true,
+    }),
+  ];
+  if (entrance === "Returning") {
+    if (left._tag === "Album" && isSection(entered)) return tile("Album", left.params.albumId);
+    if (left._tag === "Artist" && isSection(entered)) return tile("Artist", left.params.artistId);
+    if (left._tag === "Playlist" && isSection(entered)) {
+      return tile("Playlist", left.params.playlistId);
+    }
+    if (left._tag === "Genre" && entered._tag === "Genres") {
+      return tile("Genre", left.params.genreId);
+    }
+    if (left._tag === "Station" && entered._tag === "Radio") {
+      return tile("Station", left.params.stationId);
+    }
+  }
+  return isSection(entered) || entered._tag === "NotFound"
+    ? []
+    : [FocusElement.make({ selector: `#${pageId}`, orElse: null, preventScroll: false })];
+};
+
+/**
+ * A page takes the screen. The focus follows, unless the screen only moved
+ * within the page. A section the listener chose shows the navigation whole:
+ * they have just used it. What Home's control opened goes with Home.
+ */
+const showPage =
+  (route: AppRoute, entrance: Entrance): Step =>
+  (model) => {
+    const shown = evolve(model, {
+      route,
+      ...(route._tag === "Search" ? { maybeSearchText: route.search?.q ?? null } : {}),
+    });
+    if (isSamePage(model.route, route)) return done(shown);
+    return giving(
+      evolve(shown, {
+        aboutOpen: false,
+        navigation: entrance === "Arriving" && isSection(route) ? "Open" : shown.navigation,
+      }),
+      ...focusOn(model.route, route, entrance),
+      ...(entrance === "Returning" ? [MeasureReturnedPage.make({ pageId: pageIdOf(route) })] : []),
+    );
+  };
+
+/**
+ * A page chosen by a link takes the screen, and only now does the URL move:
+ * one new history entry, for a page that is shown. Behind it is the entry
+ * the URL was at.
+ */
+const commit =
+  (route: AppRoute, behind: AppRoute): Step =>
+  (model) =>
+    combine(evolve(model, { trail: [...model.trail, behind] }), [
+      showPage(route, "Arriving"),
+      (shown) => giving(shown, pushed(route)),
+    ]);
+
+/**
+ * The listener did something else, so whatever was awaited is abandoned
+ * without a trace: a tile that was turning is at rest again, and the reply,
+ * if it still comes, is for nothing awaited.
+ */
+const abandon = (model: AppModel): AppModel =>
+  evolve(model, { awaiting: Awaiting.Nothing(), maybeFailedTile: null });
+
+/**
+ * The listener's next choice leaves the page on screen where it is, so the
+ * URL has to be that page's again. It is not when a page reached by Back or
+ * Forward was still on its way: the page on screen gets the entry after it.
+ */
+const bringUrlToScreen =
+  (abandoned: Awaiting): Step =>
+  (model) =>
+    abandoned._tag === "Arrival"
+      ? giving(evolve(model, { trail: [...model.trail, abandoned.route] }), pushed(model.route))
+      : done(model);
+
+/** Whatever was awaited is given up, and the page on screen is asked again where it stands. */
+const reload: Step = (model) =>
+  combine(abandon(model), [
+    bringUrlToScreen(model.awaiting),
+    (stood) => loadForScreen(stood.route)(stood),
+  ]);
+
+/**
+ * A link chose a route. The latest choice wins: whatever was awaited is
+ * abandoned first. A page the app holds takes the screen at once and
+ * refreshes behind it, and so does any page when the screen only holds
+ * placeholders. Otherwise the intention is noted and the page asked for:
+ * the page on screen stays, the URL stays, and the answer decides the rest.
+ * Choosing the page on screen again asks for its top, as a tab bar does.
+ */
+const follow =
+  (route: AppRoute): Step =>
+  (model) => {
+    if (isSameRoute(route, model.route)) {
+      return combine(model, [
+        reload,
+        (reloaded) => giving(reloaded, ScrollPageToTop.make({ pageId: pageIdOf(route) })),
+      ]);
+    }
+    const freed = abandon(model);
+    if (needsNoWait(freed, route)) {
+      return combine(freed, [commit(route, urlRouteOf(model)), loadForScreen(route)]);
+    }
+    return combine(freed, [
+      bringUrlToScreen(model.awaiting),
+      (stood) =>
+        giving(
+          evolve(stood, {
+            awaiting: Awaiting.Intention({ route, viaKeyboard: model.inputMethod === "Keyboard" }),
+          }),
+          OpenPage.make({ route, forScreen: false }),
+        ),
+    ]);
+  };
+
+/**
+ * The browser is already at a route: Back, Forward, or the address the app
+ * was opened at. Only the screen can be held. A page the app holds takes it
+ * at once and refreshes behind it; any other holds the page on screen until
+ * its answer comes, but when the screen only holds placeholders.
+ */
+const enterByUrl =
+  (route: AppRoute, entrance: Entrance): Step =>
+  (model) => {
+    if (isSamePage(route, model.route) || needsNoWait(model, route)) {
+      return combine(model, [showPage(route, entrance), loadForScreen(route)]);
+    }
+    return giving(
+      evolve(model, {
+        awaiting: Awaiting.Arrival({
+          route,
+          entrance,
+          viaKeyboard: model.inputMethod === "Keyboard",
+        }),
+      }),
+      OpenPage.make({ route, forScreen: false }),
+    );
+  };
+
+/**
+ * The Router says where the URL is. Where the app already takes it to be,
+ * there is nothing to do: a page chosen by a link moved the URL as it took
+ * the screen, and this is that change coming back. Anywhere else, the
+ * listener went Back or Forward: going back to the nearest page of the trail
+ * takes it off, and any other move lands somewhere the app cannot place, so
+ * the trail is forgotten rather than trusted.
+ */
+const arriveAt =
+  (route: AppRoute): Step =>
+  (model) => {
+    if (isSameRoute(route, urlRouteOf(model))) return done(model);
+    const nearest = wayBackOn(model.trail);
+    const isBack = nearest !== undefined && isSameRoute(nearest, route);
+    const retraced = evolve(abandon(model), { trail: isBack ? model.trail.slice(0, -1) : [] });
+    return combine(retraced, [
+      enterByUrl(route, isBack ? "Returning" : "Arriving"),
+      (entered) => giving(entered, LetGoOfBrowserDrawing.make({})),
+    ]);
+  };
+
+/** What the catalog said of a page, noted: held from now on, and missing when it has none such. */
+const noteHeld = (model: AppModel, route: AppRoute, missing: boolean): AppModel => {
+  const address = addressOf(route);
+  const { [address]: _, ...refused } = model.refused;
+  return evolve(model, {
+    held: { ...model.held, [address]: true },
+    refused: missing ? { ...refused, [address]: "Missing" } : refused,
+    stale: model.stale?.address === address ? null : model.stale,
+  });
+};
+
+/**
+ * The catalog could not be asked. A page that holds nothing says so where
+ * the listener is; one that holds something shows it, and the notice says
+ * it could not be refreshed. A notice the listener put away was about an
+ * earlier failure: this is news, and is said again.
+ */
+const noteRefused = (model: AppModel, route: AppRoute, error: CatalogError): AppModel => {
+  const address = addressOf(route);
+  return evolve(model, {
+    ...(model.held[address] === true
+      ? { stale: { address, reason: error._tag } }
+      : { refused: { ...model.refused, [address]: error._tag } }),
+    staleNotice: "Open",
+    lastNoticeReason: error._tag,
+  });
+};
+
+/**
+ * The answer to the page awaited has come. A page that can take the screen
+ * does, and the URL with it. A page chosen from a tile that could not be
+ * asked stays behind its tile, which says so, and the focus stays on it. A
+ * section takes the screen with its failure: a navigation item has no room
+ * to state one.
+ */
+// NOTE: a track and an album asked from a row stay behind their row when
+// they cannot be opened; rows come with the pages that list them (step 14).
+const answerAwaited =
+  (route: AppRoute, failed: boolean): Step =>
+  (model) => {
+    const awaited = model.awaiting;
+    const settled = evolve(model, { awaiting: Awaiting.Nothing() });
+    if (awaited._tag === "Arrival") return showPage(route, awaited.entrance)(settled);
+    if (failed && isChosenFromTile(route)) {
+      return done(evolve(settled, { maybeFailedTile: addressOf(route) }));
+    }
+    return commit(route, model.route)(settled);
+  };
+
+/** Whether an answer is for the page awaited. */
+const isAwaited = (model: AppModel, route: AppRoute): boolean => {
+  const headedFor = maybeHeadedFor(model);
+  return headedFor !== undefined && isSameRoute(headedFor, route);
+};
+
+/** The sections asked for ahead of the listener, in the order the navigation lists them. */
+const SECTIONS_AHEAD: ReadonlyArray<MenuSection> = ["Home", "New", "Genres", "Radio"];
+
+/**
+ * The app is launched once the page on screen has more than placeholders to
+ * show: what the catalog said of it, or that it could not be asked. That is
+ * also when the other sections start being asked for ahead of the listener
+ * (`AskAhead`): the first page has the screen, and what the network does
+ * next no longer holds it back. A first page that could not be asked is
+ * left at that: the catalog that did not answer it is not asked for three
+ * more. And it is when the bar a phone draws over the app takes the ground
+ * of the app's pages (`PaintSystemBar`).
+ */
+const launchOnceShown: Step = (model) => {
+  if (model.launch === "Launched" || !canShow(model, model.route)) return done(model);
+  const headedFor = maybeHeadedFor(model);
+  const ahead = isHeld(model, model.route)
+    ? SECTIONS_AHEAD.map(menuSectionRoute).filter(
+        (route) =>
+          !isHeld(model, route) &&
+          refusalOf(model, route) === undefined &&
+          !isSameRoute(route, model.route) &&
+          (headedFor === undefined || !isSameRoute(route, headedFor)),
+      )
+    : [];
+  return giving(
+    evolve(model, { launch: "Launched" }),
+    PaintSystemBar.make({}),
+    ...ahead.map((route) => AskAhead.make({ route })),
+  );
+};
+
+/**
+ * The connection is back: what could not be had for want of it is
+ * forgotten, so that a tile that said so is at rest again. The page on
+ * screen that could not be reached is asked again by itself, unless the
+ * listener is waiting for another.
+ */
+const regainConnection = (model: AppModel): Outcome => {
+  const screenAddress = addressOf(model.route);
+  const refused = Object.fromEntries(
+    Object.entries(model.refused).filter(
+      ([address, refusal]) => address === screenAddress || refusal !== "Unreachable",
+    ),
+  );
+  const online = evolve(model, {
+    connection: "Online",
+    refused,
+    maybeFailedTile:
+      model.maybeFailedTile !== null && model.refused[model.maybeFailedTile] === "Unreachable"
+        ? null
+        : model.maybeFailedTile,
+  });
+  return online.awaiting._tag === "Nothing" && loadErrorOf(online, online.route) === "Unreachable"
+    ? reload(online)
+    : done(online);
+};
+
+const respond = (model: AppModel, message: AppMessage): Outcome =>
+  AppMessage.match(message, {
+    ChangedRoute: ({ route }) => arriveAt(route)(model),
+    ClickedLink: ({ route }) => follow(route)(model),
+    ClickedTryAgain: () =>
+      combine(model, [
+        reload,
+        (reloaded) =>
+          giving(
+            reloaded,
+            FocusElement.make({
+              selector: `#${pageIdOf(reloaded.route)}`,
+              orElse: null,
+              preventScroll: false,
+            }),
+          ),
+      ]),
+    ClickedDismissStaleNotice: () => done(evolve(model, { staleNotice: "Dismissed" })),
+    // NOTE: on Search the circle shows a section the listener is not on, the
+    // one they came from, and a press of it is taken as its item in the menu
+    // would be: the menu comes out and that section is headed for, in the
+    // one press. Anywhere else a press only brings the menu out, with the focus.
+    ClickedShowNavigation: () => {
+      const shown = evolve(model, { navigation: "Open" });
+      return model.route._tag === "Search"
+        ? follow(menuSectionRoute(circleSectionOf(model.route, model.trail)))(shown)
+        : giving(
+            shown,
+            FocusElement.make({
+              selector: `#${NAVIGATION_ID} a[aria-current]`,
+              orElse: `#${NAVIGATION_ID} a`,
+              preventScroll: true,
+            }),
+          );
+    },
+    RequestedOpenAbout: () => done(evolve(model, { aboutOpen: true })),
+    RequestedCloseAbout: () => done(evolve(model, { aboutOpen: false })),
+    SucceededOpenPage: ({ route, missing }) => {
+      const held = noteHeld(model, route, missing);
+      return isAwaited(model, route) ? answerAwaited(route, false)(held) : done(held);
+    },
+    FailedOpenPage: ({ route, error }) => {
+      const refused = noteRefused(model, route, error);
+      return isAwaited(model, route) ? answerAwaited(route, true)(refused) : done(refused);
+    },
+    SucceededRefreshPage: ({ route }) =>
+      done(noteHeld(model, route, refusalOf(model, route) === "Missing")),
+    FailedRefreshPage: ({ route, error }) => done(noteRefused(model, route, error)),
+    // NOTE: a section asked ahead that failed is said nowhere, and is asked
+    // for when it is chosen, as it always was.
+    CompletedAskAhead: ({ route, held }) => done(held ? noteHeld(model, route, false) : model),
+    ChangedScreen: ({ screen }) => done(evolve(model, { screen })),
+    ChangedInputMethod: ({ method }) => done(evolve(model, { inputMethod: method })),
+    RegainedConnection: () =>
+      model.connection === "Online" ? done(model) : regainConnection(model),
+    // NOTE: the first word of the connection is what it is as the app
+    // starts, which is no news when it is there (`onConnectivity`).
+    LostConnection: () =>
+      model.connection === "Offline"
+        ? done(model)
+        : done(
+            evolve(model, {
+              connection: "Offline",
+              staleNotice: "Open",
+              lastNoticeReason: "Offline",
+            }),
+          ),
+    // NOTE: the menu draws back only to make room for the island; with
+    // nothing played there is none (navigation rule 11). The player comes in
+    // step 15, and with it the island.
+    ScrolledDown: () => done(model),
+    ScrolledToTop: () => done(evolve(model, { navigation: "Open" })),
+    MeasuredReturnedPage: ({ top }) =>
+      done(top <= TOP_WITHIN_PIXELS ? evolve(model, { navigation: "Open" }) : model),
+  });
+
+// THE TRANSITION BETWEEN TWO SCREENS
+
+/** What a transition between pages is called (`view/pageTransitions.css`). */
+export const SWITCH_SECTION = "switch-section";
+export const OPEN_DETAIL = "open-detail";
+export const CLOSE_DETAIL = "close-detail";
+export const PUSH_PAGE = "push-page";
+export const POP_PAGE = "pop-page";
+
+/** The name a route's own picture travels under, for a page that has one. */
+export const routeArtwork = (route: AppRoute): string | undefined =>
   AppRoute.match(route, {
-    Home: () => "Home",
-    New: () => "New",
-    Genres: () => "Genres",
-    Radio: () => "Radio",
-    Search: () => "Search",
-    Track: () => "Track",
-    Album: () => "Album",
-    Artist: () => "Artist",
-    Playlist: () => "Playlist",
-    Genre: () => "Genre",
-    Station: () => "Station",
-    NotFound: ({ params }) => `NotFound /${params["*"]}`,
+    Track: ({ params }) => coverTransitionName(params.trackId),
+    Album: ({ params }) => pictureFlightName("Album", params.albumId),
+    Artist: ({ params }) => pictureFlightName("Artist", params.artistId),
+    Playlist: ({ params }) => pictureFlightName("Playlist", params.playlistId),
+    Genre: ({ params }) => pictureFlightName("Genre", params.genreId),
+    Station: ({ params }) => pictureFlightName("Station", params.stationId),
+    Home: () => undefined,
+    New: () => undefined,
+    Genres: () => undefined,
+    Radio: () => undefined,
+    Search: () => undefined,
+    NotFound: () => undefined,
   });
 
 /**
- * The shell, for now only the frame of the route on screen: one element per
- * place, which says which place it is.
+ * The view transition a change of the Model is drawn with, or none. Going
+ * from one section to another is a change of place; opening a page from a
+ * list is a step deeper, and going back to the list a step back, with the
+ * name of the picture the two share. Whether the outgoing screen has that
+ * picture only the document knows, so the host decides between a flight and
+ * a page that comes over the list (`entry.ts`). Read from the two Models and
+ * not from the message, since several messages can share one frame.
+ *
+ * Nothing is drawn moving for the keys, nor for a window made wider or
+ * narrower, nor for a change within one page.
+ */
+// NOTE: the Foldkit app's `viewTransition` (`src/main.ts`), for the pages.
+// The player's transitions come with the player (steps 15 to 17).
+export const transitionOf = (
+  before: AppModel,
+  after: AppModel,
+): ReadonlyArray<string> | undefined => {
+  const awaited = before.awaiting;
+  if (
+    after.inputMethod === "Keyboard" ||
+    (awaited._tag !== "Nothing" && awaited.viaKeyboard && isSameRoute(awaited.route, after.route))
+  ) {
+    return undefined;
+  }
+  if (before.screen !== after.screen || isSamePage(before.route, after.route)) return undefined;
+  const behind = wayBackOn(before.trail);
+  const returning = behind !== undefined && isSamePage(behind, after.route);
+  if (isSection(after.route) && (isSection(before.route) || !returning)) return [SWITCH_SECTION];
+  const artwork = routeArtwork(returning ? before.route : after.route);
+  return [returning ? CLOSE_DETAIL : OPEN_DETAIL, ...(artwork === undefined ? [] : [artwork])];
+};
+
+// COMMANDS
+
+/**
+ * Asks for the page a route leads to, and holds its answer until the
+ * pictures it opens with are ready (navigation rule 1). The latest intention
+ * wins: a new one interrupts the one before (`switch`), and an answer that
+ * still comes for an abandoned one is for nothing awaited. The first load of
+ * the page on screen is a group of its own, so that no intention cuts it.
+ *
+ * The answer is waited for ten seconds from the tap, and is then a failure
+ * (navigation rule 3). A call already on its way for the same page, one
+ * asked ahead or one abandoned, is joined, and an `Unreachable` it ends with
+ * before the tap's ten seconds are up is asked again once: it is that call's
+ * time that ran out, and the listener's has not (`EFFECT_UI_MIGRATION.md`,
+ * "Other answers").
+ *
+ * NOTE: the two waits are measured apart (`asWait`), under a span named
+ * after the page's query, so they are written `AlbumDetail: catalog` and
+ * `AlbumDetail: pictures`, as the Foldkit app writes them (`timing.ts`).
+ */
+export class OpenPage extends Command.Service<OpenPage>()("app/OpenPage", {
+  args: { route: AppRoute, forScreen: Schema.Boolean },
+  success: AppMessage,
+  mode: "switch",
+  group: ["forScreen"],
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const queries = yield* Effect.context<PageQueries>();
+      return ({ route, forScreen }) => {
+        const entry = pageEntryOf(route);
+        if (entry === undefined) {
+          return Effect.succeed(AppMessage.SucceededOpenPage({ route, forScreen, missing: false }));
+        }
+        return Effect.gen(function* () {
+          const before = yield* entry.peek;
+          const asked = AsyncResult.isWaiting(before)
+            ? entry.get.pipe(Effect.catchTag("Unreachable", () => entry.get))
+            : entry.get;
+          const answer = yield* asked.pipe(
+            Effect.timeoutOrElse({
+              duration: REPLY_TIMEOUT,
+              orElse: () => Effect.fail(new Unreachable()),
+            }),
+            Effect.tapCause(() => Effect.annotateCurrentSpan("reply", "Failed")),
+            Effect.tap(() => Effect.annotateCurrentSpan("reply", "Succeeded")),
+            asWait("catalog"),
+          );
+          yield* preparePictures(firstPicturesOf(answer));
+          return AppMessage.SucceededOpenPage({ route, forScreen, missing: isMissing(answer) });
+        }).pipe(
+          Effect.catch((error: CatalogError) =>
+            Effect.succeed(AppMessage.FailedOpenPage({ route, forScreen, error })),
+          ),
+          Effect.withSpan(entry.name),
+          Effect.provideContext(queries),
+        );
+      };
+    }),
+  );
+}
+
+/**
+ * Asks again for the page on screen, behind what it shows: as it takes the
+ * screen again, on "Try again", and when the connection is back
+ * (navigation rule 4). The page's own watch shows what comes; this says how
+ * it went, so that a refresh that failed is said over the page.
+ */
+export class RefreshPage extends Command.Service<RefreshPage>()("app/RefreshPage", {
+  args: { route: AppRoute },
+  success: AppMessage,
+  mode: "switch",
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const queries = yield* Effect.context<PageQueries>();
+      return ({ route }) => {
+        const entry = pageEntryOf(route);
+        if (entry === undefined) return Effect.succeed(AppMessage.SucceededRefreshPage({ route }));
+        return Effect.andThen(entry.invalidate, entry.get).pipe(
+          Effect.as(AppMessage.SucceededRefreshPage({ route })),
+          Effect.catch((error: CatalogError) =>
+            Effect.succeed(AppMessage.FailedRefreshPage({ route, error })),
+          ),
+          Effect.provideContext(queries),
+        );
+      };
+    }),
+  );
+}
+
+/**
+ * Whether the listener has asked their browser to use as little data as it
+ * can. Only some browsers say, and one that does not is taken to have no
+ * such wish.
+ */
+const isSavingData = (): boolean => {
+  if (typeof navigator === "undefined" || !("connection" in navigator)) return false;
+  const connection: unknown = navigator.connection;
+  return (
+    typeof connection === "object" &&
+    connection !== null &&
+    "saveData" in connection &&
+    connection.saveData === true
+  );
+};
+
+/**
+ * A section asked for ahead of the listener, so that it is held by the time
+ * they choose it, with the pictures it opens with (navigation rule 4). One
+ * at a time (`queue`), so that asking ahead never takes from the page on
+ * screen more than one request's worth of the network. A section the
+ * listener chooses while it is on its way is joined by their own `OpenPage`.
+ *
+ * It is not asked for a listener whose browser says they are saving data:
+ * nothing they did asked for it. A failure is said nowhere.
+ */
+export class AskAhead extends Command.Service<AskAhead>()("app/AskAhead", {
+  args: { route: AppRoute },
+  success: AppMessage,
+  mode: "queue",
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const queries = yield* Effect.context<PageQueries>();
+      return ({ route }) => {
+        const entry = pageEntryOf(route);
+        if (entry === undefined || isSavingData()) {
+          return Effect.succeed(AppMessage.CompletedAskAhead({ route, held: false }));
+        }
+        return entry.get.pipe(
+          Effect.flatMap((answer) => preparePictures(firstPicturesOf(answer))),
+          Effect.as(AppMessage.CompletedAskAhead({ route, held: true })),
+          Effect.catch(() => Effect.succeed(AppMessage.CompletedAskAhead({ route, held: false }))),
+          Effect.withSpan(entry.name),
+          Effect.provideContext(queries),
+        );
+      };
+    }),
+  );
+}
+
+/**
+ * Gives the focus to what `selector` finds, else to what `orElse` finds:
+ * the page taking the screen, the tile the listener left a list by, the
+ * navigation brought out again.
+ */
+export const FocusElement = Command.make(
+  "FocusElement",
+  {
+    args: {
+      selector: Schema.String,
+      orElse: Schema.NullOr(Schema.String),
+      preventScroll: Schema.Boolean,
+    },
+  },
+  ({ selector, orElse, preventScroll }) =>
+    Effect.promise(() => focusWhenShown(selector, orElse, preventScroll)).pipe(
+      Effect.as(Component.noop),
+    ),
+);
+
+/** How many frames the focus waits at most for what it is given to to be shown. */
+const FOCUS_WAITS_FRAMES = 12;
+
+/**
+ * Gives the focus as soon as what takes it can hold it: the change that
+ * shows it may be drawn a frame or two after the Command starts, inside a
+ * view transition, and a page kept behind the one on screen (`inert`,
+ * `invisible`) takes no focus until it is shown. A focus that does not
+ * hold is given again on the next frame.
+ */
+const focusWhenShown = (
+  selector: string,
+  orElse: string | null,
+  preventScroll: boolean,
+): Promise<void> =>
+  new Promise((resolve) => {
+    const attempt = (framesLeft: number): void => {
+      const found =
+        document.querySelector(selector) ??
+        (orElse === null ? null : document.querySelector(orElse));
+      if (found instanceof HTMLElement || found instanceof SVGElement) {
+        found.focus({ preventScroll });
+        if (document.activeElement === found) {
+          resolve();
+          return;
+        }
+      }
+      if (framesLeft === 0) resolve();
+      else requestAnimationFrame(() => attempt(framesLeft - 1));
+    };
+    requestAnimationFrame(() => attempt(FOCUS_WAITS_FRAMES));
+  });
+
+/** Brings a page back to its top, by its title, which is at its top. */
+export const ScrollPageToTop = Command.make(
+  "ScrollPageToTop",
+  { args: { pageId: Schema.String } },
+  ({ pageId }) =>
+    Effect.sync(() => {
+      document.getElementById(pageTitleIdOf(pageId))?.scrollIntoView({ block: "start" });
+    }).pipe(Effect.as(Component.noop)),
+);
+
+/** The next frame: what a change drew is in the document by then. */
+const nextFrame = Effect.promise(
+  () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+);
+
+/** Two frames: the page drawn and painted. */
+const afterPaint = Effect.andThen(nextFrame, nextFrame);
+
+/**
+ * How far down the page gone back to stands, once it is drawn: it is the
+ * document that keeps a page scrolled as the listener left it, and the
+ * navigation has to stand as it stood beside it.
+ */
+// NOTE: after the paint, so that the page is the one on screen and the focus
+// given back to what was left on it has brought that into view.
+export const MeasureReturnedPage = Command.make(
+  "MeasureReturnedPage",
+  { args: { pageId: Schema.String } },
+  ({ pageId }) =>
+    Effect.andThen(
+      afterPaint,
+      Effect.sync(() => {
+        const page = document.getElementById(pageId);
+        if (page === null) return AppMessage.MeasuredReturnedPage({ top: 0 });
+        const furthest = Math.max(0, page.scrollHeight - page.clientHeight);
+        return AppMessage.MeasuredReturnedPage({ top: Math.min(page.scrollTop, furthest) });
+      }),
+    ),
+);
+
+/** Marks the colour a `theme-color` carries for the page's own ground. */
+const CANVAS_ATTRIBUTE = "data-canvas";
+
+/**
+ * Gives the bar a phone draws over the installed app the ground of the
+ * app's pages, once the mark the app opened on has given way to the first
+ * page ("How it looks and installs", 8).
+ */
+export const PaintSystemBar = Command.make("PaintSystemBar", {}, () =>
+  Effect.sync(() => {
+    document.querySelectorAll(`meta[name="theme-color"][${CANVAS_ATTRIBUTE}]`).forEach((colour) => {
+      colour.setAttribute("content", colour.getAttribute(CANVAS_ATTRIBUTE) ?? "");
+    });
+  }).pipe(Effect.as(Component.noop)),
+);
+
+/**
+ * The browser has drawn a move through the history itself, and the app has
+ * now drawn the screen that answers it, with nothing set moving: once that is
+ * painted, the document stops saying so (`view/shownByBrowser.ts`). A page
+ * that has to be waited for comes later, and is drawn moving as any page is,
+ * since all the browser drew was the page that was held. The Foldkit entry's
+ * `letGo`, given whenever the URL the app takes the browser to be at moves.
+ */
+// NOTE: `entry.ts` says it on the `popstate`, and lets go by itself after a
+// while should this never come.
+export const LetGoOfBrowserDrawing = Command.make("LetGoOfBrowserDrawing", {}, () =>
+  Effect.andThen(
+    afterPaint,
+    Effect.sync(() => document.documentElement.removeAttribute(SHOWN_BY_BROWSER_ATTRIBUTE)),
+  ).pipe(Effect.as(Component.noop)),
+);
+
+// MOUNTS
+
+/** The attribute the shell says in how the navigation stands. */
+const NAVIGATION_ATTRIBUTE = "data-navigation";
+
+/**
+ * Bound to the shell. The navigation drawing back to its circle, or coming
+ * out of it, is one change of an attribute that sets every piece of the dock
+ * moving, and the frame that works all of it out is long enough to hide the
+ * start of every one of those movements (`view/seenStart.ts`). This hears
+ * that change as it is made, before the browser draws it, and holds what it
+ * has set off until the frame after. The Foldkit app's (`src/mount.ts`).
+ */
+const HoldDockMotion = Mount.make("HoldDockMotion", {}, (element: HTMLElement) =>
+  Effect.acquireRelease(
+    Effect.sync(() => {
+      const changes = new MutationObserver(() => startWhenSeen(transitionsJustMade(element)));
+      changes.observe(element, { attributes: true, attributeFilter: [NAVIGATION_ATTRIBUTE] });
+      return changes;
+    }),
+    (changes) => Effect.sync(() => changes.disconnect()),
+  ).pipe(Effect.andThen(Effect.never)),
+);
+
+/** The presses a phone counts as a gesture that may start sound. */
+const UNLOCKING_EVENTS = ["pointerdown", "pointerup", "touchend", "keydown"] as const;
+
+/**
+ * Lets the audio element sound from a later Command: on every trusted press,
+ * in the press's own task, before anything else hears it (playback rule 5).
+ * A Command a press starts runs in a microtask of that press
+ * (`scheduler.ts`), but while a view transition is held a message to the
+ * player waits for a later task, out of the gesture; so the element is
+ * readied here first, whatever comes after (spike 5c).
+ */
+// NOTE: `unlock` does nothing once the element has held a source, so a press
+// costs nothing after the first track (`player/audioEngine.ts`).
+const UnlockSound = Mount.make("UnlockSound", {}, (_element: HTMLElement) =>
+  Effect.gen(function* () {
+    const engine = yield* AudioEngine;
+    const unlock = (event: Event): void => {
+      if (event.isTrusted) engine.unlock();
+    };
+    yield* Effect.acquireRelease(
+      Effect.sync(() => {
+        for (const type of UNLOCKING_EVENTS) {
+          window.addEventListener(type, unlock, { capture: true, passive: true });
+        }
+      }),
+      () =>
+        Effect.sync(() => {
+          for (const type of UNLOCKING_EVENTS) {
+            window.removeEventListener(type, unlock, { capture: true });
+          }
+        }),
+    );
+    return yield* Effect.never;
+  }),
+);
+
+/**
+ * The rules that give a picture its name in a view transition while its
+ * flight is under way: the Foldkit app's `artworkFlightRules`
+ * (`src/view/artwork.ts`), which is a `style` element, kept here in a
+ * constructed sheet, since Effect UI has no `style` element
+ * (`EFFECT_UI_MIGRATION.md`, step 3).
+ */
+const KeepFlightRules = Mount.make(
+  "KeepFlightRules",
+  { args: { names: Schema.Array(Schema.String) } },
+  (_element: HTMLElement, { names }, changes) =>
+    Effect.gen(function* () {
+      const rulesOf = (all: ReadonlyArray<string>): string =>
+        all
+          .map(
+            (name) =>
+              `:root:active-view-transition-type(${name}) [data-flight="${name}"] { view-transition-name: ${name} !important; }`,
+          )
+          .join("\n");
+      const sheet = yield* Effect.acquireRelease(
+        Effect.sync(() => {
+          const made = new CSSStyleSheet();
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, made];
+          return made;
+        }),
+        (made) =>
+          Effect.sync(() => {
+            document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
+              (each) => each !== made,
+            );
+          }),
+      );
+      sheet.replaceSync(rulesOf(names));
+      yield* Stream.runForEach(changes, (changed) =>
+        Effect.sync(() => sheet.replaceSync(rulesOf(changed.names))),
+      );
+      return yield* Effect.never;
+    }),
+);
+
+// VIEW
+
+const APP_NAME = "Bafle";
+
+/** What a page is called on screen and to assistive technology. */
+// NOTE: a page of one thing is called by its kind until its page is moved,
+// which names it after the thing (steps 12 to 14).
+const pageName = (route: AppRoute): string => pageNameOf(route._tag);
+
+/**
+ * The page said to be loading. Said to assistive technology, which sees
+ * neither the record turning nor the swap: that the chosen page is on its
+ * way, that a tile's page could not open, and which page is on screen.
+ */
+const pageStatus = (model: AppModel): string => {
+  const headedFor = maybeHeadedFor(model);
+  if (headedFor !== undefined) return `Loading ${pageName(headedFor)}`;
+  if (model.maybeFailedTile !== null) {
+    const failed = AppRoute.parse(model.maybeFailedTile);
+    const refusal = model.refused[model.maybeFailedTile];
+    if (failed._tag === "Some" && refusal !== undefined && refusal !== "Missing") {
+      const error = refusal === "Unreachable" ? new Unreachable() : new CatalogUnavailable();
+      return `${pageName(failed.value)} could not open. ${reason(error)}`;
+    }
+  }
+  return canShow(model, model.route)
+    ? `Showing ${pageName(model.route)}`
+    : `Loading ${pageName(model.route)}`;
+};
+
+/**
+ * Why the notice over the page speaks, when it does. Without a connection it
+ * says so at once, whatever the page holds, unless the page says it itself,
+ * having nothing to show but that it could not be asked. With one, it says
+ * that a refresh behind what is on screen failed.
+ */
+const maybeNoticeReason = (model: AppModel): NoticeReason | undefined => {
+  const stale = staleErrorOf(model);
+  const saysItItself = loadErrorOf(model, model.route) !== undefined && stale === undefined;
+  return model.connection === "Offline" && !saysItItself ? "Offline" : stale;
+};
+
+const noticeOf = (model: AppModel): NoticeOf => {
+  const maybeReason = maybeNoticeReason(model);
+  return {
+    isShown: model.staleNotice === "Open" && maybeReason !== undefined,
+    reason: maybeReason ?? model.lastNoticeReason,
+    holdsEarlier:
+      staleErrorOf(model) !== undefined ||
+      (pageEntryOf(model.route) !== undefined && isHeld(model, model.route)),
+  };
+};
+
+const SHELL_CLASS =
+  "group/shell relative flex h-dvh flex-col bg-canvas font-sans text-ink antialiased md:flex-row";
+
+// NOTE: on a desktop's screen the navigation is narrower, as the design draws
+// it: the page keeps its room when the queue opens beside it.
+const HEADER_CLASS =
+  "pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-linear-to-t from-canvas/90 to-transparent px-5 pt-8 pb-3.5 md:pointer-events-auto md:static md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-line md:bg-panel md:bg-none md:px-3 md:py-6 lg:w-44 [view-transition-name:navigation]";
+
+/** The place of a page, kept or on screen: every place is always in the document, in the same order. */
+const PLACE_CLASSES: Readonly<Record<"Shown" | "Kept", string>> = {
+  Shown: "absolute inset-0",
+  Kept: "absolute inset-0 invisible",
+};
+
+const PagePlace = <M>(h: Html.H<M>, kind: string, presence: Presence) =>
+  h.div.key(kind).class(PLACE_CLASSES[presence === "Kept" ? "Kept" : "Shown"]);
+
+/** What the tile a page is on its way for, or failed to be asked for, is: by its address. */
+const tileOpening = (model: AppModel): string | null => {
+  const headedFor = maybeHeadedFor(model);
+  return headedFor !== undefined && isChosenFromTile(headedFor) ? addressOf(headedFor) : null;
+};
+
+/**
+ * Whose page of a kind is in the document: the one on screen, else the
+ * nearest one behind it. One of each kind is kept at a time.
+ */
+const routeInDocument = (model: AppModel, kind: AppRoute["_tag"]): AppRoute | undefined => {
+  if (model.route._tag === kind) return model.route;
+  switch (kind) {
+    case "Home":
+    case "New":
+    case "Genres":
+    case "Radio":
+      return menuSectionRoute(kind);
+    // NOTE: Search kept shows what its field held when the listener left it.
+    case "Search":
+      return model.maybeSearchText === null
+        ? AppRoute.Search()
+        : AppRoute.Search({ search: { q: model.maybeSearchText } });
+    default:
+      return model.trail.findLast((route) => route._tag === kind);
+  }
+};
+
+/** A place for a page not yet moved, drawn while it is on screen or, once held, kept. */
+const PlaceToCome = (h: Html.H<AppMessage>, model: AppModel, kind: AppRoute["_tag"]) => {
+  const presence = presenceOf(model, kind);
+  const route = routeInDocument(model, kind);
+  const isInDocument =
+    route !== undefined &&
+    (presence === "OnScreen" || (pageEntryOf(route) !== undefined && isHeld(model, route)));
+  return PagePlace(h, kind, presence).children(
+    isInDocument
+      ? h.div
+          .key(addressOf(route))
+          .class("contents")
+          .children(PageToCome(h, kind, presence))
+      : undefined,
+  );
+};
+
+/**
+ * Every page has its place, always in the same order, and each stays in its
+ * place once held, hidden behind the page on screen with its scroll and its
+ * pictures as the listener left them (navigation rule 9). Going from one to
+ * another changes which place is seen and rebuilds nothing.
+ */
+const Pages = (h: Html.H<AppMessage>, model: AppModel) => {
+  const homePresence = presenceOf(model, "Home");
+  const isHomeInDocument = homePresence === "OnScreen" || isHeld(model, AppRoute.Home());
+  return [
+    PagePlace(h, "Home", homePresence).children(
+      isHomeInDocument
+        ? HomePage(h, {
+            props: {
+              presence: homePresence,
+              opening: tileOpening(model),
+              failed: model.maybeFailedTile,
+              aboutOpen: model.aboutOpen,
+            },
+            onEmit: {
+              RequestedPage: ({ route }) => AppMessage.ClickedLink({ route }),
+              RequestedTryAgain: () => AppMessage.ClickedTryAgain(),
+              RequestedOpenAbout: () => AppMessage.RequestedOpenAbout(),
+              RequestedCloseAbout: () => AppMessage.RequestedCloseAbout(),
+            },
+          })
+        : undefined,
+    ),
+    PlaceToCome(h, model, "New"),
+    PlaceToCome(h, model, "Search"),
+    PlaceToCome(h, model, "Album"),
+    PlaceToCome(h, model, "Artist"),
+    PlaceToCome(h, model, "Playlist"),
+    PlaceToCome(h, model, "Genres"),
+    PlaceToCome(h, model, "Radio"),
+    PlaceToCome(h, model, "Genre"),
+    PlaceToCome(h, model, "Station"),
+    PagePlace(
+      h,
+      "Passing",
+      model.route._tag === "Track" || model.route._tag === "NotFound" ? "OnScreen" : "Kept",
+    ).children(
+      model.route._tag === "Track" || model.route._tag === "NotFound"
+        ? h.div
+            .key(addressOf(model.route))
+            .class("contents")
+            .children(PageToCome(h, model.route._tag, "OnScreen"))
+        : undefined,
+    ),
+  ];
+};
+
+// APP
+
+/**
+ * The shell: navigation beside the page on wide screens, floating over its
+ * foot on narrow ones. It says how the navigation stands in
+ * `data-navigation`, which the menu reads, and how the listener reaches the
+ * app in `data-input`, which draws the ring of the focus for the keys. The
+ * page drawn is `model.route`; what the app is heading for only says what is
+ * loading: which navigation item breathes, which tile turns, and what is
+ * said. `data-launching` is read by the mark the page opened with, which
+ * stands over the app for as long as it is there (`#splash` in index.html).
  *
  * NOTE: `restore: false`, so that nothing of the shell is written into
  * `history.state` and a reload or Back starts it from `init` (playback rule
  * 9; `ui/AGENTS.md`, "History restore").
  */
-export const App = Html.component({
+export const AppNoDeps = Html.component({
   name: "App",
   props: AppProps,
   model: AppModel,
   message: AppMessage,
   restore: false,
 }).make({
-  init: ($) => ({ route: $.props.route }),
-  update: (_, message) =>
-    AppMessage.match(message, {
-      ChangedRoute: ({ route }) => ({ route }),
-    }),
+  init: ($) => {
+    const route = $.props.route;
+    const model: AppModel = {
+      route,
+      awaiting: Awaiting.Nothing(),
+      trail: [],
+      held: {},
+      refused: {},
+      stale: null,
+      maybeFailedTile: null,
+      maybeSearchText: route._tag === "Search" ? (route.search?.q ?? null) : null,
+      launch: "Launching",
+      staleNotice: "Open",
+      connection: "Online",
+      lastNoticeReason: "Offline",
+      screen: "Compact",
+      inputMethod: "Pointer",
+      navigation: "Open",
+      aboutOpen: false,
+    };
+    // NOTE: nothing has been on screen yet, so there is no page to hold: the
+    // page is shown at once, as placeholders in its shape, and asks for what
+    // it shows. A page that needs nothing is launched here.
+    const outcome = combine(model, [loadForScreen(route), launchOnceShown]);
+    return $.set(outcome.model).run(...outcome.commands);
+  },
+  update: ($, message) => {
+    const outcome = combine($.model, [(model) => respond(model, message), launchOnceShown]);
+    const step = $.set(outcome.model).run(...outcome.commands);
+    const types = transitionOf($.model, outcome.model);
+    return types === undefined ? step : step.viewTransition(types);
+  },
   subscriptions: ({ model }) => [
     Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
+    HtmlSubscription.onMediaQuery(DESKTOP_QUERY, (matches) =>
+      AppMessage.ChangedScreen({ screen: matches ? "Desktop" : "Compact" }),
+    ),
+    HtmlSubscription.onConnectivity((online) =>
+      online ? AppMessage.RegainedConnection() : AppMessage.LostConnection(),
+    ),
+    Subscription.make(
+      "inputMethod",
+      inputMethodChanges.pipe(Stream.map((method) => AppMessage.ChangedInputMethod({ method }))),
+    ),
+    // NOTE: what is listened for depends on how the navigation stands:
+    // whole, for the page going down; drawn back, for the page reaching its
+    // top. Each change of the navigation, and each change of page, starts
+    // the listening anew.
+    Subscription.make(
+      "pageScroll",
+      [model.navigation, pageIdOf(model.route)],
+      ([navigation, pageId]): Stream.Stream<AppMessage, never, DocumentGestures> =>
+        navigation === "Minimized"
+          ? Stream.map(reachedTop(pageId), () => AppMessage.ScrolledToTop())
+          : Stream.map(wentDown(pageId), () => AppMessage.ScrolledDown()),
+    ),
   ],
-  view: (h, { route }) => h.main.attr("data-place", route._tag).children(h.h1(placeName(route))),
+  head: ({ model }) => [Head.title(`${pageName(model.route)} · ${APP_NAME}`)],
+  view: (h, model) => {
+    const headedFor = maybeHeadedFor(model);
+    const artwork = routeArtwork(model.route);
+    return h.div
+      .attrs({
+        "data-launching": model.launch === "Launching" ? "" : undefined,
+        "data-input": model.inputMethod,
+        [NAVIGATION_ATTRIBUTE]: model.navigation === "Minimized" ? "minimized" : "open",
+      })
+      .class(SHELL_CLASS)
+      .onMount(HoldDockMotion())
+      .children(
+        h.header
+          .class(HEADER_CLASS)
+          .onMount(UnlockSound())
+          .children(
+            h.p
+              .class(
+                "sr-only md:not-sr-only md:px-3 md:pb-6 md:text-2xl md:font-bold md:tracking-tight",
+              )
+              .children(APP_NAME),
+            DockNavigation(h, {
+              onScreen: model.route._tag,
+              headedFor: headedFor?._tag,
+              inCircle: circleSectionOf(model.route, model.trail),
+              maybeSearchText: model.maybeSearchText ?? undefined,
+              onShowNavigation: AppMessage.ClickedShowNavigation(),
+              onLink: (route) => AppMessage.ClickedLink({ route }),
+            }),
+            Credit(h),
+          ),
+        h.div.class("relative min-h-0 min-w-0 flex-1").children(
+          h.main
+            .class("absolute inset-0")
+            .onMount(KeepFlightRules({ names: artwork === undefined ? [] : [artwork] }))
+            .children(Pages(h, model)),
+          // NOTE: over the page and no part of it: the page does not move
+          // when this comes or is put away.
+          Notice(h, {
+            notice: noticeOf(model),
+            onTryAgain: AppMessage.ClickedTryAgain(),
+            onDismiss: AppMessage.ClickedDismissStaleNotice(),
+          }),
+        ),
+        Said(h, pageStatus(model)),
+      );
+  },
 });
+
+/** Every query of the catalog, and the shell's Commands over them. */
+const AppLayers = Layer.mergeAll(
+  CatalogQueries,
+  OpenPage.layer.pipe(Layer.provide(CatalogQueries)),
+  RefreshPage.layer.pipe(Layer.provide(CatalogQueries)),
+  AskAhead.layer.pipe(Layer.provide(CatalogQueries)),
+);
+
+/** The shell, with the catalog's queries and the Commands that ask them. */
+export const App = AppNoDeps.pipe(Component.provide(AppLayers));

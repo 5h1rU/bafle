@@ -125,3 +125,81 @@ export const AppRoute = Route.union({
   NotFound: Route.make("/*"),
 });
 export type AppRoute = typeof AppRoute.Type;
+
+// WHAT A ROUTE SAYS OF ITSELF
+
+// The Foldkit app's helpers over its routes (`src/route.ts`), over these.
+
+/** The address of a route, which is also what names it among the others: two routes with one address are one place. */
+export const addressOf = (route: AppRoute): string => AppRoute.print(route);
+
+export const isSameRoute = (one: AppRoute, other: AppRoute): boolean =>
+  addressOf(one) === addressOf(other);
+
+/**
+ * Whether two routes are places within one page. Search is one page whatever
+ * was typed into it; every track has a page of its own, and so has every
+ * album, every artist, every playlist, every genre and every station.
+ */
+export const isSamePage = (one: AppRoute, other: AppRoute): boolean =>
+  one._tag === "Search" && other._tag === "Search" ? true : isSameRoute(one, other);
+
+/** The term Search asks the catalog for: what its field holds, less the spaces round it, when that is anything. */
+export const searchedTerm = (route: AppRoute): string | undefined =>
+  AppRoute.match(route, {
+    Search: ({ search }) => {
+      const term = search?.q?.trim() ?? "";
+      return term === "" ? undefined : term;
+    },
+    Home: () => undefined,
+    New: () => undefined,
+    Genres: () => undefined,
+    Radio: () => undefined,
+    Track: () => undefined,
+    Album: () => undefined,
+    Artist: () => undefined,
+    Playlist: () => undefined,
+    Genre: () => undefined,
+    Station: () => undefined,
+    NotFound: () => undefined,
+  });
+
+/**
+ * The sections of the navigation's menu. Search is a section too, and stands
+ * apart from them on a narrow screen: a control of its own at the far end,
+ * there whether the menu is whole or drawn back.
+ */
+export type MenuSection = "Home" | "New" | "Genres" | "Radio";
+
+export const maybeMenuSection = (route: AppRoute): MenuSection | undefined =>
+  route._tag === "Home" || route._tag === "New" || route._tag === "Genres" || route._tag === "Radio"
+    ? route._tag
+    : undefined;
+
+/** The sections: the pages the navigation leads to. */
+export const isSection = (route: AppRoute): boolean =>
+  maybeMenuSection(route) !== undefined || route._tag === "Search";
+
+/**
+ * The section the navigation's circle shows: the one on screen, or, on a
+ * page that is none of the menu's, the nearest one behind it, and Home when
+ * there is none.
+ */
+export const circleSectionOf = (route: AppRoute, behind: ReadonlyArray<AppRoute>): MenuSection =>
+  maybeMenuSection(route) ??
+  behind.map(maybeMenuSection).findLast((section) => section !== undefined) ??
+  "Home";
+
+/** The route of a section of the menu. */
+export const menuSectionRoute = (section: MenuSection): AppRoute => {
+  switch (section) {
+    case "Home":
+      return AppRoute.Home();
+    case "New":
+      return AppRoute.New();
+    case "Genres":
+      return AppRoute.Genres();
+    case "Radio":
+      return AppRoute.Radio();
+  }
+};

@@ -1,6 +1,7 @@
 import { Html } from "@effect/ui/html";
 import { AppRoute } from "../routes.ts";
 import { NAVIGATION_ID } from "../view/documentIds.ts";
+import { AppLink } from "./AppLink.ts";
 import { PressButton } from "./Control.ts";
 import { BREATHES_CLASS, GenresIcon, HomeIcon, NewIcon, RadioIcon, SearchIcon } from "./Icon.ts";
 
@@ -17,9 +18,8 @@ import { BREATHES_CLASS, GenresIcon, HomeIcon, NewIcon, RadioIcon, SearchIcon } 
 // which finds them by their `dock-` names). Beside the page, from 48rem, it
 // is a column of rows, and that is the style sheet's alone.
 //
-// NOTE: each item's link is a plain address, printed from the route: the
-// shell hears the press and holds the page until it can take the screen
-// (navigation rule 1), which comes with the shell.
+// NOTE: each item's link is an `AppLink`: the shell hears the press and
+// holds the page until it can take the screen (navigation rule 1).
 
 /** The sections of the navigation's menu. Search is a section too, and stands apart from them. */
 export type MenuSection = "Home" | "New" | "Genres" | "Radio";
@@ -35,11 +35,11 @@ const DESTINATIONS: ReadonlyArray<Destination> = ["Home", "New", "Genres", "Radi
 const isDestination = (tag: AppRoute["_tag"]): tag is Destination =>
   tag === "Home" || tag === "New" || tag === "Genres" || tag === "Radio" || tag === "Search";
 
-const MENU_HREFS: Readonly<Record<MenuSection, string>> = {
-  Home: AppRoute.print(AppRoute.Home()),
-  New: AppRoute.print(AppRoute.New()),
-  Genres: AppRoute.print(AppRoute.Genres()),
-  Radio: AppRoute.print(AppRoute.Radio()),
+const MENU_ROUTES: Readonly<Record<MenuSection, AppRoute>> = {
+  Home: AppRoute.Home(),
+  New: AppRoute.New(),
+  Genres: AppRoute.Genres(),
+  Radio: AppRoute.Radio(),
 };
 
 /**
@@ -47,14 +47,15 @@ const MENU_HREFS: Readonly<Record<MenuSection, string>> = {
  * listener last had in its field, so it is found as it was left: the same
  * text in the field and, under it, what the catalog found for it.
  */
-const hrefOf = (destination: Destination, maybeSearchText: string | undefined): string =>
+export const destinationRoute = (
+  destination: Destination,
+  maybeSearchText: string | undefined,
+): AppRoute =>
   destination === "Search"
-    ? AppRoute.print(
-        maybeSearchText === undefined
-          ? AppRoute.Search()
-          : AppRoute.Search({ search: { q: maybeSearchText } }),
-      )
-    : MENU_HREFS[destination];
+    ? maybeSearchText === undefined
+      ? AppRoute.Search()
+      : AppRoute.Search({ search: { q: maybeSearchText } })
+    : MENU_ROUTES[destination];
 
 const DESTINATION_ICONS: Readonly<Record<Destination, typeof HomeIcon>> = {
   Home: HomeIcon,
@@ -195,6 +196,8 @@ export type DockOf<M> = Readonly<{
   maybeSearchText: string | undefined;
   /** What a press of the circle says. */
   onShowNavigation: M;
+  /** What a plain press of an item says: that the listener chose its page. */
+  onLink: (route: AppRoute) => M;
 }>;
 
 /**
@@ -254,9 +257,8 @@ const Item = <M>(h: Html.H<M>, dock: DockOf<M>, destination: Destination) => {
           ),
     )
     .children(
-      h.a
+      AppLink(h, destinationRoute(destination, dock.maybeSearchText), dock.onLink)
         .attrs({
-          href: hrefOf(destination, dock.maybeSearchText),
           "aria-current": isCurrent ? "page" : undefined,
           "data-current": isCurrent ? "" : undefined,
           "aria-busy": loading ? "true" : "false",

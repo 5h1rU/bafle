@@ -1,6 +1,9 @@
-import type { View } from "@effect/ui";
+import { Command, Component, type View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
-import type { TurnWay } from "../../turn.ts";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import { type Span, TurnWay, turnedFrom } from "../../turn.ts";
 import { BackIcon, ForwardIcon } from "./Icon.ts";
 
 // A ROW TURNED BY ITS ARROWS
@@ -122,3 +125,49 @@ export const Turning = <M>(
       Arrow(h, rowId, options.of, "Onward", options.onTurn("Onward")),
     );
 };
+
+// TURNING A ROW
+
+/** How far in from its edges a row keeps what it snaps to: the page's own margin. */
+const insetOf = (value: string): number => {
+  const inset = Number.parseFloat(value);
+  return Number.isNaN(inset) ? 0 : inset;
+};
+
+/**
+ * Turns a row that goes on sideways a screenful, as one of its arrows asks:
+ * the row is scrolled to where `turnedFrom` says, a piece at its leading
+ * edge, and at once for a listener who asked for less motion. A row with no
+ * more that way, or one that has left the document, stays as it is. The
+ * Foldkit app's (`TurnRow` in `src/command.ts`).
+ *
+ * NOTE: where a row stands is the document's and no part of the Model: the
+ * arrow is heard by the page that draws the row, and the row is turned here.
+ */
+export const TurnRow = Command.make(
+  "TurnRow",
+  { args: { rowId: Schema.String, way: TurnWay } },
+  ({ rowId, way }) =>
+    Effect.sync(() => {
+      const row = document.getElementById(rowId);
+      if (row === null) {
+        return;
+      }
+      const style = getComputedStyle(row);
+      const lead = insetOf(style.scrollPaddingInlineStart);
+      const edge = row.getBoundingClientRect().left - row.scrollLeft;
+      const pieces = Array.from(row.children, (piece): Span => {
+        const box = piece.getBoundingClientRect();
+        return { from: box.left - edge, to: box.right - edge };
+      });
+      const seen: Span = {
+        from: row.scrollLeft + lead,
+        to: row.scrollLeft + row.clientWidth - insetOf(style.scrollPaddingInlineEnd),
+      };
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      Option.match(turnedFrom(way, pieces, seen), {
+        onNone: () => undefined,
+        onSome: (from) => row.scrollTo({ left: from - lead, behavior }),
+      });
+    }).pipe(Effect.as(Component.noop)),
+);

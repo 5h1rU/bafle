@@ -1,12 +1,19 @@
-import type { View } from "@effect/ui";
+import { Router, type View } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
+import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import { expect } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import type { Box, Piece, Scheme, ScreenName, Stage } from "../visual/frame.ts";
 import { frameDrawn, pictured } from "../visual/picture.ts";
+import type { Scenario, Step } from "../visual/scenarios.ts";
+import { App } from "../../src/ui/App.ts";
+import { AppRoute } from "../../src/ui/routes.ts";
+import { type CatalogScript, makeFakes, withHeldClock } from "./layers.ts";
 
 // DRAWING ONE PIECE OF THE APP, BY EFFECT UI, TO LOOK AT IT
 
@@ -252,4 +259,144 @@ export const pieceLooksAs = async (name: string, drawing: PieceDrawing): Promise
       return ground;
     },
   );
+};
+
+// DRAWING THE WHOLE APP, BY EFFECT UI, TO LOOK AT IT
+
+// The shell and the pages it holds, played a scenario (`test/visual/scenarios.ts`)
+// as the Foldkit app's driver plays it (`reached` in `test/visual/draw.ts`):
+// opened at the scenario's address over a Router of its own
+// (`Router.memory`), with a catalog that answers as the scenario says and the
+// other fakes of `layers.ts`, under a clock that stands still. Each step is
+// taken as the listener takes it, in the document, once what the app is
+// doing has come to rest; the picture is then taken under the same name as
+// the Foldkit app's.
+
+/** How many frames in a row the app has to stand still in to have come to rest. */
+const RESTING_FRAMES = 8;
+
+/** How long the app is given to come to rest before the drawing fails. */
+const RESTS_WITHIN_MS = 5000;
+
+/**
+ * Resolves once the app's Model and what it drew have stood still for
+ * `RESTING_FRAMES` frames: the catalog has answered all it answers, the
+ * pictures it waits for are ready, and everything that comes of that is
+ * drawn. What waits on the clock never comes, since the clock stands still.
+ */
+const cameToRest = (model: () => unknown, container: HTMLElement): Promise<void> =>
+  new Promise((resolve, reject) => {
+    const started = performance.now();
+    let last = "";
+    let still = 0;
+    const look = () => {
+      const now = `${JSON.stringify(model())}${container.innerHTML}`;
+      still = now === last ? still + 1 : 0;
+      last = now;
+      if (still >= RESTING_FRAMES) resolve();
+      else if (performance.now() - started > RESTS_WITHIN_MS) {
+        reject(new Error("The app did not come to rest"));
+      } else requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+
+/** The link to `path` on the page on screen, or in the navigation: one no kept page holds. */
+const linkTo = (container: HTMLElement, path: string): HTMLAnchorElement => {
+  const found = Array.from(container.querySelectorAll<HTMLAnchorElement>("a[href]")).find(
+    (link) => link.getAttribute("href") === path && link.closest("[inert]") === null,
+  );
+  if (found === undefined) {
+    throw new Error(`Nothing on screen links to ${path}`);
+  }
+  return found;
+};
+
+/** One step of a scenario, taken in the document as the listener would take it. */
+const take = (step: Step, container: HTMLElement): void => {
+  switch (step.step) {
+    case "PressedLink":
+      linkTo(container, step.path).click();
+      return;
+    default:
+      // NOTE: the player, its menus and the rows' menus come with the steps
+      // of the move that port them (14 to 17).
+      throw new Error(`The Effect UI app cannot take ${step.step} yet`);
+  }
+};
+
+export type AppDrawing = Readonly<{
+  scenario: Scenario;
+  screen: ScreenName;
+  scheme?: Scheme | undefined;
+  arrange?: ((root: HTMLElement) => Promise<void> | void) | undefined;
+}>;
+
+/**
+ * Draws the Effect UI app as the scenario leaves it, on a screen of the size
+ * named, and compares what is seen with the picture kept under `name`: the
+ * Foldkit app's own picture of the same state.
+ */
+export const appLooksAs = async (name: string, drawing: AppDrawing): Promise<void> => {
+  const { screen, scheme = "light", arrange } = drawing;
+  const script: CatalogScript = drawing.scenario.catalog;
+  const fakes = makeFakes(script);
+  let model: () => unknown = () => undefined;
+
+  await pictured(
+    name,
+    {
+      screen,
+      scheme,
+      arrange:
+        arrange === undefined
+          ? undefined
+          : async (root) => {
+              await arrange(root);
+              await cameToRest(model, root);
+            },
+    },
+    async (container) => {
+      const mounted = Promise.withResolvers<void>();
+      const running = Effect.runFork(
+        Effect.gen(function* () {
+          const root = yield* BrowserHost.mountEffect(App, Router.props(AppRoute), container);
+          model = root.model;
+          mounted.resolve();
+          return yield* Effect.never;
+        }).pipe(
+          Effect.scoped,
+          Effect.provide(
+            Layer.mergeAll(
+              Router.memory({ routes: AppRoute, url: drawing.scenario.url }),
+              fakes.layer,
+            ),
+          ),
+          withHeldClock,
+        ),
+      );
+      await mounted.promise;
+      await cameToRest(model, container);
+      for (const step of drawing.scenario.steps ?? []) {
+        take(step, container);
+        await cameToRest(model, container);
+      }
+      return { dispose: () => Effect.runPromise(Fiber.interrupt(running)) };
+    },
+    async (container) => {
+      const shell = container.querySelector("[data-navigation]");
+      if (!(shell instanceof HTMLElement)) {
+        throw new Error("The app drew no shell");
+      }
+      return shell;
+    },
+  );
+};
+
+/**
+ * The control called `name` pressed, as a listener would press it, as the
+ * Foldkit app's driver presses it (`pressed` in `test/visual/draw.ts`).
+ */
+export const pressed = (name: string | RegExp) => async (): Promise<void> => {
+  await userEvent.click(page.getByRole("button", { name }));
 };

@@ -317,6 +317,7 @@ describe("the navigation is drawn as the Foldkit app draws it", () => {
           inCircle: foldkit.inCircle,
           maybeSearchText: foldkit.maybeSearchText,
           onShowNavigation: "ShowNavigation",
+          onLink: () => "ClickedLink",
         }),
       );
 

@@ -7,6 +7,7 @@ import type { StationId, StationSummary } from "@bafle/domain/Catalog/Station";
 import type { Html } from "@effect/ui/html";
 import * as Option from "effect/Option";
 import { AppRoute } from "../routes.ts";
+import { AppLink } from "./AppLink.ts";
 import { TILES_AT_ONCE } from "../view/firstPictures.ts";
 import { type Presence, TILE_ATTRIBUTES, type TileKind } from "../view/layout.ts";
 import {
@@ -35,9 +36,8 @@ export type { TileState } from "./Record.ts";
 // and the way to its page. The Foldkit app's (`tileOf` and `tileView` in
 // `src/view/shelf.ts`), with its class lists whole.
 //
-// NOTE: the tile's link is a plain address, printed from the route: the
-// shell hears the press and holds the page until it can take the screen
-// (navigation rule 1), which comes with the shell.
+// NOTE: the tile's link is an `AppLink`: the shell hears the press and holds
+// the page until it can take the screen (navigation rule 1).
 
 /**
  * One thing on a shelf: what it shows, the two lines it says of it, where it
@@ -52,7 +52,7 @@ export type TileOf = Readonly<{
   subtitle: string;
   maybeArtwork: Option.Option<CatalogArtwork>;
   /** Where the tile leads: the page of what it shows. */
-  href: string;
+  route: AppRoute;
   /** Where that page stands: at rest, on its way while the page the tile is on is held, or failed to be asked. */
   state: TileState;
   /** What its picture carries to travel to the page the tile leads to. */
@@ -88,7 +88,7 @@ const tileOf = (
     title: string;
     subtitle: string;
     picture: CatalogArtwork | null;
-    href: string;
+    route: AppRoute;
     state: TileState;
   }>,
 ): TileOf => ({
@@ -97,7 +97,7 @@ const tileOf = (
   title: thing.title,
   subtitle: thing.subtitle,
   maybeArtwork: Option.fromNullishOr(thing.picture),
-  href: thing.href,
+  route: thing.route,
   state: thing.state,
   flight: pictureFlightStyle(kind, thing.id, presence),
 });
@@ -111,7 +111,7 @@ export const albumTile =
       title: album.title,
       subtitle: album.artist.name,
       picture: album.cover,
-      href: AppRoute.print(AppRoute.Album({ params: { albumId: album.id } })),
+      route: AppRoute.Album({ params: { albumId: album.id } }),
       state: stateOf(album.id),
     });
 
@@ -124,7 +124,7 @@ export const playlistTile =
       title: playlist.title,
       subtitle: playlist.curator,
       picture: playlist.picture,
-      href: AppRoute.print(AppRoute.Playlist({ params: { playlistId: playlist.id } })),
+      route: AppRoute.Playlist({ params: { playlistId: playlist.id } }),
       state: stateOf(playlist.id),
     });
 
@@ -137,7 +137,7 @@ export const artistTile =
       title: artist.name,
       subtitle: "Artist",
       picture: artist.picture,
-      href: AppRoute.print(AppRoute.Artist({ params: { artistId: artist.id } })),
+      route: AppRoute.Artist({ params: { artistId: artist.id } }),
       state: stateOf(artist.id),
     });
 
@@ -150,7 +150,7 @@ export const genreTile =
       title: genre.name,
       subtitle: "",
       picture: genre.picture,
-      href: AppRoute.print(AppRoute.Genre({ params: { genreId: genre.id } })),
+      route: AppRoute.Genre({ params: { genreId: genre.id } }),
       state: stateOf(genre.id),
     });
 
@@ -163,7 +163,7 @@ export const stationTile =
       title: station.title,
       subtitle: "",
       picture: station.picture,
-      href: AppRoute.print(AppRoute.Station({ params: { stationId: station.id } })),
+      route: AppRoute.Station({ params: { stationId: station.id } }),
       state: stateOf(station.id),
     });
 
@@ -250,6 +250,8 @@ export const Tile = <M>(
     shape: ArtworkShape;
     layout: TileLayout;
     loading: PictureLoading;
+    /** What a plain press of the tile says: that the listener chose the page it leads to. */
+    onLink: (route: AppRoute) => M;
   }>,
 ) => {
   const { tile } = options;
@@ -257,11 +259,10 @@ export const Tile = <M>(
     .key(tile.id)
     .class(TILE_LAYOUTS[options.layout])
     .children(
-      h.a
+      AppLink(h, tile.route, options.onLink)
         .attrs({
           "aria-busy": tile.state === "Opening" ? "true" : "false",
           [`data-${TILE_ATTRIBUTES[tile.kind]}`]: tile.id,
-          href: tile.href,
         })
         .class(TILE_LINK_CLASS)
         .children(TileContent(h, tile, options.shape, options.loading)),
