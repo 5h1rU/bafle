@@ -127,7 +127,8 @@ export const LINE_ATTRIBUTE = "marquee-line";
 /** A line fits when it is no wider than its place, give or take the rounding of a layout. */
 const FITS_WITHIN_PIXELS = 0.5;
 
-const MEASURES_AFTER = Duration.millis(120);
+/** How long a line has to keep its width before it is measured. */
+export const MEASURES_AFTER = Duration.millis(120);
 
 const pixels = (length: string): number => {
   const parsed = Number.parseFloat(length);

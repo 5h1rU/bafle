@@ -23,6 +23,7 @@ import { TrackListPlaceholder } from "../components/Placeholders.ts";
 import { TrackList, type TrackListOf } from "../components/TrackList.ts";
 import { ExplicitMarker } from "../components/TrackRow.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
+import { PlayerProvider } from "../player/PlayerProvider.ts";
 import { AlbumDetail } from "../queries/AlbumDetail.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
 import { SECTION_HEADING_CLASS } from "../view/layout.ts";
@@ -35,7 +36,7 @@ import {
   showsPlaceholders,
   titleOnScreen,
 } from "./detail.ts";
-import { ListRow } from "./rows.ts";
+import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult } from "./section.ts";
 
 // AN ALBUM
@@ -239,7 +240,12 @@ const Toolbar = <M>(h: Html.H<M>, album: Album) =>
       ),
   );
 
-const Found = (h: Html.H<AlbumPageMessage>, album: Album, props: AlbumPageProps) =>
+const Found = (
+  h: Html.H<AlbumPageMessage>,
+  album: Album,
+  props: AlbumPageProps,
+  player: PlayerReads,
+) =>
   h.div.class("album-detail").children(
     Toolbar(h, album),
     Head(h, album, props.presence),
@@ -257,6 +263,7 @@ const Found = (h: Html.H<AlbumPageMessage>, album: Album, props: AlbumPageProps)
                 from: FROM,
                 presence: props.presence,
                 rows: props.rows,
+                player,
                 tracks: album.tracks,
                 albumArtistId: album.artist.id,
                 messages: AlbumPageMessage,
@@ -283,6 +290,7 @@ export const AlbumPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: AlbumPageMessage,
   events: AlbumPageEvents,
+  reads: { player: PlayerProvider },
   queries: {
     album: {
       query: AlbumDetail,
@@ -297,9 +305,13 @@ export const AlbumPageNoDeps = Html.component({
       ClickedLink: ({ route }) => $.emit(AlbumPageEvents.RequestedPage({ route })),
       ClickedTryAgain: () => $.emit(AlbumPageEvents.RequestedTryAgain()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
-      ClickedRow: ({ trackId, list }) => $.emit(AlbumPageEvents.RequestedPlay({ trackId, list })),
+      ClickedRow: (pressed) => $.send(PlayerProvider, ROW_REQUESTS.ClickedRow(pressed)),
       ChoseRowAction: ({ track, action }) =>
         $.emit(AlbumPageEvents.ChoseRowAction({ track, action })),
+      QueuedTrack: (queued) =>
+        $.send(PlayerProvider, ROW_REQUESTS.QueuedTrack(queued)).emit(
+          AlbumPageEvents.QueuedTrack(queued),
+        ),
       RequestedOpenRowMenu: ({ menuId }) =>
         $.emit(AlbumPageEvents.RequestedOpenRowMenu({ menuId })),
       RequestedCloseRowMenu: () => $.emit(AlbumPageEvents.RequestedCloseRowMenu()),
@@ -324,7 +336,7 @@ export const AlbumPageNoDeps = Html.component({
       {
         result,
         placeholder: () => Placeholder(h),
-        found: (album) => Found(h, album, h.props),
+        found: (album) => Found(h, album, h.props, h.reads.player),
         onTryAgain: AlbumPageMessage.ClickedTryAgain(),
       },
     );

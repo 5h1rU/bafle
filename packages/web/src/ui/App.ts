@@ -1,5 +1,6 @@
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
-import { TrackSummary } from "@bafle/domain/Catalog/Track";
+import { AlbumId } from "@bafle/domain/Catalog/Album";
+import { TrackId, TrackSummary } from "@bafle/domain/Catalog/Track";
 import {
   Command,
   Component,
@@ -11,6 +12,7 @@ import {
   type View,
 } from "@effect/ui";
 import { Html, HtmlSubscription } from "@effect/ui/html";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -39,10 +41,21 @@ import { NOT_FOUND_TITLE, NotFoundPage } from "./pages/NotFoundPage.ts";
 import { PlaylistPage } from "./pages/PlaylistPage.ts";
 import { StationPage } from "./pages/StationPage.ts";
 import { TrackPage } from "./pages/TrackPage.ts";
-import { AlbumRow, PageRefusal, RowActionSchema, type RowsOf } from "./pages/rows.ts";
+import {
+  AlbumRow,
+  PageRefusal,
+  QueuedRow,
+  RowPageAction,
+  type RowsOf,
+  queuedPlaceOf,
+} from "./pages/rows.ts";
 import { RadioPage } from "./pages/RadioPage.ts";
 import { SearchPage, TYPING_PAUSE } from "./pages/SearchPage.ts";
 import type { SectionProps } from "./pages/section.ts";
+import { Island } from "./player/Island.ts";
+import { PlayerAction } from "./player/PlayerMenu.ts";
+import { PlayerCommands, PlayerProvider, canEnqueue } from "./player/PlayerProvider.ts";
+import type { Light, Session } from "./player/session.ts";
 import { REPLY_TIMEOUT } from "./queries/asking.ts";
 import { CatalogQueries } from "./queries/catalogLayer.ts";
 import { type PageQueries, isMissing, pageEntryOf } from "./queries/pages.ts";
@@ -69,6 +82,7 @@ import { NAVIGATION_ID, SEARCH_FIELD_ID, pageIdOf } from "./view/documentIds.ts"
 import { firstPicturesOf } from "./view/firstPictures.ts";
 import { type Presence, TILE_ATTRIBUTES, TRACK_ROW_ATTRIBUTE } from "./view/layout.ts";
 import { preparePictures } from "./view/pictures.ts";
+import { QueuePlace } from "./view/track.ts";
 
 // THE SHELL
 
@@ -82,9 +96,9 @@ import { preparePictures } from "./view/pictures.ts";
 // of each page as it asked (`held`, `refused`), which is what the listener
 // did and what decides where the screen goes (navigation rules 1 to 7).
 //
-// NOTE: the player comes in step 15 of the move: until then a row pressed,
-// the Play control of a track's page and the queueing a row's menu offers
-// are heard and left at that.
+// The player (`player/PlayerProvider.ts`) is round all of it: what is drawn
+// in it reads what plays, and sends it what is to play. The shell hears of
+// the player only which track it holds.
 
 // MODEL
 
@@ -100,7 +114,14 @@ type Entrance = typeof Entrance.Type;
  */
 const Awaiting = UiSchema.TaggedEnum({
   Nothing: {},
-  Intention: { route: AppRoute, viaKeyboard: Schema.Boolean },
+  // NOTE: `onPage` marks a page asked for from where there is no room to
+  // say how it went, the island's menu: it takes the screen with whatever
+  // there is to say of it.
+  Intention: {
+    route: AppRoute,
+    viaKeyboard: Schema.Boolean,
+    onPage: Schema.optionalKey(Schema.Literal(true)),
+  },
   Arrival: { route: AppRoute, entrance: Entrance, viaKeyboard: Schema.Boolean },
 });
 type Awaiting = typeof Awaiting.Type;
@@ -159,6 +180,10 @@ export const AppModel = Schema.Struct({
    * could not be opened.
    */
   albumRows: Schema.Record(Schema.String, AlbumRow),
+  /** The row, or the track's page, whose track has just been queued: its control shows it for a moment. */
+  queued: Schema.NullOr(QueuedRow),
+  /** The track the player holds, as the player told it (`ChangedPlayerTrack`): until there is one there is no island. */
+  playingTrackId: Schema.NullOr(TrackId),
 });
 export type AppModel = typeof AppModel.Type;
 
@@ -172,7 +197,13 @@ export const AppMessage = UiSchema.TaggedEnum({
   RequestedCloseAbout: {},
   RequestedOpenRowMenu: { menuId: Schema.String },
   RequestedCloseRowMenu: {},
-  ChoseRowAction: { from: Schema.String, track: TrackSummary, action: RowActionSchema },
+  ChoseRowAction: { from: Schema.String, track: TrackSummary, action: RowPageAction },
+  /** A track was sent to the player's queue, from a row's menu or from its own page. */
+  QueuedRowTrack: { from: Schema.String, track: TrackSummary, place: QueuePlace },
+  CompletedWaitToClearQueued: {},
+  ChangedPlayerTrack: { trackId: TrackId },
+  /** Something was chosen from the island's menu, for the track the player holds. */
+  ChoseIslandAction: { action: PlayerAction, trackId: TrackId, albumId: AlbumId },
   SucceededOpenPage: { route: AppRoute, forScreen: Schema.Boolean, missing: Schema.Boolean },
   FailedOpenPage: { route: AppRoute, forScreen: Schema.Boolean, error: CatalogError },
   SucceededRefreshPage: { route: AppRoute },
@@ -267,6 +298,10 @@ const isChosenFromTile = (model: AppModel, route: AppRoute): boolean =>
   route._tag === "Genre" ||
   route._tag === "Station";
 
+/** Whether what is awaited is a page that takes the screen with whatever there is to say of it. */
+const isSaidOnPage = (awaiting: Awaiting): boolean =>
+  awaiting._tag === "Intention" && awaiting.onPage === true;
+
 /**
  * The track of the row a page was asked from, when a row asked for it: a
  * track's page is opened from its row's menu, and an album's is when a row
@@ -307,6 +342,7 @@ type AppCommand =
   | ReturnType<typeof LetGoOfBrowserDrawing.make>
   | ReturnType<typeof WaitForTypingPause.make>
   | ReturnType<typeof LetGoOfSearchField.make>
+  | ReturnType<typeof WaitToClearQueued.make>
   | ReturnType<typeof pushed>
   | ReturnType<typeof patchedSearch>;
 
@@ -659,7 +695,7 @@ const noteRefused = (model: AppModel, route: AppRoute, error: CatalogError): App
  * could not be asked stays behind its tile, which says so, and the focus
  * stays on it; one the catalog does not have takes the screen to say so. A
  * section takes the screen with its failure: a navigation item has no room
- * to state one.
+ * to state one, and neither has the island's menu.
  */
 const answerAwaited =
   (route: AppRoute, failed: boolean): Step =>
@@ -667,6 +703,7 @@ const answerAwaited =
     const awaited = model.awaiting;
     const settled = evolve(model, { awaiting: Awaiting.Nothing() });
     if (awaited._tag === "Arrival") return showPage(route, awaited.entrance)(settled);
+    if (isSaidOnPage(awaited)) return commit(route, model.route)(settled);
     const rowTrack = maybeAskingRowTrack(model, route);
     if (rowTrack !== undefined) {
       if (!failed && refusalOf(model, route) !== "Missing") {
@@ -689,12 +726,11 @@ const answerAwaited =
  * it. An album the catalog is known not to have is no longer something to
  * open, so asking for it changes nothing.
  */
-// NOTE: queueing comes with the player (step 15 of the move).
 const chooseFromRow = (
   model: AppModel,
   from: string,
   track: TrackSummary,
-  action: typeof RowActionSchema.Type,
+  action: RowPageAction,
 ): Outcome => {
   switch (action) {
     case "OpenSong":
@@ -709,11 +745,70 @@ const chooseFromRow = (
             }),
           );
     }
-    case "PlayNext":
-    case "AddToQueue":
-      return done(model);
   }
 };
+
+/**
+ * A track was put in the queue from a row's menu, or from its own page: the
+ * control it was asked from shows that it was done, for a moment. What the
+ * player would not queue was not, and nothing is shown.
+ */
+const showQueued = (
+  model: AppModel,
+  from: string,
+  track: TrackSummary,
+  place: QueuePlace,
+): Outcome =>
+  canEnqueue(track, model.playingTrackId)
+    ? giving(
+        evolve(model, { queued: { from, trackId: track.id, place } }),
+        WaitToClearQueued.make({}),
+      )
+    : done(model);
+
+/**
+ * A page chosen from the island's menu, where there is no row or tile to say
+ * how it went: followed as a link to it would be, and it takes the screen
+ * with whatever there is to say of it, the catalog's failure to answer among
+ * that.
+ */
+const followOnPage =
+  (route: AppRoute): Step =>
+  (model) =>
+    combine(model, [
+      follow(route),
+      (followed) =>
+        done(
+          followed.awaiting._tag === "Intention" && isSameRoute(followed.awaiting.route, route)
+            ? evolve(followed, { awaiting: { ...followed.awaiting, onPage: true } })
+            : followed,
+        ),
+    ]);
+
+/**
+ * What was chosen from the island's menu, on a desktop's screen, where the
+ * player does not expand: the page of the album the track it holds is on,
+ * which no row asked for, or that track's own page.
+ */
+const chooseFromIsland = (
+  model: AppModel,
+  action: PlayerAction,
+  { trackId, albumId }: Readonly<{ trackId: TrackId; albumId: AlbumId }>,
+): Outcome => {
+  if (action === "SongDetails") {
+    return followOnPage(AppRoute.Track({ params: { trackId } }))(model);
+  }
+  const route = AppRoute.Album({ params: { albumId } });
+  return followOnPage(route)(forgetAlbumRow(model, route));
+};
+
+/**
+ * The menu draws back to make room for the island, which comes down into
+ * the row it leaves: with nothing played there is no island, and the menu
+ * stays whole however far the page goes (navigation rule 11).
+ */
+const drawnBack = (model: AppModel): AppModel =>
+  model.playingTrackId === null ? model : evolve(model, { navigation: "Minimized" });
 
 /**
  * An album chosen by a link, its tile's or any other, was not asked from a
@@ -830,6 +925,10 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
     RequestedOpenRowMenu: ({ menuId }) => done(evolve(model, { openRowMenu: menuId })),
     RequestedCloseRowMenu: () => done(evolve(model, { openRowMenu: null })),
     ChoseRowAction: ({ from, track, action }) => chooseFromRow(model, from, track, action),
+    QueuedRowTrack: ({ from, track, place }) => showQueued(model, from, track, place),
+    CompletedWaitToClearQueued: () => done(evolve(model, { queued: null })),
+    ChangedPlayerTrack: ({ trackId }) => done(evolve(model, { playingTrackId: trackId })),
+    ChoseIslandAction: ({ action, ...held }) => chooseFromIsland(model, action, held),
     SucceededOpenPage: ({ route, missing }) => {
       const held = noteHeld(model, route, missing);
       return isAwaited(model, route) ? answerAwaited(route, false)(held) : done(held);
@@ -860,13 +959,14 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
               lastNoticeReason: "Offline",
             }),
           ),
-    // NOTE: the menu draws back only to make room for the island; with
-    // nothing played there is none (navigation rule 11). The player comes in
-    // step 15, and with it the island.
-    ScrolledDown: () => done(model),
+    ScrolledDown: () => done(drawnBack(model)),
     ScrolledToTop: () => done(evolve(model, { navigation: "Open" })),
+    // NOTE: a page gone back to is found as it was left, scrolled where the
+    // listener left it, and the navigation beside it the same way: drawn back
+    // over a page left below its top, whole over one left at it. How it stood
+    // on the pages between says nothing of this one.
     MeasuredReturnedPage: ({ top }) =>
-      done(top <= TOP_WITHIN_PIXELS ? evolve(model, { navigation: "Open" }) : model),
+      done(top <= TOP_WITHIN_PIXELS ? evolve(model, { navigation: "Open" }) : drawnBack(model)),
     ChangedSearchText: ({ text }) => followText(text)(model),
     // NOTE: the field keeps the focus, which its control would otherwise
     // take away with it as it goes.
@@ -910,14 +1010,17 @@ export const routeArtwork = (route: AppRoute): string | undefined =>
  * list is a step deeper, and going back to the list a step back, with the
  * name of the picture the two share. Whether the outgoing screen has that
  * picture only the document knows, so the host decides between a flight and
- * a page that comes over the list (`entry.ts`). Read from the two Models and
- * not from the message, since several messages can share one frame.
+ * a page that comes over the list (`viewTransitions.ts`). Read from the two
+ * Models and not from the message, since several messages can share one
+ * frame.
  *
  * Nothing is drawn moving for the keys, nor for a window made wider or
  * narrower, nor for a change within one page.
  */
 // NOTE: the Foldkit app's `viewTransition` (`src/main.ts`), for the pages.
-// The player's transitions come with the player (steps 15 to 17).
+// A track put in the player is the player's to ask for
+// (`trackTransitionOf`), and is no change of page. The expanded player's and
+// the queue's come with them (steps 16 and 17).
 export const transitionOf = (
   before: AppModel,
   after: AppModel,
@@ -1125,6 +1228,14 @@ export const LetGoOfSearchField = Command.make("LetGoOfSearchField", {}, () =>
   ),
 );
 
+/** How long a row's control, or a track's page's, shows that its track was queued. */
+export const QUEUED_SHOWS_FOR = Duration.millis(1600);
+
+/** A track queued after another starts the wait again (`switch`), so the moment that ends is always the last one's. */
+export const WaitToClearQueued = Command.make("WaitToClearQueued", { mode: "switch" }, () =>
+  Effect.as(Effect.sleep(QUEUED_SHOWS_FOR), AppMessage.CompletedWaitToClearQueued()),
+);
+
 /**
  * Gives the focus to what `selector` finds, else to what `orElse` finds:
  * the page taking the screen, the tile the listener left a list by, the
@@ -1311,46 +1422,6 @@ const UnlockSound = Mount.make("UnlockSound", {}, (_element: HTMLElement) =>
   }),
 );
 
-/**
- * The rules that give a picture its name in a view transition while its
- * flight is under way: the Foldkit app's `artworkFlightRules`
- * (`src/view/artwork.ts`), which is a `style` element, kept here in a
- * constructed sheet, since Effect UI has no `style` element
- * (`EFFECT_UI_MIGRATION.md`, step 3).
- */
-const KeepFlightRules = Mount.make(
-  "KeepFlightRules",
-  { args: { names: Schema.Array(Schema.String) } },
-  (_element: HTMLElement, { names }, changes) =>
-    Effect.gen(function* () {
-      const rulesOf = (all: ReadonlyArray<string>): string =>
-        all
-          .map(
-            (name) =>
-              `:root:active-view-transition-type(${name}) [data-flight="${name}"] { view-transition-name: ${name} !important; }`,
-          )
-          .join("\n");
-      const sheet = yield* Effect.acquireRelease(
-        Effect.sync(() => {
-          const made = new CSSStyleSheet();
-          document.adoptedStyleSheets = [...document.adoptedStyleSheets, made];
-          return made;
-        }),
-        (made) =>
-          Effect.sync(() => {
-            document.adoptedStyleSheets = document.adoptedStyleSheets.filter(
-              (each) => each !== made,
-            );
-          }),
-      );
-      sheet.replaceSync(rulesOf(names));
-      yield* Stream.runForEach(changes, (changed) =>
-        Effect.sync(() => sheet.replaceSync(rulesOf(changed.names))),
-      );
-      return yield* Effect.never;
-    }),
-);
-
 // VIEW
 
 const APP_NAME = "Bafle";
@@ -1380,13 +1451,29 @@ const PAGE_NAMES: Readonly<Record<AppRoute["_tag"], string>> = {
 const pageName = (route: AppRoute): string => PAGE_NAMES[route._tag];
 
 /**
- * The page said to be loading. Said to assistive technology, which sees
- * neither the record turning nor the swap: that the chosen page is on its
- * way, that a tile's page could not open, and which page is on screen.
+ * The page said to be loading. A track opened from a row is left out, and so
+ * is an album asked from one: the row says that it is opening, and how that
+ * ended, so the two never speak of the same thing at once. A page chosen
+ * from the island's menu has no row to say it.
+ */
+const maybeAnnouncedDestination = (model: AppModel): AppRoute | undefined => {
+  const headedFor = maybeHeadedFor(model);
+  return headedFor !== undefined &&
+    model.awaiting._tag === "Intention" &&
+    !isSaidOnPage(model.awaiting) &&
+    maybeAskingRowTrack(model, headedFor) !== undefined
+    ? undefined
+    : headedFor;
+};
+
+/**
+ * Said to assistive technology, which sees neither the record turning nor
+ * the swap: that the chosen page is on its way, that a tile's page could not
+ * open, and which page is on screen.
  */
 const pageStatus = (model: AppModel): string => {
-  const headedFor = maybeHeadedFor(model);
-  if (headedFor !== undefined) return `Loading ${pageName(headedFor)}`;
+  const announced = maybeAnnouncedDestination(model);
+  if (announced !== undefined) return `Loading ${pageName(announced)}`;
   if (model.maybeFailedTile !== null) {
     const failed = AppRoute.parse(model.maybeFailedTile);
     const refusal = model.refused[model.maybeFailedTile];
@@ -1443,7 +1530,9 @@ const PagePlace = <M>(h: Html.H<M>, kind: string, presence: Presence) =>
 /** What the tile a page is on its way for, or failed to be asked for, is: by its address. */
 const tileOpening = (model: AppModel): string | null => {
   const headedFor = maybeHeadedFor(model);
-  return headedFor !== undefined && isChosenFromTile(model, headedFor)
+  return headedFor !== undefined &&
+    isChosenFromTile(model, headedFor) &&
+    !isSaidOnPage(model.awaiting)
     ? addressOf(headedFor)
     : null;
 };
@@ -1456,6 +1545,7 @@ const rowsOf = (model: AppModel): RowsOf => {
     opening: headedFor === undefined ? null : addressOf(headedFor),
     refused: model.refused,
     albumRows: model.albumRows,
+    queued: model.queued,
   };
 };
 
@@ -1497,10 +1587,10 @@ const rowEventsFrom = (from: string) => ({
     action,
   }: {
     readonly track: TrackSummary;
-    readonly action: typeof RowActionSchema.Type;
+    readonly action: RowPageAction;
   }) => AppMessage.ChoseRowAction({ from, track, action }),
-  // NOTE: a row's track is played once the player is moved (step 15).
-  RequestedPlay: () => undefined,
+  QueuedTrack: ({ track, place }: { readonly track: TrackSummary; readonly place: QueuePlace }) =>
+    AppMessage.QueuedRowTrack({ from, track, place }),
 });
 
 /**
@@ -1608,11 +1698,12 @@ const PassingPlace = (h: Html.H<AppMessage>, model: AppModel) => {
             trackId: route.params.trackId,
             presence: "OnScreen",
             refusal: loadErrorOf(model, route) ?? null,
+            queued: Option.getOrNull(queuedPlaceOf(rowsOf(model), "Track", route.params.trackId)),
           },
           onEmit: {
             RequestedTryAgain: () => AppMessage.ClickedTryAgain(),
-            // NOTE: as a row's (`rowEventsFrom`).
-            RequestedPlay: () => undefined,
+            QueuedTrack: ({ track, place }) =>
+              AppMessage.QueuedRowTrack({ from: "Track", track, place }),
           },
         })
       : route._tag === "NotFound"
@@ -1710,6 +1801,101 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel) => {
   ];
 };
 
+/**
+ * Whether a page chosen from the island's menu is on its way: the page of
+ * the album the track the player holds is on, or that track's own. A row can
+ * ask for either too, and then the row is the one to say so.
+ */
+const isIslandsPageOpening = (model: AppModel, { current }: Session): boolean => {
+  const headedFor = maybeHeadedFor(model);
+  if (headedFor?._tag === "Album") {
+    const { albumId } = headedFor.params;
+    return albumId === current.album.id && model.albumRows[albumId] === undefined;
+  }
+  return headedFor?._tag === "Track" && isSaidOnPage(model.awaiting);
+};
+
+/** The island over the foot of the page, once something has been played. */
+const IslandPlace = (
+  h: Html.H<AppMessage>,
+  model: AppModel,
+  player: Readonly<{ session: Session | null; light: Light }>,
+) => {
+  const { session, light } = player;
+  return session === null
+    ? undefined
+    : Island(h, {
+        props: {
+          session,
+          light,
+          screen: model.screen,
+          isPageOpening: model.screen === "Desktop" && isIslandsPageOpening(model, session),
+        },
+        onEmit: {
+          RequestedPage: ({ route }) => AppMessage.ClickedLink({ route }),
+          ChosePlayerAction: ({ action }) =>
+            AppMessage.ChoseIslandAction({
+              action,
+              trackId: session.current.id,
+              albumId: session.current.album.id,
+            }),
+        },
+      });
+};
+
+/**
+ * All that is on screen, drawn inside the player. Once something has been
+ * played the shell says so in `data-player`, which every page reads to
+ * leave room for the island.
+ */
+const Shell = (
+  h: Html.H<AppMessage>,
+  model: AppModel,
+  player: Readonly<{ session: Session | null; light: Light }>,
+) =>
+  h.div
+    .attrs({
+      ...(player.session === null ? {} : { "data-player": "" }),
+      "data-launching": model.launch === "Launching" ? "" : undefined,
+      "data-input": model.inputMethod,
+      [NAVIGATION_ATTRIBUTE]: model.navigation === "Minimized" ? "minimized" : "open",
+    })
+    .class(SHELL_CLASS)
+    .onMount(HoldDockMotion())
+    .children(
+      h.header
+        .class(HEADER_CLASS)
+        .onMount(UnlockSound())
+        .children(
+          h.p
+            .class(
+              "sr-only md:not-sr-only md:px-3 md:pb-6 md:text-2xl md:font-bold md:tracking-tight",
+            )
+            .children(APP_NAME),
+          DockNavigation(h, {
+            onScreen: model.route._tag,
+            headedFor: maybeHeadedFor(model)?._tag,
+            inCircle: circleSectionOf(model.route, model.trail),
+            maybeSearchText: model.maybeSearchText ?? undefined,
+            onShowNavigation: AppMessage.ClickedShowNavigation(),
+            onLink: (route) => AppMessage.ClickedLink({ route }),
+          }),
+          Credit(h),
+        ),
+      h.div.class("relative min-h-0 min-w-0 flex-1").children(
+        h.main.class("absolute inset-0").children(Pages(h, model)),
+        // NOTE: over the page and no part of it: the page does not move
+        // when this comes or is put away.
+        Notice(h, {
+          notice: noticeOf(model),
+          onTryAgain: AppMessage.ClickedTryAgain(),
+          onDismiss: AppMessage.ClickedDismissStaleNotice(),
+        }),
+        IslandPlace(h, model, player),
+      ),
+      Said(h, pageStatus(model)),
+    );
+
 // APP
 
 /**
@@ -1754,6 +1940,8 @@ export const AppNoDeps = Html.component({
       aboutOpen: false,
       openRowMenu: null,
       albumRows: {},
+      queued: null,
+      playingTrackId: null,
     };
     // NOTE: nothing has been on screen yet, so there is no page to hold: the
     // page is shown at once, as placeholders in its shape, and asks for what
@@ -1813,63 +2001,25 @@ export const AppNoDeps = Html.component({
     Head.titleTemplate((title) => `${title} · ${APP_NAME}`),
     Head.title(`${pageName(model.route)} · ${APP_NAME}`),
   ],
-  view: (h, model) => {
-    const headedFor = maybeHeadedFor(model);
-    const artwork = routeArtwork(model.route);
-    return h.div
-      .attrs({
-        "data-launching": model.launch === "Launching" ? "" : undefined,
-        "data-input": model.inputMethod,
-        [NAVIGATION_ATTRIBUTE]: model.navigation === "Minimized" ? "minimized" : "open",
-      })
-      .class(SHELL_CLASS)
-      .onMount(HoldDockMotion())
-      .children(
-        h.header
-          .class(HEADER_CLASS)
-          .onMount(UnlockSound())
-          .children(
-            h.p
-              .class(
-                "sr-only md:not-sr-only md:px-3 md:pb-6 md:text-2xl md:font-bold md:tracking-tight",
-              )
-              .children(APP_NAME),
-            DockNavigation(h, {
-              onScreen: model.route._tag,
-              headedFor: headedFor?._tag,
-              inCircle: circleSectionOf(model.route, model.trail),
-              maybeSearchText: model.maybeSearchText ?? undefined,
-              onShowNavigation: AppMessage.ClickedShowNavigation(),
-              onLink: (route) => AppMessage.ClickedLink({ route }),
-            }),
-            Credit(h),
-          ),
-        h.div.class("relative min-h-0 min-w-0 flex-1").children(
-          h.main
-            .class("absolute inset-0")
-            .onMount(KeepFlightRules({ names: artwork === undefined ? [] : [artwork] }))
-            .children(Pages(h, model)),
-          // NOTE: over the page and no part of it: the page does not move
-          // when this comes or is put away.
-          Notice(h, {
-            notice: noticeOf(model),
-            onTryAgain: AppMessage.ClickedTryAgain(),
-            onDismiss: AppMessage.ClickedDismissStaleNotice(),
-          }),
-        ),
-        Said(h, pageStatus(model)),
-      );
-  },
+  view: (h, model) =>
+    PlayerProvider(h, {
+      props: { screen: model.screen, inputMethod: model.inputMethod },
+      onEmit: {
+        ChangedTrack: ({ trackId }) => AppMessage.ChangedPlayerTrack({ trackId }),
+      },
+      view: (player) => Shell(h, model, player),
+    }),
 });
 
-/** Every query of the catalog, and the shell's Commands over them. */
+/** Every query of the catalog, the shell's Commands over them, and the player's. */
 const AppLayers = Layer.mergeAll(
   CatalogQueries,
   OpenPage.layer.pipe(Layer.provide(CatalogQueries)),
   RefreshPage.layer.pipe(Layer.provide(CatalogQueries)),
   AskAhead.layer.pipe(Layer.provide(CatalogQueries)),
   WaitForTypingPause.layer.pipe(Layer.provide(CatalogQueries)),
+  PlayerCommands,
 );
 
-/** The shell, with the catalog's queries and the Commands that ask them. */
+/** The shell, with the catalog's queries, the Commands that ask them, and the player's. */
 export const App = AppNoDeps.pipe(Component.provide(AppLayers));

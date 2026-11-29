@@ -1,12 +1,13 @@
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 
 // WHAT A TRACK'S ROW HAS TO SHOW OF THE PLAYER
 
 // The Foldkit app's (`playableSource`, `isPlayable`, `TrackStatus` and
-// `QueuePlace` in `src/player/model.ts`), written again with the same values:
-// that module is the Foldkit player's Model, replaced when the player is
-// ported (`EFFECT_UI_MIGRATION.md`, step 15), and these move into it then.
+// `QueuePlace` in `src/player/model.ts`), with the same values. They are
+// the rows' and the pages' as much as the player's (`player/session.ts`),
+// so they stand here, apart from what the player holds.
 
 /**
  * What the engine is given to sound a track: whatever the catalog offers for
@@ -23,18 +24,21 @@ export const isPlayable = (track: TrackSummary): boolean => Option.isSome(playab
  * so that a list is drawn again when one of its tracks changes state and not
  * on every second of progress.
  */
-export type TrackStatus =
-  | "Elsewhere"
-  | "Chosen"
-  | "Starting"
-  | "Sounding"
-  | "Waiting"
-  | "Paused"
-  | "Stopped"
-  | "Failed";
+export const TrackStatus = Schema.Literals([
+  "Elsewhere",
+  "Chosen",
+  "Starting",
+  "Sounding",
+  "Waiting",
+  "Paused",
+  "Stopped",
+  "Failed",
+]);
+export type TrackStatus = typeof TrackStatus.Type;
 
 /** Whether the player holds the track: chosen, sounding or not. */
 export const isInPlayer = (status: TrackStatus): boolean => status !== "Elsewhere";
 
 /** Where in the queue a track is put: right after the current one, or after all the rest. */
-export type QueuePlace = "Next" | "Last";
+export const QueuePlace = Schema.Literals(["Next", "Last"]);
+export type QueuePlace = typeof QueuePlace.Type;

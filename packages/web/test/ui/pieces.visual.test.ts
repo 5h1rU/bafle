@@ -47,7 +47,15 @@ import {
   type TilePage,
   pictureName,
 } from "../visual/pieces.ts";
-import { type Around, type Page, type PieceMessage, type PieceView, pieceLooksAs } from "./draw.ts";
+import * as Scenarios from "../visual/scenarios.ts";
+import {
+  type Around,
+  type Page,
+  type PieceMessage,
+  type PieceView,
+  appLooksAs,
+  pieceLooksAs,
+} from "./draw.ts";
 
 // THE PIECES OF THE EFFECT UI APP, LOOKED AT ONE BY ONE
 
@@ -60,10 +68,12 @@ import { type Around, type Page, type PieceMessage, type PieceView, pieceLooksAs
 
 /**
  * The pieces whose Effect UI view is drawn and held to the Foldkit app's
- * pictures. A tile is drawn on the shelf or in the grid the app draws it in
- * (`Shelf`, `TileGrid`), laid out in the page's column, so its picture holds
- * the list's layout too: a genre's tile is as wide as the Genres grid makes
- * it in that column.
+ * pictures. The island is drawn by the whole app, played the scenario that
+ * reaches its state, and its picture is its piece of that (`IN_APP`). A tile
+ * is drawn on the shelf or in the grid the app draws it in (`Shelf`,
+ * `TileGrid`), laid out in the page's column, so its picture holds the
+ * list's layout too: a genre's tile is as wide as the Genres grid makes it
+ * in that column.
  */
 const PORTED: ReadonlyArray<PieceName> = [
   "tile-album-rest",
@@ -79,6 +89,8 @@ const PORTED: ReadonlyArray<PieceName> = [
   "row-failed",
   "row-no-audio",
   "row-menu-open",
+  "island-sounding-title-fits",
+  "island-sounding-title-travels",
 ];
 
 const RECORDS = { Rest: "behind", Opening: "turning", Failed: "broken" } as const;
@@ -382,6 +394,35 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
   }
 };
 
+type IslandState = Extract<PieceState, Readonly<{ piece: "Island" }>>;
+
+/** The island's element in the app, held to its state. */
+const islandOf =
+  (state: IslandState, screen: ScreenName) =>
+  (root: HTMLElement): ReadonlyArray<Element> => {
+    const island = found(root, '[data-layout="island"]');
+    expect(island.getAttribute("data-playback")).toBe("Sounding");
+    expect(island.textContent).toContain(oneOf(tracks, state.trackId).title);
+    for (const line of ["title", "artist"] as const) {
+      const marquee = found(island, `[data-marquee="${line}"]`);
+      expect(marquee.getAttribute("data-phase")).toBe("Standing");
+      expect(marquee.hasAttribute("data-overflowing")).toBe(
+        state.lines[screen][line] === "Travels",
+      );
+    }
+    return [island];
+  };
+
+/**
+ * The pieces pictured in the whole app: the island is a component within the
+ * player, which plays through the engine and draws nothing until it does, so
+ * what reaches its state is a scenario, as in the Foldkit app's pictures.
+ */
+const IN_APP: Readonly<Partial<Record<PieceName, Scenarios.Scenario>>> = {
+  "island-sounding-title-fits": Scenarios.soundingTitleFits,
+  "island-sounding-title-travels": Scenarios.soundingTitleTravels,
+};
+
 const SCREEN_NAMES: ReadonlyArray<ScreenName> = ["Phone", "Desktop"];
 
 for (const [name, { state, on }] of Record.toEntries<PieceName, PieceDrawing>(PIECES)) {
@@ -397,6 +438,18 @@ for (const [name, { state, on }] of Record.toEntries<PieceName, PieceDrawing>(PI
         const picture = pictureName(name, screen, scheme);
         if (!isPorted) {
           test.skip(picture, () => {});
+          continue;
+        }
+        const scenario = IN_APP[name];
+        if (scenario !== undefined && state.piece === "Island") {
+          test(picture, () =>
+            appLooksAs(picture, {
+              scenario,
+              screen,
+              scheme,
+              piece: { of: islandOf(state, screen), stage },
+            }),
+          );
           continue;
         }
         test(picture, () => {

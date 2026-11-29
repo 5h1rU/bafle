@@ -10,7 +10,9 @@ import * as Schema from "effect/Schema";
 import { formatDuration } from "../../view/time.ts";
 import { Artwork, Cover } from "../components/Artwork.ts";
 import { Pill } from "../components/Control.ts";
-import { PlayIcon } from "../components/Icon.ts";
+import { Said } from "../components/Feedback.ts";
+import { CheckIcon, PauseIcon, PlayIcon, RetryIcon, SpinnerIcon } from "../components/Icon.ts";
+import { ACTION_LOOKS, type ActionLook } from "../components/Menu.ts";
 import {
   type DetailKind,
   DetailPage,
@@ -20,12 +22,13 @@ import {
   pageTitleIdOf,
 } from "../components/Page.ts";
 import { ExplicitMarker } from "../components/TrackRow.ts";
+import { PlayerProvider, PlayerProviderMessage } from "../player/PlayerProvider.ts";
 import { TrackDetail } from "../queries/TrackDetail.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
 import { Presence } from "../view/layout.ts";
-import { isPlayable } from "../view/track.ts";
+import { QueuePlace, type TrackStatus, isInPlayer, isPlayable } from "../view/track.ts";
 import { askedUnlessRefusedAt, titleOnScreen } from "./detail.ts";
-import { ROW_EVENTS } from "./rows.ts";
+import { ROW_EVENTS, ROW_REQUESTS, trackStatusOf } from "./rows.ts";
 import { Refusal, shownResult } from "./section.ts";
 
 // A TRACK
@@ -36,10 +39,9 @@ import { Refusal, shownResult } from "./section.ts";
 // component that watches its own query entry (`TrackDetail`), drawn only
 // while it is on screen, and kept behind no page reached from it.
 //
-// NOTE: the player comes in step 15 of the move. Until then nothing plays:
-// the Play control says so to the shell (`RequestedPlay`), which hears it
-// then, and the two ways to queue the track, which are offered once
-// something else plays (playback rule 12, "How it looks" 12), come with it.
+// Its Play control is the track's own while the player holds it, and beside
+// it, once something else plays, are the two ways to queue the track ("How
+// it looks" 12). A press of any of them is sent to the player.
 
 const KIND: DetailKind = {
   pageId: PAGE_IDS.Track,
@@ -65,17 +67,20 @@ const TrackPageProps = Schema.Struct({
   presence: Presence,
   /** Why the catalog could not be asked for the page, while it holds nothing and is not asked again. */
   refusal: Refusal,
+  /** Where the track has just been put in the queue from here, while the page shows it. */
+  queued: Schema.NullOr(QueuePlace),
 });
 
 const TrackPageMessage = UiSchema.TaggedEnum({
   ClickedPlay: { track: TrackSummary },
+  ClickedQueueTrack: { track: TrackSummary, place: QueuePlace },
   ClickedTryAgain: {},
 });
 type TrackPageMessage = typeof TrackPageMessage.Type;
 
 export const TrackPageEvents = UiSchema.TaggedEnum({
-  /** The page's Play control was pressed: its track is to play, and to be the queue alone. */
-  RequestedPlay: ROW_EVENTS.RequestedPlay,
+  /** The track was sent to the player's queue: the page's control says so for a moment. */
+  QueuedTrack: ROW_EVENTS.QueuedTrack,
   /** The page could not be asked, and the listener pressed "Try again". */
   RequestedTryAgain: {},
 });
@@ -168,22 +173,106 @@ const summaryOf = (track: Track): TrackSummary => ({
   explicit: track.explicit,
 });
 
+/** What the page's control shows: what a press will do, and a spinner while a start is slow. */
+type PlayFace = Readonly<{ words: string; icon: typeof PlayIcon; iconClass: string }>;
+
+const PLAY: PlayFace = { words: "Play", icon: PlayIcon, iconClass: "size-5" };
+const PAUSE: PlayFace = { words: "Pause", icon: PauseIcon, iconClass: "size-5" };
+
+const PLAY_FACES: Readonly<Record<TrackStatus, PlayFace>> = {
+  Elsewhere: PLAY,
+  Chosen: PLAY,
+  Paused: PLAY,
+  Stopped: PLAY,
+  Sounding: PAUSE,
+  Waiting: PAUSE,
+  Starting: {
+    words: "Starting…",
+    icon: SpinnerIcon,
+    iconClass: "size-5 animate-spin motion-reduce:animate-pulse",
+  },
+  Failed: { words: "Try again", icon: RetryIcon, iconClass: "size-5" },
+};
+
+/** What each way to queue the track is called, as a row's menu calls it, and what it says once done. */
+const QUEUE_LOOKS: Readonly<Record<QueuePlace, ActionLook & Readonly<{ done: string }>>> = {
+  Next: { ...ACTION_LOOKS.PlayNext, done: "Plays next" },
+  Last: { ...ACTION_LOOKS.AddToQueue, done: "Added to the queue" },
+};
+
 /**
- * The page's own control for its track. A track with nothing to play has
- * no control, and the page says why.
+ * One of the page's two ways to put its track in the queue: right after the
+ * current track, or after all the rest. It is what a row's menu offers for
+ * its track. Pressed, it shows for a moment that it was done.
  */
-const PlayControl = (h: Html.H<TrackPageMessage>, track: Track) =>
-  isPlayable(track)
-    ? h.div.class("mt-6 flex flex-wrap items-center gap-x-4 gap-y-2").children(
-        Pill(h, {
-          look: "Filled",
-          size: "Tall",
-          onPress: TrackPageMessage.ClickedPlay({ track: summaryOf(track) }),
-        })
-          .attrs({ "aria-label": `Play: ${track.title}`, "aria-busy": "false" })
-          .children(PlayIcon(h, "size-5"), "Play"),
-      )
-    : h.p.class("mt-6 text-sm text-muted").children("This song has no audio to play.");
+const QueueControl = (
+  h: Html.H<TrackPageMessage>,
+  track: Track,
+  place: QueuePlace,
+  queued: QueuePlace | null,
+) => {
+  const look = QUEUE_LOOKS[place];
+  return Pill(h, {
+    look: "Outlined",
+    size: "Tall",
+    onPress: TrackPageMessage.ClickedQueueTrack({ track: summaryOf(track), place }),
+  })
+    .key(place)
+    .attr("aria-label", `${look.label}: ${track.title}`)
+    .children(
+      queued === place
+        ? [CheckIcon(h, "size-5 text-accent"), look.done]
+        : [look.icon(h, "size-5 text-muted"), look.label],
+    );
+};
+
+/** What the player does with the page's track, and whether it can be, or has just been, put in the queue. */
+type Playing = Readonly<{
+  status: TrackStatus;
+  canQueue: boolean;
+  queued: QueuePlace | null;
+}>;
+
+/**
+ * The page's own control for its track. While the player holds the track it
+ * is that track's control: it shows what the player is doing and a press
+ * stops the sound or brings it back. Beside it, once something else is
+ * playing, are the two ways to put the track in the queue. A track with
+ * nothing to play has no control, and the page says why.
+ */
+const PlayControl = (
+  h: Html.H<TrackPageMessage>,
+  track: Track,
+  { status, canQueue, queued }: Playing,
+) => {
+  if (!isPlayable(track)) {
+    return h.p.class("mt-6 text-sm text-muted").children("This song has no audio to play.");
+  }
+  const face = PLAY_FACES[status];
+  const isQueueOffered = canQueue && !isInPlayer(status);
+
+  return h.div.class("mt-6 flex flex-wrap items-center gap-x-4 gap-y-2").children(
+    Pill(h, {
+      look: "Filled",
+      size: "Tall",
+      onPress: TrackPageMessage.ClickedPlay({ track: summaryOf(track) }),
+    })
+      .key("play")
+      .attrs({
+        "aria-label": `${face.words}: ${track.title}`,
+        "aria-busy": status === "Starting" ? "true" : "false",
+      })
+      .children(face.icon(h, face.iconClass), face.words),
+    isQueueOffered ? QueueControl(h, track, "Next", queued) : undefined,
+    isQueueOffered ? QueueControl(h, track, "Last", queued) : undefined,
+    status === "Failed"
+      ? h.p.key("failed").class("text-sm text-muted").children("This song could not be played.")
+      : undefined,
+    // Said to assistive technology: the control's own words change, and a
+    // change of name is not always read out.
+    Said(h, queued === null ? "" : `${QUEUE_LOOKS[queued].done}.`).key("said"),
+  );
+};
 
 /** Who is credited on the track, and what the catalog knows of it. */
 const Credits = <M>(h: Html.H<M>, track: Track) => [
@@ -196,13 +285,13 @@ const Credits = <M>(h: Html.H<M>, track: Track) => [
     .children(factsOf(h, track).map((fact) => FactLine(h, fact))),
 ];
 
-const Found = (h: Html.H<TrackPageMessage>, track: Track) =>
+const Found = (h: Html.H<TrackPageMessage>, track: Track, playing: Playing) =>
   h.div.class(LAYOUT_CLASS).children(
     h.div.class(COVER_COLUMN_CLASS).children(
       Cover(h, {
         trackId: track.id,
         maybeArtwork: Option.fromNullishOr(track.album.cover),
-        isInPlayer: false,
+        isInPlayer: isInPlayer(playing.status),
       }),
     ),
     h.div.class("min-w-0").children(
@@ -211,7 +300,7 @@ const Found = (h: Html.H<TrackPageMessage>, track: Track) =>
         .class(PAGE_TITLE_CLASS)
         .children(track.title, track.explicit ? ExplicitMarker(h) : undefined),
       h.p.class("mt-1 text-lg text-muted").children(track.album.title),
-      PlayControl(h, track),
+      PlayControl(h, track, playing),
       Credits(h, track),
     ),
   );
@@ -226,6 +315,7 @@ export const TrackPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: TrackPageMessage,
   events: TrackPageEvents,
+  reads: { player: PlayerProvider },
   queries: {
     track: {
       query: TrackDetail,
@@ -237,8 +327,16 @@ export const TrackPageNoDeps = Html.component({
   init: () => ({}),
   update: ($, message) =>
     TrackPageMessage.match(message, {
+      // NOTE: the page is a list of one: its track is the queue alone.
       ClickedPlay: ({ track }) =>
-        $.emit(TrackPageEvents.RequestedPlay({ trackId: track.id, list: [track] })),
+        $.send(
+          PlayerProvider,
+          PlayerProviderMessage.RequestedTrack({ trackId: track.id, list: [track] }),
+        ),
+      ClickedQueueTrack: (queued) =>
+        $.send(PlayerProvider, ROW_REQUESTS.QueuedTrack(queued)).emit(
+          TrackPageEvents.QueuedTrack(queued),
+        ),
       ClickedTryAgain: () => $.emit(TrackPageEvents.RequestedTryAgain()),
     }),
   head: ({ props, queries }) =>
@@ -253,7 +351,12 @@ export const TrackPageNoDeps = Html.component({
       {
         result: shownResult(h.queries.track, h.props.refusal),
         placeholder: () => Placeholder(h),
-        found: (track) => Found(h, track),
+        found: (track) =>
+          Found(h, track, {
+            status: trackStatusOf(h.reads.player, track.id),
+            canQueue: h.reads.player.canQueue,
+            queued: h.props.queued,
+          }),
         onTryAgain: TrackPageMessage.ClickedTryAgain(),
       },
     ),

@@ -4,16 +4,20 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
+import { TestClock } from "effect/testing";
 import { expect } from "vitest";
 import { page, userEvent } from "vitest/browser";
 import type { Box, Piece, Scheme, ScreenName, Stage } from "../visual/frame.ts";
 import { frameDrawn, pictured } from "../visual/picture.ts";
 import type { Scenario, Step } from "../visual/scenarios.ts";
-import { App } from "../../src/ui/App.ts";
+import { App, type AppModel } from "../../src/ui/App.ts";
+import { MEASURES_AFTER } from "../../src/ui/components/Marquee.ts";
 import { AppRoute } from "../../src/ui/routes.ts";
-import { type CatalogScript, makeFakes, withHeldClock } from "./layers.ts";
+import { PAGE_IDS, pageIdOf } from "../../src/ui/view/documentIds.ts";
+import { type CatalogScript, type Fakes, makeFakes, withHeldClock } from "./layers.ts";
 
 // DRAWING ONE PIECE OF THE APP, BY EFFECT UI, TO LOOK AT IT
 
@@ -312,16 +316,51 @@ const linkTo = (container: HTMLElement, path: string): HTMLAnchorElement => {
   return found;
 };
 
-/** One step of a scenario, taken in the document as the listener would take it. */
-const take = (step: Step, container: HTMLElement): void => {
+/** The control that plays the row of `trackId` on the list of the page `from`. */
+const rowPlay = (
+  container: HTMLElement,
+  from: keyof typeof PAGE_IDS,
+  trackId: string,
+): HTMLElement => {
+  const found = container.querySelector(
+    `#${PAGE_IDS[from]} [data-track="${CSS.escape(trackId)}"] [data-row-play]`,
+  );
+  if (!(found instanceof HTMLElement)) {
+    throw new Error(`No row plays ${trackId} on ${from}`);
+  }
+  return found;
+};
+
+/** How far down the page goes when a scenario scrolls it: far enough for the navigation to draw back. */
+const SCROLLED_DOWN_TO = 120;
+
+/** The app as a scenario's steps are taken in it. */
+type Drawn = Readonly<{ container: HTMLElement; fakes: Fakes; model: () => AppModel }>;
+
+/** One step of a scenario, taken in the document as the listener would take it, or said by the engine. */
+const take = (step: Step, { container, fakes, model }: Drawn): void => {
   switch (step.step) {
     case "PressedLink":
       linkTo(container, step.path).click();
       return;
+    case "PlayedTrack":
+      rowPlay(container, step.from, step.trackId).click();
+      return;
+    // NOTE: only the page's scroll is told, as the Foldkit app's driver tells
+    // it: the page itself stays where it is until `arrange` scrolls it.
+    case "ScrolledDown":
+      fakes.gestures.scroll(pageIdOf(model().route), SCROLLED_DOWN_TO);
+      return;
+    case "EngineSaid": {
+      const { durationSeconds, ...said } = step.said;
+      fakes.engine.say({ ...said, maybeDurationSeconds: Option.some(durationSeconds) });
+      return;
+    }
     default:
-      // NOTE: the player and its menus come with the steps of the move that
-      // port them (15 to 17). A row's menu is chosen from by the Plays
-      // (`details.play.test.ts`): no page's picture has one chosen from.
+      // NOTE: the expanded player, its menu and the queue come with the steps
+      // of the move that port them (16 and 17). A row's menu is chosen from
+      // by the Plays (`details.play.test.ts`): no page's picture has one
+      // chosen from.
       throw new Error(`The Effect UI app cannot take ${step.step} yet`);
   }
 };
@@ -331,6 +370,8 @@ export type AppDrawing = Readonly<{
   screen: ScreenName;
   scheme?: Scheme | undefined;
   arrange?: ((root: HTMLElement) => Promise<void> | void) | undefined;
+  /** One piece of what is drawn, alone in a frame of its own, in place of the whole screen (`frame.ts`). */
+  piece?: Piece | undefined;
 }>;
 
 /**
@@ -342,13 +383,24 @@ export const appLooksAs = async (name: string, drawing: AppDrawing): Promise<voi
   const { screen, scheme = "light", arrange } = drawing;
   const script: CatalogScript = drawing.scenario.catalog;
   const fakes = makeFakes(script);
-  let model: () => unknown = () => undefined;
+  let current: () => AppModel | undefined = () => undefined;
+  const model = (): AppModel => {
+    const held = current();
+    if (held === undefined) throw new Error("The app has no Model");
+    return held;
+  };
+
+  // NOTE: a marquee is measured once it has kept its width for a moment of
+  // the clock that stands still: that moment is let pass, and no more, so
+  // that the island says which of its lines travel and none sets off.
+  let measureMarquees = (): Promise<void> => Promise.resolve();
 
   await pictured(
     name,
     {
       screen,
       scheme,
+      piece: drawing.piece,
       arrange:
         arrange === undefined
           ? undefined
@@ -362,7 +414,10 @@ export const appLooksAs = async (name: string, drawing: AppDrawing): Promise<voi
       const running = Effect.runFork(
         Effect.gen(function* () {
           const root = yield* BrowserHost.mountEffect(App, Router.props(AppRoute), container);
-          model = root.model;
+          const clock = yield* Effect.context<TestClock.TestClock>();
+          measureMarquees = () =>
+            TestClock.adjust(MEASURES_AFTER).pipe(Effect.provideContext(clock), Effect.runPromise);
+          current = root.model;
           mounted.resolve();
           return yield* Effect.never;
         }).pipe(
@@ -379,9 +434,11 @@ export const appLooksAs = async (name: string, drawing: AppDrawing): Promise<voi
       await mounted.promise;
       await cameToRest(model, container);
       for (const step of drawing.scenario.steps ?? []) {
-        take(step, container);
+        take(step, { container, fakes, model });
         await cameToRest(model, container);
       }
+      await measureMarquees();
+      await cameToRest(model, container);
       return { dispose: () => Effect.runPromise(Fiber.interrupt(running)) };
     },
     async (container) => {

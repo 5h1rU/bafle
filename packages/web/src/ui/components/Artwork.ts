@@ -11,10 +11,9 @@ import { likenessStyle } from "./Likeness.ts";
 // A picture in its box, and what a kind's picture travels as: the Foldkit
 // app's (`src/view/artwork.ts`), with its class lists whole.
 //
-// NOTE: the rules that give a picture its name only while its flight is
-// under way (`artworkFlightRules` there) are a `style` element, which Effect
-// UI has none of: they come with the shelves, in a constructed sheet a Mount
-// keeps (`EFFECT_UI_MIGRATION.md`, step 3).
+// NOTE: the rule that gives a picture its name only while its flight is
+// under way (`artworkFlightRules` there) is written by the host as the
+// flight starts (`viewTransitions.ts`).
 
 export type ArtworkShape = "Square" | "Round";
 
@@ -222,7 +221,15 @@ const ident = (id: string): string =>
  */
 export const coverTransitionName = (trackId: TrackId): string => `track-cover-${ident(trackId)}`;
 
+/** What a view transition is called when a track is put in the player, its cover on its way to the island. */
 export const CHOOSE_TRACK = "choose-track";
+
+/**
+ * Said with `CHOOSE_TRACK` when the track is the first the listener plays:
+ * until then there is no island, and it is seen to come, rising into its
+ * place, where any later track finds it standing.
+ */
+export const ISLAND_APPEARS = "island-appears";
 
 /**
  * What a kind's picture travels as between its tile and the head of its

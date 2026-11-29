@@ -14,10 +14,9 @@ import { Turning, type TurningOf, turningRowIdOf } from "./Turning.ts";
 // (`maybeShelfView` and `maybeTileGridView` in `src/view/shelf.ts`), with
 // their class lists whole.
 //
-// NOTE: the rules that give each tile's picture its name only while its
-// flight is under way (`artworkFlightRules` there) are a `style` element,
-// which Effect UI has none of. They come with the view transitions, in a
-// constructed sheet a Mount keeps (`EFFECT_UI_MIGRATION.md`, step 3).
+// NOTE: the rule that gives a tile's picture its name only while its flight
+// is under way (`artworkFlightRules` there) is written by the host as the
+// flight starts (`viewTransitions.ts`).
 
 /**
  * How a shelf's tiles are laid out. `Row` is the shelf of every section and

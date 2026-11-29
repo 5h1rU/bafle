@@ -20,6 +20,7 @@ import { Shelf } from "../components/Shelf.ts";
 import { albumTile } from "../components/Tile.ts";
 import { TrackSection, type TrackSectionOf } from "../components/TrackList.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
+import { PlayerProvider } from "../player/PlayerProvider.ts";
 import { ArtistDetail } from "../queries/ArtistDetail.ts";
 import { AppRoute } from "../routes.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
@@ -31,7 +32,7 @@ import {
   askedUnlessRefusedAt,
   titleOnScreen,
 } from "./detail.ts";
-import { ListRow } from "./rows.ts";
+import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult, tileStateOf } from "./section.ts";
 
 // AN ARTIST
@@ -92,7 +93,12 @@ const onTurnOf =
  * on a shelf. Each row plays, and those songs are then the queue; each tile
  * leads to its album's page.
  */
-const Found = (h: Html.H<ArtistPageMessage>, artist: Artist, props: ArtistPageProps) => {
+const Found = (
+  h: Html.H<ArtistPageMessage>,
+  artist: Artist,
+  props: ArtistPageProps,
+  player: PlayerReads,
+) => {
   const state = tileStateOf(props.opening, props.failed);
   return h.div.children(
     DetailHead(h, {
@@ -114,6 +120,7 @@ const Found = (h: Html.H<ArtistPageMessage>, artist: Artist, props: ArtistPagePr
               from: FROM,
               presence: props.presence,
               rows: props.rows,
+              player,
               tracks: artist.topTracks,
               messages: ArtistPageMessage,
             }),
@@ -147,6 +154,7 @@ export const ArtistPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: ArtistPageMessage,
   events: ArtistPageEvents,
+  reads: { player: PlayerProvider },
   queries: {
     artist: {
       query: ArtistDetail,
@@ -161,9 +169,13 @@ export const ArtistPageNoDeps = Html.component({
       ClickedLink: ({ route }) => $.emit(ArtistPageEvents.RequestedPage({ route })),
       ClickedTryAgain: () => $.emit(ArtistPageEvents.RequestedTryAgain()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
-      ClickedRow: ({ trackId, list }) => $.emit(ArtistPageEvents.RequestedPlay({ trackId, list })),
+      ClickedRow: (pressed) => $.send(PlayerProvider, ROW_REQUESTS.ClickedRow(pressed)),
       ChoseRowAction: ({ track, action }) =>
         $.emit(ArtistPageEvents.ChoseRowAction({ track, action })),
+      QueuedTrack: (queued) =>
+        $.send(PlayerProvider, ROW_REQUESTS.QueuedTrack(queued)).emit(
+          ArtistPageEvents.QueuedTrack(queued),
+        ),
       RequestedOpenRowMenu: ({ menuId }) =>
         $.emit(ArtistPageEvents.RequestedOpenRowMenu({ menuId })),
       RequestedCloseRowMenu: () => $.emit(ArtistPageEvents.RequestedCloseRowMenu()),
@@ -180,7 +192,7 @@ export const ArtistPageNoDeps = Html.component({
       {
         result: shownResult(h.queries.artist, h.props.refusal),
         placeholder: () => Placeholder(h),
-        found: (artist) => Found(h, artist, h.props),
+        found: (artist) => Found(h, artist, h.props, h.reads.player),
         onTryAgain: ArtistPageMessage.ClickedTryAgain(),
       },
     ),

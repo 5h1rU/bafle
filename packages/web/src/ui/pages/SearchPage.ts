@@ -28,11 +28,19 @@ import { Shelf } from "../components/Shelf.ts";
 import { albumTile, artistTile, playlistTile } from "../components/Tile.ts";
 import { TrackSection, type TrackSectionOf } from "../components/TrackList.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
+import { PlayerProvider } from "../player/PlayerProvider.ts";
 import { CatalogSearch, type SearchAnswer } from "../queries/CatalogSearch.ts";
 import { AppRoute } from "../routes.ts";
 import { PAGE_IDS, SEARCH_FIELD_BOX_ATTRIBUTE, SEARCH_FIELD_ID } from "../view/documentIds.ts";
 import { Presence, SECTION_HEADING_CLASS, TILE_ATTRIBUTES } from "../view/layout.ts";
-import { ListRow, ROW_EVENTS, ROW_MESSAGES, RowsOf } from "./rows.ts";
+import {
+  ListRow,
+  type PlayerReads,
+  ROW_EVENTS,
+  ROW_MESSAGES,
+  ROW_REQUESTS,
+  RowsOf,
+} from "./rows.ts";
 import { Refusal, shownResult, tileStateOf } from "./section.ts";
 
 // SEARCH
@@ -51,8 +59,8 @@ import { Refusal, shownResult, tileStateOf } from "./section.ts";
 // once the typing pauses (`WaitForTypingPause` in `App.ts`).
 //
 // NOTE: the rows say what the shell tells them of the pages they lead to
-// (`rows.ts`), as New's do. A press of a row is said to the shell, which
-// hears it once the player is moved (step 15 of the move).
+// (`rows.ts`), as New's do. A press of a row, and queueing its track, is
+// sent to the player.
 
 const PAGE_ID = PAGE_IDS.Search;
 const TITLE = "Search";
@@ -485,6 +493,7 @@ const SongSection = (
   tracks: ReadonlyArray<TrackSummary>,
   found: ReadonlyArray<TrackSummary>,
   props: SearchPageProps,
+  player: PlayerReads,
 ) =>
   TrackSection(h, section, {
     tracks,
@@ -493,6 +502,7 @@ const SongSection = (
         from: FROM,
         presence: props.presence,
         rows: props.rows,
+        player,
         tracks: found,
         messages: SearchPageMessage,
       }),
@@ -507,7 +517,12 @@ const SongSection = (
  * first (`PLACES`). The albums are a shelf as anywhere, laid out this page's
  * own way: three across (`ShelfLayout`).
  */
-const Found = (h: Html.H<SearchPageMessage>, answer: SearchAnswer, props: SearchPageProps) => {
+const Found = (
+  h: Html.H<SearchPageMessage>,
+  answer: SearchAnswer,
+  props: SearchPageProps,
+  player: PlayerReads,
+) => {
   const { albums, artists, playlists, tracks } = answer.results;
   const [topArtist, ...otherArtists] = artists;
   const state = tileStateOf(props.opening, props.failed);
@@ -515,10 +530,17 @@ const Found = (h: Html.H<SearchPageMessage>, answer: SearchAnswer, props: Search
     shelved === undefined ? undefined : h.div.class(place).children(shelved);
   const songs =
     topArtist === undefined
-      ? [SongSection(h, ALL_SONGS, tracks, tracks, props), undefined]
+      ? [SongSection(h, ALL_SONGS, tracks, tracks, props, player), undefined]
       : [
-          SongSection(h, SONGS_BESIDE_ARTIST, tracks.slice(0, SONGS_AT_HEAD), tracks, props),
-          SongSection(h, MORE_SONGS, tracks.slice(SONGS_AT_HEAD), tracks, props),
+          SongSection(
+            h,
+            SONGS_BESIDE_ARTIST,
+            tracks.slice(0, SONGS_AT_HEAD),
+            tracks,
+            props,
+            player,
+          ),
+          SongSection(h, MORE_SONGS, tracks.slice(SONGS_AT_HEAD), tracks, props, player),
         ];
 
   return h.div.class(FOUND_CLASS).children(
@@ -619,6 +641,7 @@ const Results = (
   result: SearchResult,
   term: string,
   props: SearchPageProps,
+  player: PlayerReads,
 ) => {
   // Out of date as soon as the field asks for something else, whether or not the new query is out yet.
   const isOutOfDate = Option.exists(heldAnswer(result), (answer) => answer.term !== term);
@@ -637,7 +660,7 @@ const Results = (
         placeholder: () => h.div,
         content: (answer) =>
           hasResults(answer)
-            ? Found(h, answer, props)
+            ? Found(h, answer, props, player)
             : h.p
                 .class(
                   "text-center text-[0.875rem] text-pretty text-muted search-wide:mt-8 search-wide:text-start search-wide:text-[1rem]",
@@ -695,6 +718,7 @@ export const SearchPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: SearchPageMessage,
   events: SearchPageEvents,
+  reads: { player: PlayerProvider },
   queries: { results: { query: CatalogSearch, args: searchArgs, debounce: TYPING_PAUSE } },
   restore: false,
 }).make({
@@ -706,9 +730,13 @@ export const SearchPageNoDeps = Html.component({
       ChangedField: ({ text }) => $.emit(SearchPageEvents.ChangedText({ text })),
       ClickedClear: () => $.emit(SearchPageEvents.RequestedClear()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
-      ClickedRow: ({ trackId, list }) => $.emit(SearchPageEvents.RequestedPlay({ trackId, list })),
+      ClickedRow: (pressed) => $.send(PlayerProvider, ROW_REQUESTS.ClickedRow(pressed)),
       ChoseRowAction: ({ track, action }) =>
         $.emit(SearchPageEvents.ChoseRowAction({ track, action })),
+      QueuedTrack: (queued) =>
+        $.send(PlayerProvider, ROW_REQUESTS.QueuedTrack(queued)).emit(
+          SearchPageEvents.QueuedTrack(queued),
+        ),
       RequestedOpenRowMenu: ({ menuId }) =>
         $.emit(SearchPageEvents.RequestedOpenRowMenu({ menuId })),
       RequestedCloseRowMenu: () => $.emit(SearchPageEvents.RequestedCloseRowMenu()),
@@ -739,7 +767,9 @@ export const SearchPageNoDeps = Html.component({
               .attrs({ role: "status", "data-search-outcome": "" })
               .class("sr-only")
               .children(outcomeOf(result)),
-            term !== undefined && place === "Docked" ? Results(h, result, term, props) : undefined,
+            term !== undefined && place === "Docked"
+              ? Results(h, result, term, props, h.reads.player)
+              : undefined,
           ),
         )
     );

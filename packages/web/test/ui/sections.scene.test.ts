@@ -7,6 +7,7 @@ import { GenresPageEvents, GenresPageNoDeps } from "../../src/ui/pages/GenresPag
 import { NewPageEvents, NewPageNoDeps } from "../../src/ui/pages/NewPage.ts";
 import { RadioPageEvents, RadioPageNoDeps } from "../../src/ui/pages/RadioPage.ts";
 import { ROWS_AT_REST } from "../../src/ui/pages/rows.ts";
+import { PlayerProvider, PlayerProviderMessage } from "../../src/ui/player/PlayerProvider.ts";
 import type { SectionProps } from "../../src/ui/pages/section.ts";
 import { rowMenuId } from "../../src/ui/components/RowMenu.ts";
 import { AppRoute } from "../../src/ui/routes.ts";
@@ -79,7 +80,10 @@ describe("New", () => {
       const menuId = rowMenuId("New", explicitTrack.id);
       s.loaded("trending", trending)
         .click(Locator.inside(Locator.attr("data-track", track.id), Locator.attr("data-row-play")))
-        .emitted(NewPageEvents.RequestedPlay({ trackId: track.id, list: trending.tracks }))
+        .sent(
+          PlayerProvider,
+          PlayerProviderMessage.RequestedTrack({ trackId: track.id, list: trending.tracks }),
+        )
         .childEmit(
           Menu,
           menuId,

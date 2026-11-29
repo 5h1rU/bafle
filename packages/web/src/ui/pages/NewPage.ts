@@ -9,10 +9,18 @@ import { Shelf } from "../components/Shelf.ts";
 import { albumTile } from "../components/Tile.ts";
 import { TrackSection, type TrackSectionOf } from "../components/TrackList.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
+import { PlayerProvider } from "../player/PlayerProvider.ts";
 import { NewMusic } from "../queries/NewMusic.ts";
 import { AppRoute } from "../routes.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
-import { ListRow, ROW_EVENTS, ROW_MESSAGES, RowsOf } from "./rows.ts";
+import {
+  ListRow,
+  type PlayerReads,
+  ROW_EVENTS,
+  ROW_MESSAGES,
+  ROW_REQUESTS,
+  RowsOf,
+} from "./rows.ts";
 import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./section.ts";
 
 // NEW
@@ -24,8 +32,7 @@ import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./s
 //
 // NOTE: the rows say what the shell tells them of the pages they lead to
 // (`rows.ts`), each with its menu, whose being open is the shell's to keep.
-// A press of a row is said to the shell, which hears it once the player is
-// moved (step 15 of the move).
+// A press of a row, and queueing its track, is sent to the player.
 
 const PAGE_ID = PAGE_IDS.New;
 const TITLE = "New";
@@ -85,6 +92,7 @@ const Charts = (
   h: Html.H<NewPageMessage>,
   trending: TrendingMusic,
   props: typeof NewPageProps.Type,
+  player: PlayerReads,
 ) => {
   const state = tileStateOf(props.opening, props.failed);
   return Sections(
@@ -97,6 +105,7 @@ const Charts = (
             from: FROM,
             presence: props.presence,
             rows: props.rows,
+            player,
             tracks: trending.tracks,
             messages: NewPageMessage,
           }),
@@ -125,6 +134,7 @@ export const NewPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: NewPageMessage,
   events: NewPageEvents,
+  reads: { player: PlayerProvider },
   queries: { trending: { query: NewMusic, args: askedUnlessRefused } },
   restore: false,
 }).make({
@@ -134,9 +144,13 @@ export const NewPageNoDeps = Html.component({
       ClickedLink: ({ route }) => $.emit(NewPageEvents.RequestedPage({ route })),
       ClickedTryAgain: () => $.emit(NewPageEvents.RequestedTryAgain()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
-      ClickedRow: ({ trackId, list }) => $.emit(NewPageEvents.RequestedPlay({ trackId, list })),
+      ClickedRow: (pressed) => $.send(PlayerProvider, ROW_REQUESTS.ClickedRow(pressed)),
       ChoseRowAction: ({ track, action }) =>
         $.emit(NewPageEvents.ChoseRowAction({ track, action })),
+      QueuedTrack: (queued) =>
+        $.send(PlayerProvider, ROW_REQUESTS.QueuedTrack(queued)).emit(
+          NewPageEvents.QueuedTrack(queued),
+        ),
       RequestedOpenRowMenu: ({ menuId }) => $.emit(NewPageEvents.RequestedOpenRowMenu({ menuId })),
       RequestedCloseRowMenu: () => $.emit(NewPageEvents.RequestedCloseRowMenu()),
     }),
@@ -147,7 +161,7 @@ export const NewPageNoDeps = Html.component({
       {
         result: shownResult(h.queries.trending, h.props.refusal),
         placeholder: () => Placeholder(h),
-        content: (trending) => Charts(h, trending, h.props),
+        content: (trending) => Charts(h, trending, h.props, h.reads.player),
         onTryAgain: NewPageMessage.ClickedTryAgain(),
       },
     ),

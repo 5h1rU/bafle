@@ -7,13 +7,14 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as HtmlAudioEngine from "../player/htmlAudioEngine.ts";
 import * as Timing from "../timing.ts";
-import { SHOWN_BY_BROWSER_ATTRIBUTE, isShownByBrowser } from "../view/shownByBrowser.ts";
-import { App, CLOSE_DETAIL, OPEN_DETAIL, POP_PAGE, PUSH_PAGE, SWITCH_SECTION } from "./App.ts";
-import { CHOOSE_TRACK } from "./components/Artwork.ts";
+import { SHOWN_BY_BROWSER_ATTRIBUTE } from "../view/shownByBrowser.ts";
+import { App } from "./App.ts";
 import { Crash } from "./components/Crash.ts";
 import { MicrotaskScheduler } from "./scheduler.ts";
 import { AppRoute, tidiedAddress } from "./routes.ts";
 import * as DocumentGestures from "./services/DocumentGestures.ts";
+import * as MediaSession from "./services/MediaSession.ts";
+import { makeViewTransition } from "./viewTransitions.ts";
 
 // The browser entry of the Effect UI app, served by `index-ui.html`. It
 // mounts the shell and provides the platform's Layers, and defines nothing
@@ -62,24 +63,19 @@ const AppRouter = BrowserRouter.layer({
 /**
  * What the app's Commands, Mounts and Subscriptions are given for the life
  * of the page: the catalog's client, the one audio element (playback rule
- * 4), the document's gestures, and the Tracer that writes what the listener
- * waits through to the browser's User Timing (`timing.ts`).
+ * 4), the system's controls for a player, the document's gestures, and the
+ * Tracer that writes what the listener waits through to the browser's User
+ * Timing (`timing.ts`).
  */
 const resources = Layer.mergeAll(
   CatalogConnection,
   HtmlAudioEngine.layer,
+  MediaSession.layer,
   DocumentGestures.layer,
   Timing.layer,
 );
 
-// THE VIEW TRANSITIONS
-
-// Older browsers can snapshot a page without supporting transition types.
-// Shared artwork needs types so both snapshots can opt in the same picture.
-const canSelectCover =
-  typeof ViewTransition !== "undefined" &&
-  "types" in ViewTransition.prototype &&
-  CSS.supports("selector(:active-view-transition-type(choose-track))");
+// A MOVE THE BROWSER DREW ITSELF
 
 // NOTE: a move through the history that the browser drew itself says so on
 // its `popstate`, which reaches the page before the Router is told. It is
@@ -112,80 +108,7 @@ const holdWhatBrowserDrew = (): void => {
   );
 };
 
-// NOTE: which pages came over their list from the side, by the name of the
-// picture they would have carried. Only the document knows whether a picture
-// was there to carry, so this is kept here, beside the question, and not in
-// the Model: it is how a page was drawn in, which decides how it is drawn out.
-const cameOver = new Set<string>();
-
-/** Whether the outgoing screen draws a picture under `name`, on the page on screen. */
-const hasPictureOf = (name: string | undefined): boolean =>
-  name !== undefined &&
-  document.querySelector(`[data-flight="${CSS.escape(name)}"]:not([inert] *)`) !== null;
-
-/**
- * The types the browser is given for a transition the shell asked for, or
- * `undefined` for none: what only the document can tell, decided here
- * (`EFFECT_UI_MIGRATION.md`, spike 5e). A page opened from a list with no
- * picture of it to carry comes over the list from the side, and goes back
- * off it the way it came; a track chosen where the list has no picture of
- * it carries nothing.
- */
-const typesFor = (asked: ReadonlyArray<string>): ReadonlyArray<string> | undefined => {
-  const [action, artwork] = asked;
-  const isBetweenPages =
-    action === OPEN_DETAIL || action === CLOSE_DETAIL || action === SWITCH_SECTION;
-  if (!canSelectCover) return isBetweenPages ? [] : undefined;
-  const hasPicture = hasPictureOf(artwork);
-  if (action === OPEN_DETAIL && artwork !== undefined) {
-    if (hasPicture) cameOver.delete(artwork);
-    else cameOver.add(artwork);
-  }
-  if (action === OPEN_DETAIL && !hasPicture) return [PUSH_PAGE];
-  if (
-    action === CLOSE_DETAIL &&
-    (!hasPicture || (artwork !== undefined && cameOver.has(artwork)))
-  ) {
-    return [POP_PAGE];
-  }
-  if (artwork !== undefined && !hasPicture) {
-    return action === CHOOSE_TRACK ? undefined : action === undefined ? undefined : [action];
-  }
-  return asked;
-};
-
-/**
- * The host's hook for a flush whose update asked for a view transition: the
- * transition is started here with the types `typesFor` gives, or the update
- * is drawn with none. `BrowserHost.mount` offers no such hook, so the shell
- * is mounted on a host spread from the browser's own (spike 5e), and this
- * does what the browser's host does before it starts one: none where the
- * browser has none or the listener asked for less motion, and none for a
- * change the browser has already drawn itself.
- */
-const makeViewTransition = () => {
-  const reducesMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  return (update: () => void, asked: ReadonlyArray<string>): void => {
-    if (isShownByBrowser()) {
-      update();
-      return;
-    }
-    const types = typesFor(asked);
-    if (
-      types === undefined ||
-      typeof document.startViewTransition !== "function" ||
-      reducesMotion.matches
-    ) {
-      update();
-      return;
-    }
-    const transition = canSelectCover
-      ? document.startViewTransition({ update, types: [...types] })
-      : document.startViewTransition(update);
-    transition.ready.catch(() => undefined);
-    transition.finished.catch(() => undefined);
-  };
-};
+// THE HOST
 
 /**
  * The browser's host, with the shell's own hook for view transitions, and

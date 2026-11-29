@@ -19,6 +19,7 @@ import {
 import { TrackSectionPlaceholder } from "../components/Placeholders.ts";
 import { TrackSection, type TrackSectionOf } from "../components/TrackList.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
+import { PlayerProvider } from "../player/PlayerProvider.ts";
 import { PlaylistDetail } from "../queries/PlaylistDetail.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
 import {
@@ -28,7 +29,7 @@ import {
   askedUnlessRefusedAt,
   titleOnScreen,
 } from "./detail.ts";
-import { ListRow } from "./rows.ts";
+import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult } from "./section.ts";
 
 // A PLAYLIST
@@ -79,7 +80,12 @@ const Placeholder = <M>(h: Html.H<M>) =>
  * The playlist, and its songs in the playlist's order. Each row plays, and
  * the playlist is then the queue.
  */
-const Found = (h: Html.H<PlaylistPageMessage>, playlist: Playlist, props: PlaylistPageProps) =>
+const Found = (
+  h: Html.H<PlaylistPageMessage>,
+  playlist: Playlist,
+  props: PlaylistPageProps,
+  player: PlayerReads,
+) =>
   h.div.children(
     DetailHead(h, {
       kind: KIND,
@@ -101,6 +107,7 @@ const Found = (h: Html.H<PlaylistPageMessage>, playlist: Playlist, props: Playli
               from: FROM,
               presence: props.presence,
               rows: props.rows,
+              player,
               tracks: playlist.tracks,
               messages: PlaylistPageMessage,
             }),
@@ -122,6 +129,7 @@ export const PlaylistPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: PlaylistPageMessage,
   events: PlaylistPageEvents,
+  reads: { player: PlayerProvider },
   queries: {
     playlist: {
       query: PlaylistDetail,
@@ -136,10 +144,13 @@ export const PlaylistPageNoDeps = Html.component({
       ClickedLink: ({ route }) => $.emit(PlaylistPageEvents.RequestedPage({ route })),
       ClickedTryAgain: () => $.emit(PlaylistPageEvents.RequestedTryAgain()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
-      ClickedRow: ({ trackId, list }) =>
-        $.emit(PlaylistPageEvents.RequestedPlay({ trackId, list })),
+      ClickedRow: (pressed) => $.send(PlayerProvider, ROW_REQUESTS.ClickedRow(pressed)),
       ChoseRowAction: ({ track, action }) =>
         $.emit(PlaylistPageEvents.ChoseRowAction({ track, action })),
+      QueuedTrack: (queued) =>
+        $.send(PlayerProvider, ROW_REQUESTS.QueuedTrack(queued)).emit(
+          PlaylistPageEvents.QueuedTrack(queued),
+        ),
       RequestedOpenRowMenu: ({ menuId }) =>
         $.emit(PlaylistPageEvents.RequestedOpenRowMenu({ menuId })),
       RequestedCloseRowMenu: () => $.emit(PlaylistPageEvents.RequestedCloseRowMenu()),
@@ -160,7 +171,7 @@ export const PlaylistPageNoDeps = Html.component({
       {
         result: shownResult(h.queries.playlist, h.props.refusal),
         placeholder: () => Placeholder(h),
-        found: (playlist) => Found(h, playlist, h.props),
+        found: (playlist) => Found(h, playlist, h.props, h.reads.player),
         onTryAgain: PlaylistPageMessage.ClickedTryAgain(),
       },
     ),

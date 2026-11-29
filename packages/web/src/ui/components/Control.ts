@@ -28,8 +28,15 @@ import { Button } from "@effect/ui-kit";
  */
 // NOTE: every control the Foldkit app draws with `Button.view` is drawn with
 // this one. A menu's trigger is not: Foldkit UI's `Menu` writes none.
-export const PressButton = <M>(h: Html.H<M>, onPress: M) =>
-  Button(h, { onPress }).attr("tabindex", "0");
+//
+// NOTE: a control that is not to be pressed for now (`isDisabled`) says so
+// with `aria-disabled` and stays in the order of focus, as Foldkit UI's
+// `Button` does: the focus is not taken from it by what it waits for.
+export const PressButton = <M>(h: Html.H<M>, onPress: M, isDisabled = false) =>
+  Button(h, {
+    props: { disabled: isDisabled, focusableWhenDisabled: true },
+    onPress,
+  }).attr("tabindex", "0");
 
 /**
  * Where a control that is a mark alone stands.

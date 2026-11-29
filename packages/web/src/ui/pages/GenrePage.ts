@@ -21,6 +21,7 @@ import { Shelf } from "../components/Shelf.ts";
 import { albumTile, artistTile, playlistTile } from "../components/Tile.ts";
 import { TrackSection, type TrackSectionOf } from "../components/TrackList.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
+import { PlayerProvider } from "../player/PlayerProvider.ts";
 import { GenreDetail } from "../queries/GenreDetail.ts";
 import { AppRoute } from "../routes.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
@@ -32,7 +33,7 @@ import {
   askedUnlessRefusedAt,
   titleOnScreen,
 } from "./detail.ts";
-import { ListRow } from "./rows.ts";
+import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult, tileStateOf } from "./section.ts";
 
 // A GENRE
@@ -103,7 +104,12 @@ const onLink = (route: AppRoute): GenrePageMessage => GenrePageMessage.ClickedLi
  * plays, and those songs are then the queue; each tile leads to the page of
  * what it shows. A kind with nothing popular has no shelf.
  */
-const Found = (h: Html.H<GenrePageMessage>, genre: Genre, props: GenrePageProps) => {
+const Found = (
+  h: Html.H<GenrePageMessage>,
+  genre: Genre,
+  props: GenrePageProps,
+  player: PlayerReads,
+) => {
   const state = tileStateOf(props.opening, props.failed);
   return h.div.children(
     DetailHead(h, {
@@ -125,6 +131,7 @@ const Found = (h: Html.H<GenrePageMessage>, genre: Genre, props: GenrePageProps)
               from: FROM,
               presence: props.presence,
               rows: props.rows,
+              player,
               tracks: genre.topTracks,
               messages: GenrePageMessage,
             }),
@@ -188,6 +195,7 @@ export const GenrePageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: GenrePageMessage,
   events: GenrePageEvents,
+  reads: { player: PlayerProvider },
   queries: {
     genre: {
       query: GenreDetail,
@@ -202,9 +210,13 @@ export const GenrePageNoDeps = Html.component({
       ClickedLink: ({ route }) => $.emit(GenrePageEvents.RequestedPage({ route })),
       ClickedTryAgain: () => $.emit(GenrePageEvents.RequestedTryAgain()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
-      ClickedRow: ({ trackId, list }) => $.emit(GenrePageEvents.RequestedPlay({ trackId, list })),
+      ClickedRow: (pressed) => $.send(PlayerProvider, ROW_REQUESTS.ClickedRow(pressed)),
       ChoseRowAction: ({ track, action }) =>
         $.emit(GenrePageEvents.ChoseRowAction({ track, action })),
+      QueuedTrack: (queued) =>
+        $.send(PlayerProvider, ROW_REQUESTS.QueuedTrack(queued)).emit(
+          GenrePageEvents.QueuedTrack(queued),
+        ),
       RequestedOpenRowMenu: ({ menuId }) =>
         $.emit(GenrePageEvents.RequestedOpenRowMenu({ menuId })),
       RequestedCloseRowMenu: () => $.emit(GenrePageEvents.RequestedCloseRowMenu()),
@@ -221,7 +233,7 @@ export const GenrePageNoDeps = Html.component({
       {
         result: shownResult(h.queries.genre, h.props.refusal),
         placeholder: () => Placeholder(h),
-        found: (genre) => Found(h, genre, h.props),
+        found: (genre) => Found(h, genre, h.props, h.reads.player),
         onTryAgain: GenrePageMessage.ClickedTryAgain(),
       },
     ),

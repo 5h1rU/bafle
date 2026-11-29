@@ -234,6 +234,8 @@ export interface EngineFake {
   readonly orders: ReadonlyArray<EngineOrder>;
   /** How many times `unlock` was called. */
   readonly unlocks: () => number;
+  /** How many times it was asked what it knows (`now`). */
+  readonly asks: () => number;
   /** How a start or a resume ends from now on: `Sounding` until a test says otherwise. */
   readonly answerStartsWith: (outcome: StartOutcome) => void;
   /**
@@ -261,10 +263,17 @@ export interface EngineFake {
  */
 export const makeEngineFake = (): EngineFake => {
   const orders: Array<EngineOrder> = [];
-  const state: { order: number; report: EngineReport; unlocks: number; outcome: StartOutcome } = {
+  const state: {
+    order: number;
+    report: EngineReport;
+    unlocks: number;
+    asks: number;
+    outcome: StartOutcome;
+  } = {
     order: 0,
     report: IDLE_REPORT,
     unlocks: 0,
+    asks: 0,
     outcome: "Sounding",
   };
   const current = (): EngineReport => ({ ...state.report, order: state.order });
@@ -290,7 +299,10 @@ export const makeEngineFake = (): EngineFake => {
     seek: (order, positionSeconds) =>
       Effect.sync(() => take({ _tag: "Seek", order, positionSeconds })),
     reports: reports.stream,
-    now: Effect.sync(current),
+    now: Effect.sync(() => {
+      state.asks += 1;
+      return current();
+    }),
     unlock: () => {
       state.unlocks += 1;
     },
@@ -301,6 +313,7 @@ export const makeEngineFake = (): EngineFake => {
     engine,
     orders,
     unlocks: () => state.unlocks,
+    asks: () => state.asks,
     answerStartsWith: (outcome) => {
       state.outcome = outcome;
     },

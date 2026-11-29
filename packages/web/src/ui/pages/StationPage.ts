@@ -19,6 +19,7 @@ import {
 import { TrackSectionPlaceholder } from "../components/Placeholders.ts";
 import { TrackSection, type TrackSectionOf } from "../components/TrackList.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
+import { PlayerProvider } from "../player/PlayerProvider.ts";
 import { StationDetail } from "../queries/StationDetail.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
 import {
@@ -28,7 +29,7 @@ import {
   askedUnlessRefusedAt,
   titleOnScreen,
 } from "./detail.ts";
-import { ListRow } from "./rows.ts";
+import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult } from "./section.ts";
 
 // A STATION
@@ -84,7 +85,12 @@ const Placeholder = <M>(h: Html.H<M>) =>
  * The station, and the songs it plays now in the order it plays them. Each
  * row plays, and the station's list is then the queue.
  */
-const Found = (h: Html.H<StationPageMessage>, station: Station, props: StationPageProps) =>
+const Found = (
+  h: Html.H<StationPageMessage>,
+  station: Station,
+  props: StationPageProps,
+  player: PlayerReads,
+) =>
   h.div.children(
     DetailHead(h, {
       kind: KIND,
@@ -106,6 +112,7 @@ const Found = (h: Html.H<StationPageMessage>, station: Station, props: StationPa
               from: FROM,
               presence: props.presence,
               rows: props.rows,
+              player,
               tracks: station.tracks,
               messages: StationPageMessage,
             }),
@@ -127,6 +134,7 @@ export const StationPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: StationPageMessage,
   events: StationPageEvents,
+  reads: { player: PlayerProvider },
   queries: {
     station: {
       query: StationDetail,
@@ -141,9 +149,13 @@ export const StationPageNoDeps = Html.component({
       ClickedLink: ({ route }) => $.emit(StationPageEvents.RequestedPage({ route })),
       ClickedTryAgain: () => $.emit(StationPageEvents.RequestedTryAgain()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
-      ClickedRow: ({ trackId, list }) => $.emit(StationPageEvents.RequestedPlay({ trackId, list })),
+      ClickedRow: (pressed) => $.send(PlayerProvider, ROW_REQUESTS.ClickedRow(pressed)),
       ChoseRowAction: ({ track, action }) =>
         $.emit(StationPageEvents.ChoseRowAction({ track, action })),
+      QueuedTrack: (queued) =>
+        $.send(PlayerProvider, ROW_REQUESTS.QueuedTrack(queued)).emit(
+          StationPageEvents.QueuedTrack(queued),
+        ),
       RequestedOpenRowMenu: ({ menuId }) =>
         $.emit(StationPageEvents.RequestedOpenRowMenu({ menuId })),
       RequestedCloseRowMenu: () => $.emit(StationPageEvents.RequestedCloseRowMenu()),
@@ -160,7 +172,7 @@ export const StationPageNoDeps = Html.component({
       {
         result: shownResult(h.queries.station, h.props.refusal),
         placeholder: () => Placeholder(h),
-        found: (station) => Found(h, station, h.props),
+        found: (station) => Found(h, station, h.props, h.reads.player),
         onTryAgain: StationPageMessage.ClickedTryAgain(),
       },
     ),

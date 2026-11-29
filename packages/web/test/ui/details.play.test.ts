@@ -102,6 +102,10 @@ const triggerOf = (from: string, trackId: string): HTMLElement | null =>
 const itemState = (): string | null =>
   document.querySelector("[data-item-state]")?.getAttribute("data-item-state") ?? null;
 
+/** What the shell says to assistive technology of the page on screen, or of the one on its way. */
+const shellSays = (): string | null =>
+  document.querySelector('[data-navigation] > [role="status"]')?.textContent ?? null;
+
 describe("a failure is said on the row that asked (navigation rule 6)", () => {
   test("a song whose page could not be asked says so on its row, and the list stays", () =>
     played(
@@ -123,6 +127,15 @@ describe("a failure is said on the row that asked (navigation rule 6)", () => {
           expect(app.model().route._tag).toBe("Track");
           expect(app.history.entries()).toEqual(["/new", TRACK]);
         }),
+    ));
+
+  test("a song on its way from a row is the row's to say, and the shell does not say it too", () =>
+    played("/new", { ...newAnswered, TrackDetail: [Answer.unanswered] }, (app) =>
+      Effect.gen(function* () {
+        yield* app.choose("New", firstTrack.id, /Song details/);
+        expect(itemState()).toBe("opening");
+        expect(shellSays()).toBe("Showing New");
+      }),
     ));
 
   test("an album asked from a row's menu that could not be asked says so on that row only", () =>
