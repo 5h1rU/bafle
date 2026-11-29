@@ -383,6 +383,106 @@ describe("the island of a desktop's screen (playback rule 13)", () => {
     ));
 });
 
+describe("the queue beside the page (playback rule 13)", () => {
+  const [, second, , , fifth] = trending.tracks;
+
+  const column = (): HTMLElement | null => document.querySelector("#player-queue-column");
+
+  const card = (): Element | null => column()?.querySelector("h3 + div") ?? null;
+
+  const later = (): ReadonlyArray<string> =>
+    Array.from(column()?.querySelectorAll("li") ?? [], (row) => row.textContent);
+
+  /** Presses the row of the column that plays a song, which is named with no length. */
+  const playFromColumn = (app: Played, track: (typeof trending.tracks)[number] | undefined) =>
+    app.press(new RegExp(`^Play: ${track?.title} by ${track?.artist.name}$`));
+
+  const handleOf = (title: string) => page.getByRole("button", { name: `Move: ${title}` });
+
+  /** The app on a desktop's screen, New's first track sounding, and the queue opened beside it. */
+  const beside = (
+    then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
+  ) =>
+    page.viewport(1280, 800).then(() =>
+      played(atNew(), newAnswered, (app) =>
+        Effect.gen(function* () {
+          yield* app.playRow(firstTrack.id);
+          app.fakes.engine.say({ ...sound, positionSeconds: 42 });
+          yield* app.rest;
+          yield* app.press(/^Queue$/);
+          yield* then(app);
+        }),
+      ),
+    );
+
+  test("lists what plays next on a card and the rest under it, with the page in reach, until it is closed", () =>
+    beside((app) =>
+      Effect.gen(function* () {
+        const control = page.getByRole("button", { name: "Queue", exact: true }).element();
+        expect(control.getAttribute("aria-expanded")).toBe("true");
+        expect(control.getAttribute("aria-controls")).toBe(column()?.id);
+        expect(control.hasAttribute("data-lit")).toBe(true);
+        expect(card()?.textContent).toContain(second?.title);
+        // Each by its place in all that is played: the current song is the first.
+        expect(later()).toHaveLength(trending.tracks.length - 3);
+        expect(later()[0]).toMatch(/^03/);
+        expect(column()?.textContent).toContain(`${later().length} songs`);
+        expect(app.model().route._tag).toBe("New");
+        expect(document.querySelector("#new-page:not([inert] *, [inert])")).not.toBeNull();
+
+        yield* playFromColumn(app, fifth);
+        expect(app.model().playingTrackId).toBe(fifth?.id);
+        expect(later()).toHaveLength(trending.tracks.length - 6);
+
+        yield* app.press(/^Close the queue$/);
+        expect(column()).toBeNull();
+        expect(control.getAttribute("aria-expanded")).toBe("false");
+        expect(document.activeElement).toBe(control);
+      }),
+    ));
+
+  test("a song is moved with the keys out of its card, and carried back onto it, and nothing sounds differently", () =>
+    beside((app) =>
+      Effect.gen(function* () {
+        const orders = app.fakes.engine.orders.length;
+        const title = second?.title ?? "";
+        yield* Effect.promise(async () => {
+          await handleOf(title).click();
+          await userEvent.keyboard("{Enter}{ArrowDown}{Enter}");
+        });
+        yield* app.rest;
+        expect(card()?.textContent).not.toContain(title);
+        expect(later()[0]).toContain(`03${title}`);
+        // The focus is on its handle, where the song now is.
+        expect(document.activeElement).toBe(handleOf(title).element());
+
+        yield* Effect.promise(() =>
+          userEvent.dragAndDrop(handleOf(title), page.elementLocator(card()!), {
+            targetPosition: { x: 40, y: 10 },
+          }),
+        );
+        yield* app.rest;
+        expect(card()?.textContent).toContain(title);
+        expect(app.fakes.engine.orders).toHaveLength(orders);
+        expect(app.model().playingTrackId).toBe(firstTrack.id);
+      }),
+    ));
+
+  test("is gone on a compact screen, and there again on a desktop's, with nothing to come said so", () =>
+    beside((app) =>
+      Effect.gen(function* () {
+        yield* Effect.promise(() => page.viewport(800, 800));
+        yield* app.rest;
+        expect(column()).toBeNull();
+        yield* Effect.promise(() => page.viewport(1280, 800));
+        yield* app.rest;
+        const last = trending.tracks.findLast((track) => track.previewUrl !== null);
+        yield* playFromColumn(app, last);
+        expect(column()?.textContent).toContain("No upcoming songs.");
+      }),
+    ));
+});
+
 describe("a reload finds nothing current (playback rule 9)", () => {
   test("on an entry a push left, whose state the Router saved, and on the one it went to", async () => {
     const history = atNew();

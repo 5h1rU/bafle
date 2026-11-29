@@ -12,12 +12,15 @@ import {
   OpenPage,
   PLAYER_CLOSES,
   PLAYER_OPENS,
+  QUEUE_COLUMN_CLOSES,
+  QUEUE_COLUMN_OPENS,
   RefreshPage,
   SWITCH_SECTION,
   WaitForTypingPause,
   transitionOf,
 } from "../../src/ui/App.ts";
 import { coverTransitionName, pictureFlightName } from "../../src/ui/components/Artwork.ts";
+import { QUEUE_CONTROL_ID } from "../../src/ui/player/Queue.ts";
 import { AppRoute } from "../../src/ui/routes.ts";
 import { firstTrack, fullAlbum, secondTrack } from "../visual/catalog.ts";
 
@@ -524,6 +527,58 @@ describe("the player expanded (playback rules 4, 9 and 10)", () => {
       PLAYER_OPENS,
       coverTransitionName(firstTrack.id),
     ]);
+  });
+});
+
+describe("the queue beside the page (playback rule 13)", () => {
+  const { ToggledQueueColumn, ClickedCloseQueueColumn } = AppMessage;
+
+  /** Home on a desktop's screen, its first track in the player. */
+  const onDesktop = (): Steps =>
+    leaveTheDocument(
+      homeShown()
+        .send(AppMessage.ChangedScreen({ screen: "Desktop" }))
+        .send(AppMessage.ChangedPlayerTrack({ trackId: firstTrack.id })),
+    );
+
+  test("the island's control opens it and closes it, and nothing of the route or the history moves", () => {
+    const s = onDesktop();
+    const before = s.model;
+    const pending = pendingNames(s);
+    s.send(ToggledQueueColumn());
+    const opened = s.model;
+    expect(opened).toEqual({ ...before, columnOpen: true });
+    expect(transitionOf(before, opened)).toEqual([QUEUE_COLUMN_OPENS]);
+    s.send(ToggledQueueColumn());
+    expect(s.model).toEqual(before);
+    expect(transitionOf(opened, s.model)).toEqual([QUEUE_COLUMN_CLOSES]);
+    expect(pendingNames(s)).toEqual(pending);
+  });
+
+  test("its own control closes it and hands the focus back to the island's", () => {
+    const s = onDesktop().send(ToggledQueueColumn());
+    const opened = s.model;
+    s.send(ClickedCloseQueueColumn());
+    expect(s.model.columnOpen).toBe(false);
+    expect(transitionOf(opened, s.model)).toEqual([QUEUE_COLUMN_CLOSES]);
+    expect(s.pending.at(-1)?.command.args).toEqual({
+      selector: `#${QUEUE_CONTROL_ID}`,
+      orElse: null,
+      preventScroll: true,
+    });
+  });
+
+  test("it stays open on another page, and is no transition for the keys, nor for the window's width", () => {
+    const s = onDesktop();
+    const before = s.model;
+    s.send(ToggledQueueColumn());
+    const opened = s.model;
+    expect(transitionOf(before, { ...opened, inputMethod: "Keyboard" })).toBeUndefined();
+    expect(transitionOf(opened, { ...opened, screen: "Compact" })).toBeUndefined();
+    leaveTheDocument(s.send(AppMessage.ClickedLink({ route: AppRoute.Search() })));
+    expect(s.model.route).toEqual(AppRoute.Search());
+    expect(s.model.columnOpen).toBe(true);
+    expect(transitionOf(opened, s.model)).toEqual([SWITCH_SECTION]);
   });
 });
 

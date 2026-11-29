@@ -25,6 +25,8 @@ import {
   TrackRow,
   type TrackRowOf,
 } from "../../src/ui/components/TrackRow.ts";
+import { QUEUE_PANEL_ID } from "../../src/ui/player/Deck.ts";
+import { QUEUE_COLUMN_ID } from "../../src/ui/player/Queue.ts";
 import { TILE_ATTRIBUTES } from "../../src/ui/view/layout.ts";
 import {
   albums,
@@ -68,9 +70,9 @@ import {
 
 /**
  * The pieces whose Effect UI view is drawn and held to the Foldkit app's
- * pictures. The island and the head of the expanded player's sheet are drawn
- * by the whole app, played the scenario that reaches their state, and each
- * one's picture is its piece of that (`IN_APP`). A tile
+ * pictures. The island, the head of the expanded player's sheet and the
+ * queue's songs are drawn by the whole app, played the scenario that reaches
+ * their state, and each one's picture is its piece of that (`IN_APP`). A tile
  * is drawn on the shelf or in the grid the app draws it in (`Shelf`,
  * `TileGrid`), laid out in the page's column, so its picture holds the
  * list's layout too: a genre's tile is as wide as the Genres grid makes it
@@ -93,6 +95,8 @@ const PORTED: ReadonlyArray<PieceName> = [
   "island-sounding-title-fits",
   "island-sounding-title-travels",
   "sheet-head",
+  "queue-row",
+  "queue-next-card",
 ];
 
 const RECORDS = { Rest: "behind", Opening: "turning", Failed: "broken" } as const;
@@ -426,22 +430,73 @@ const sheetHeadOf =
     return [head];
   };
 
+/** The control that plays a song of the queue: what its row or its card is drawn round. */
+const queuePlay = (trackId: string): string => {
+  const { title, artist } = oneOf(tracks, trackId);
+  return `[aria-label="Play: ${title} by ${artist.name}"]`;
+};
+
+type QueueRowState = Extract<PieceState, Readonly<{ piece: "QueueRow" }>>;
+
+/** A row of the queue in the app, on the sheet or in the column, held to its state. */
+const queueRowOf =
+  (state: QueueRowState) =>
+  (root: HTMLElement): ReadonlyArray<Element> => {
+    const row = foundIn(
+      root,
+      `:is(#${QUEUE_PANEL_ID}, #${QUEUE_COLUMN_ID} ol) ${queuePlay(state.trackId)}`,
+      "li",
+    );
+    expect(row.textContent).toContain(`0${state.place}`);
+    return [row];
+  };
+
+type QueueNextState = Extract<PieceState, Readonly<{ piece: "QueueNext" }>>;
+
+/** The card of the song that plays next, at the head of the queue's column in the app. */
+const queueNextOf =
+  (state: QueueNextState) =>
+  (root: HTMLElement): ReadonlyArray<Element> => [
+    foundIn(root, `#${QUEUE_COLUMN_ID} ${queuePlay(state.trackId)}`, "h3 + div"),
+  ];
+
 /**
- * The pieces pictured in the whole app: the island and the expanded player
- * are components within the player, which plays through the engine and draws
- * nothing until it does, so what reaches their state is a scenario, as in
- * the Foldkit app's pictures.
+ * The pieces pictured in the whole app: the island, the expanded player and
+ * the queue are components within the player, which plays through the engine
+ * and draws nothing until it does, so what reaches their state on each
+ * screen is a scenario, as in the Foldkit app's pictures.
  */
-const IN_APP: Readonly<Partial<Record<PieceName, Scenarios.Scenario>>> = {
-  "island-sounding-title-fits": Scenarios.soundingTitleFits,
-  "island-sounding-title-travels": Scenarios.soundingTitleTravels,
-  "sheet-head": Scenarios.expanded,
+const IN_APP: Readonly<
+  Partial<Record<PieceName, Readonly<Record<ScreenName, Scenarios.Scenario>>>>
+> = {
+  "island-sounding-title-fits": {
+    Phone: Scenarios.soundingTitleFits,
+    Desktop: Scenarios.soundingTitleFits,
+  },
+  "island-sounding-title-travels": {
+    Phone: Scenarios.soundingTitleTravels,
+    Desktop: Scenarios.soundingTitleTravels,
+  },
+  "sheet-head": { Phone: Scenarios.expanded, Desktop: Scenarios.expanded },
+  // On a desktop's screen the queue is the column beside the page.
+  "queue-row": { Phone: Scenarios.expandedQueue, Desktop: Scenarios.queueBeside },
+  "queue-next-card": { Phone: Scenarios.expandedQueue, Desktop: Scenarios.queueBeside },
 };
 
 /** The elements of a piece pictured in the whole app, or nothing for one that is drawn alone. */
 const inAppOf = (state: PieceState, screen: ScreenName) => {
-  if (state.piece === "Island") return islandOf(state, screen);
-  return state.piece === "SheetHead" ? sheetHeadOf(state) : undefined;
+  switch (state.piece) {
+    case "Island":
+      return islandOf(state, screen);
+    case "SheetHead":
+      return sheetHeadOf(state);
+    case "QueueRow":
+      return queueRowOf(state);
+    case "QueueNext":
+      return queueNextOf(state);
+    default:
+      return undefined;
+  }
 };
 
 const SCREEN_NAMES: ReadonlyArray<ScreenName> = ["Phone", "Desktop"];
@@ -461,7 +516,7 @@ for (const [name, { state, on }] of Record.toEntries<PieceName, PieceDrawing>(PI
           test.skip(picture, () => {});
           continue;
         }
-        const scenario = IN_APP[name];
+        const scenario = IN_APP[name]?.[screen];
         const inApp = inAppOf(state, screen);
         if (scenario !== undefined && inApp !== undefined) {
           test(picture, () =>

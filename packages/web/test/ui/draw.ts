@@ -17,6 +17,7 @@ import { App, type AppModel } from "../../src/ui/App.ts";
 import { MEASURES_AFTER } from "../../src/ui/components/Marquee.ts";
 import { ACTION_LOOKS } from "../../src/ui/components/Menu.ts";
 import { QUEUE_PANEL_ID } from "../../src/ui/player/Deck.ts";
+import { QUEUE_CONTROL_ID } from "../../src/ui/player/Queue.ts";
 import { AppRoute } from "../../src/ui/routes.ts";
 import { PAGE_IDS, pageIdOf } from "../../src/ui/view/documentIds.ts";
 import { type CatalogScript, type Fakes, makeFakes, withHeldClock } from "./layers.ts";
@@ -375,6 +376,9 @@ const take = async (step: Step, { container, fakes, model }: Drawn): Promise<voi
     case "OpenedQueue":
       press(`[aria-controls="${QUEUE_PANEL_ID}"]`);
       return;
+    case "OpenedQueueColumn":
+      press(`#${QUEUE_CONTROL_ID}`);
+      return;
     case "ChoseFromPlayerMenu":
       press("#player-more-button");
       await cameToRest(model, container);
@@ -386,9 +390,8 @@ const take = async (step: Step, { container, fakes, model }: Drawn): Promise<voi
       return;
     }
     default:
-      // NOTE: the queue's column comes with step 17 of the move. A row's menu
-      // is chosen from by the Plays (`details.play.test.ts`): no page's
-      // picture has one chosen from.
+      // NOTE: a row's menu is chosen from by the Plays
+      // (`details.play.test.ts`): no page's picture has one chosen from.
       throw new Error(`The Effect UI app cannot take ${step.step} yet`);
   }
 };

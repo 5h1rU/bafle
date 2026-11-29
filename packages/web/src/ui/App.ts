@@ -57,6 +57,7 @@ import { ExpandedPlayer } from "./player/ExpandedPlayer.ts";
 import { Island } from "./player/Island.ts";
 import { PlayerAction } from "./player/PlayerMenu.ts";
 import { PlayerCommands, PlayerProvider, canEnqueue } from "./player/PlayerProvider.ts";
+import { QUEUE_CONTROL_ID, QueueColumn } from "./player/Queue.ts";
 import type { Light, Session } from "./player/session.ts";
 import { REPLY_TIMEOUT } from "./queries/asking.ts";
 import { CatalogQueries } from "./queries/catalogLayer.ts";
@@ -205,6 +206,12 @@ export const AppModel = Schema.Struct({
   /** The track the player holds, as the player told it (`ChangedPlayerTrack`): until there is one there is no island. */
   playingTrackId: Schema.NullOr(TrackId),
   playerSheet: PlayerSheet,
+  /**
+   * Whether the queue stands open beside the page, on a desktop's screen. It
+   * is no page's and no list's: left open, it stays open on another page and
+   * when another list is played.
+   */
+  columnOpen: Schema.Boolean,
 });
 export type AppModel = typeof AppModel.Type;
 
@@ -225,6 +232,10 @@ export const AppMessage = UiSchema.TaggedEnum({
   ChangedPlayerTrack: { trackId: TrackId },
   /** Something was chosen from the island's menu, for the track the player holds. */
   ChoseIslandAction: { action: PlayerAction, trackId: TrackId, albumId: AlbumId },
+  /** The island's way to the queue, on a desktop's screen: it opens the queue beside the page, and closes it. */
+  ToggledQueueColumn: {},
+  /** The control at the head of the queue's column. */
+  ClickedCloseQueueColumn: {},
   /** The expanded player's menu: the page of the album its track is on. */
   RequestedPlayerAlbum: { albumId: AlbumId },
   /** How much of the expanded player's sheet is on screen has changed. */
@@ -1100,6 +1111,18 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
     CompletedWaitToClearQueued: () => done(evolve(model, { queued: null })),
     ChangedPlayerTrack: ({ trackId }) => changePlayerTrack(trackId)(model),
     ChoseIslandAction: ({ action, ...held }) => chooseFromIsland(model, action, held),
+    ToggledQueueColumn: () => done(evolve(model, { columnOpen: !model.columnOpen })),
+    // NOTE: what held the focus goes with the column, so the control that
+    // opens it takes it: the listener is left where they would open it again.
+    ClickedCloseQueueColumn: () =>
+      giving(
+        evolve(model, { columnOpen: false }),
+        FocusElement.make({
+          selector: `#${QUEUE_CONTROL_ID}`,
+          orElse: null,
+          preventScroll: true,
+        }),
+      ),
     RequestedPlayerAlbum: ({ albumId }) => openAlbumOfPlayer(model, albumId),
     ReachedPlayerSheet: ({ reach }) =>
       whileExpanded((expanded) =>
@@ -1204,6 +1227,10 @@ export const routeArtwork = (route: AppRoute): string | undefined =>
     NotFound: () => undefined,
   });
 
+/** The queue coming in beside the page, on a desktop's screen, and going (`player/transitions.css`). */
+export const QUEUE_COLUMN_OPENS = "queue-column-opens";
+export const QUEUE_COLUMN_CLOSES = "queue-column-closes";
+
 /**
  * The view transition a change of the Model is drawn with, or none. Going
  * from one section to another is a change of place; opening a page from a
@@ -1223,14 +1250,18 @@ export const routeArtwork = (route: AppRoute): string | undefined =>
  * the sheet's last word and the page change it caused can reach one frame
  * together.
  *
+ * The queue's column comes in from the side it stands on, and goes back off
+ * it. The page beside it changes width in the one frame, and the island goes
+ * to its new place with the column.
+ *
  * Nothing is drawn moving for the keys, nor for a window made wider or
  * narrower, nor for a change within one page.
  */
 // NOTE: the Foldkit app's `viewTransition` (`src/main.ts`), for the pages and
-// the player opening and closing. A track put in the player is the player's
-// to ask for (`trackTransitionOf`), and the expanded player turning to
-// another face is its own (`turnTo` in `player/ExpandedPlayer.ts`): neither
-// is a change of page. The queue's column comes with it (step 17).
+// the player and the queue's column opening and closing. A track put in the
+// player is the player's to ask for (`trackTransitionOf`), and the expanded
+// player turning to another face is its own (`turnTo` in
+// `player/ExpandedPlayer.ts`): neither is a change of page.
 export const transitionOf = (
   before: AppModel,
   after: AppModel,
@@ -1243,6 +1274,9 @@ export const transitionOf = (
     return undefined;
   }
   if (before.screen !== after.screen) return undefined;
+  if (after.screen === "Desktop" && before.columnOpen !== after.columnOpen) {
+    return [after.columnOpen ? QUEUE_COLUMN_OPENS : QUEUE_COLUMN_CLOSES];
+  }
   const wasExpanded = isPlayerExpanded(before);
   const isExpanded = isPlayerExpanded(after);
   if (wasExpanded && isExpanded) return undefined;
@@ -2107,11 +2141,13 @@ const IslandPlace = (h: Html.H<AppMessage>, model: AppModel, { session, light }:
           session,
           light,
           screen: model.screen,
+          isQueueOpen: model.columnOpen,
           isPageOpening: model.screen === "Desktop" && isIslandsPageOpening(model, session),
           isUnderSheet: isPlayerExpanded(model),
         },
         onEmit: {
           RequestedPage: ({ route }) => AppMessage.ClickedLink({ route }),
+          ToggledQueue: () => AppMessage.ToggledQueueColumn(),
           ChosePlayerAction: ({ action }) =>
             AppMessage.ChoseIslandAction({
               action,
@@ -2170,6 +2206,11 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, player: Player) =>
         }),
         IslandPlace(h, model, player),
       ),
+      // NOTE: past the page, in a column of its own. The page beside it is
+      // the page on screen, in reach: nothing of the route changes.
+      model.screen === "Desktop" && model.columnOpen && player.session !== null
+        ? QueueColumn(h, player.session, AppMessage.ClickedCloseQueueColumn())
+        : undefined,
       Said(h, pageStatus(model)),
     );
 
@@ -2220,6 +2261,7 @@ export const AppNoDeps = Html.component({
       queued: null,
       playingTrackId: null,
       playerSheet: SHEET_ENTERING,
+      columnOpen: false,
     };
     // NOTE: nothing has been on screen yet, so there is no page to hold: the
     // page is shown at once, as placeholders in its shape, and asks for what

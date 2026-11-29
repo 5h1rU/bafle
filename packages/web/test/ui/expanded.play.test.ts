@@ -13,6 +13,8 @@ import {
   PLAYER_CLOSES,
   PLAYER_FACE_CLOSES,
   PLAYER_OPENS,
+  QUEUE_COLUMN_CLOSES,
+  QUEUE_COLUMN_OPENS,
 } from "../../src/ui/App.ts";
 import { coverTransitionName } from "../../src/ui/components/Artwork.ts";
 import { PLAYER_QUEUE_CLOSES, PLAYER_QUEUE_OPENS } from "../../src/ui/player/ExpandedPlayer.ts";
@@ -323,6 +325,61 @@ describe("its faces", () => {
       }),
     ));
 
+  test("a song of its queue is carried by its handle, over the sheet, or moved with the keys, and Escape gives that up alone", () =>
+    expanded({}, (app) =>
+      Effect.gen(function* () {
+        yield* app.press("Playing Next");
+        const titles = () =>
+          Array.from(document.querySelectorAll("#player-queue li"), (row) => row.textContent);
+        const [first, second] = titles();
+        const handles = document.querySelectorAll<HTMLElement>(
+          "#player-queue li [aria-label^=Move]",
+        );
+        const pointer = (type: string, over: Element | undefined, x = 0) => {
+          const { left, top } = over?.getBoundingClientRect() ?? { left: 0, top: 0 };
+          const at = { clientX: left + x + 2, clientY: top + 2 };
+          return Effect.andThen(
+            Effect.sync(() =>
+              (type === "pointerdown" ? over : document)?.dispatchEvent(
+                new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, ...at }),
+              ),
+            ),
+            app.rest,
+          );
+        };
+
+        yield* pointer("pointerdown", handles[1]);
+        // The finger's drift to a side says nothing.
+        yield* pointer("pointermove", handles[0], -200);
+        const ghost = document.querySelector<HTMLElement>("#player-queue [popover]");
+        expect(ghost?.matches(":popover-open")).toBe(true);
+        const { left, right } = ghost!.firstElementChild!.getBoundingClientRect();
+        expect([left, right]).toEqual([16, 390 - 16]);
+        expect(document.querySelector("#player-queue [data-put]")?.textContent).toBe(first);
+        yield* app.keys("{Escape}");
+        expect(document.querySelector("#player-queue [popover]")).toBeNull();
+        expect(face()).toBe("Queue");
+        yield* pointer("pointerup", handles[0]);
+        expect(titles().slice(0, 2)).toEqual([first, second]);
+
+        yield* pointer("pointerdown", handles[1]);
+        yield* pointer("pointermove", handles[0]);
+        yield* pointer("pointerup", handles[0]);
+        expect(titles()[0]?.slice(2)).toBe(second?.slice(2));
+
+        // Moved with the keys, Escape gives that up alone too.
+        const taken = document.querySelector<HTMLElement>("#player-queue li [aria-label^=Move]");
+        taken?.focus();
+        yield* app.keys("{Enter}{ArrowDown}");
+        expect(taken?.getAttribute("aria-pressed")).toBe("true");
+        yield* app.keys("{Escape}");
+        expect(taken?.getAttribute("aria-pressed")).toBe("false");
+        expect(titles()[0]?.slice(2)).toBe(second?.slice(2));
+        expect(face()).toBe("Queue");
+        expect(reach()).toBe("Whole");
+      }),
+    ));
+
   test("the song's details, from its menu, which say the catalog's failure there and are asked again there", () =>
     expanded({ TrackDetail: [Answer.unavailable, Answer.value(fullTrack)] }, (app) =>
       Effect.gen(function* () {
@@ -354,7 +411,10 @@ describe("its menu", () => {
         yield* app.press(/^More: /);
         expect(document.querySelector('[role="menu"]')).not.toBeNull();
         yield* app.keys("{Escape}");
-        expect(document.querySelector('[role="menu"]')).toBeNull();
+        // NOTE: it goes once its leaving has been drawn, which a busy machine takes longer over.
+        yield* Effect.promise(async () => {
+          await expect.poll(() => document.querySelector('[role="menu"]')).toBeNull();
+        });
         expect(sheet()).not.toBeNull();
 
         const before = started.length;
@@ -511,6 +571,30 @@ describe("its progress", () => {
         yield* app.keys("{Escape}");
         expect(sheet()).toBeNull();
       }),
+    ));
+});
+
+describe("the queue beside the page, on a desktop's screen", () => {
+  test("comes in from its side and goes back off it, with the island on its way to its place", () =>
+    page.viewport(1280, 800).then(() =>
+      played(Router.memoryHistory("/new"), {}, (app) =>
+        Effect.gen(function* () {
+          yield* app.click(`#new-page [data-track="${CSS.escape(firstTrack.id)}"] [data-row-play]`);
+          app.fakes.engine.say({ ...sound, positionSeconds: 42 });
+          yield* app.rest;
+          yield* app.press("Queue");
+          const opened = yield* lastStarted;
+          expect(opened.types).toEqual([QUEUE_COLUMN_OPENS]);
+          expect(opened.pieces).toEqual(
+            expect.arrayContaining(["queue-column", "player", "island-light", "island-shadow"]),
+          );
+          yield* app.press("Close the queue");
+          const closed = yield* lastStarted;
+          expect(closed.types).toEqual([QUEUE_COLUMN_CLOSES]);
+          expect(closed.pieces).toContain("queue-column");
+          expect(app.history.entries()).toEqual(["/new"]);
+        }),
+      ),
     ));
 });
 

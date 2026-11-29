@@ -1,5 +1,4 @@
 import { AlbumId } from "@bafle/domain/Catalog/Album";
-import { TrackId } from "@bafle/domain/Catalog/Track";
 import { Component, Head, Mount, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import * as Effect from "effect/Effect";
@@ -19,8 +18,8 @@ import { CONTROL_MESSAGES, PlayerCover, REQUESTS, announcement } from "./control
 import { Deck, Face, QUEUE_PANEL_ID } from "./Deck.ts";
 import { PLAYER_ID } from "./Island.ts";
 import { PlayerAction } from "./PlayerMenu.ts";
-import { PlayerProvider, PlayerProviderMessage } from "./PlayerProvider.ts";
-import { Queue } from "./Queue.ts";
+import { PlayerProvider } from "./PlayerProvider.ts";
+import { Queue, queueListOf } from "./Queue.ts";
 import { Session } from "./session.ts";
 import { SongDetails } from "./SongDetails.ts";
 
@@ -83,7 +82,6 @@ const ExpandedPlayerMessage = UiSchema.TaggedEnum({
   ChosePlayerAction: { action: PlayerAction },
   RequestedOpenMenu: {},
   RequestedCloseMenu: {},
-  PickedQueueSong: { index: Schema.Int, trackId: TrackId },
   RequestedDetailsAgain: {},
   ReachedSheet: { reach: Reach },
   LeftSheet: {},
@@ -392,10 +390,7 @@ const FaceBody = (h: H, { session, refusal }: ExpandedPlayerProps, face: Face) =
       face === "Queue"
         ? [
             h.h2.class(FACE_HEADING_CLASS).children("Up next"),
-            Queue(h, {
-              props: { later: session.later, firstPlace: session.earlier.length + 2 },
-              onEmit: { Picked: (picked) => ExpandedPlayerMessage.PickedQueueSong(picked) },
-            }),
+            Queue(h, { props: { face: "OnSheet", ...queueListOf(session) } }),
           ]
         : undefined,
     ),
@@ -412,8 +407,6 @@ export const ExpandedPlayer = ExpandedPlayerDef.make({
     ClickedTryAgain: ($) => $.send(PlayerProvider, REQUESTS.ClickedTryAgain()),
     MovedSeek: ($, moved) => $.send(PlayerProvider, REQUESTS.MovedSeek(moved)),
     CommittedSeek: ($, left) => $.send(PlayerProvider, REQUESTS.CommittedSeek(left)),
-    PickedQueueSong: ($, { index, trackId }) =>
-      $.send(PlayerProvider, PlayerProviderMessage.RequestedQueueTrack({ index, trackId })),
     ClickedQueue: ($) => turnTo($, $.model.face === "Queue" ? "Artwork" : "Queue"),
     ClickedHead: ($) => turnTo($, "Artwork"),
     ChosePlayerAction: ($, { action }) =>

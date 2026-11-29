@@ -11,7 +11,7 @@ import { type TrackStatus, isPlayable } from "../view/track.ts";
 // The Foldkit app's (`src/player/model.ts`), less what is a thing on screen
 // and has an owner of its own here: the slider is the kit's, the menu and
 // the face of the expanded player are kept by whoever draws them, and the
-// song being carried is the queue's (step 17 of the move).
+// song being carried is the queue's (`kit/QueueReorder.ts`).
 
 /** A track as the queue holds it: what a row shows, whichever page it was played from. */
 export const toQueued = (track: TrackSummary | Track): TrackSummary => ({

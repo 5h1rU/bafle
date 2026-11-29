@@ -68,6 +68,8 @@ const IslandProps = Schema.Struct({
   session: Session,
   light: Light,
   screen: Screen,
+  /** Whether the queue is open beside the page, on a desktop's screen. */
+  isQueueOpen: Schema.Boolean,
   /** Whether a page chosen from the island's menu is on its way. */
   isPageOpening: Schema.Boolean,
 });
@@ -76,6 +78,7 @@ type IslandProps = typeof IslandProps.Type;
 const IslandMessage = UiSchema.TaggedEnum({
   ...CONTROL_MESSAGES,
   ClickedLink: { route: AppRoute },
+  ToggledQueue: {},
   ChosePlayerAction: { action: PlayerAction },
 });
 type IslandMessage = typeof IslandMessage.Type;
@@ -83,6 +86,8 @@ type IslandMessage = typeof IslandMessage.Type;
 export const IslandEvents = UiSchema.TaggedEnum({
   /** The island's words were pressed: the listener chose the page of the track it holds. */
   RequestedPage: { route: AppRoute },
+  /** The way to the queue was pressed: it opens the queue beside the page, and closes it again. */
+  ToggledQueue: {},
   /** Something was chosen from the player's menu, for the track it holds. */
   ChosePlayerAction: { action: PlayerAction },
 });
@@ -281,10 +286,11 @@ export const Island = Html.component({
       MovedSeek: (moved) => $.send(PlayerProvider, REQUESTS.MovedSeek(moved)),
       CommittedSeek: (left) => $.send(PlayerProvider, REQUESTS.CommittedSeek(left)),
       ClickedLink: ({ route }) => $.emit(IslandEvents.RequestedPage({ route })),
+      ToggledQueue: () => $.emit(IslandEvents.ToggledQueue()),
       ChosePlayerAction: ({ action }) => $.emit(IslandEvents.ChosePlayerAction({ action })),
     }),
   view: (h) => {
-    const { session, light, screen, isPageOpening, isUnderSheet } = h.props;
+    const { session, light, screen, isQueueOpen, isPageOpening, isUnderSheet } = h.props;
     const { current } = session;
     const isDesktop = screen === "Desktop";
 
@@ -309,8 +315,14 @@ export const Island = Html.component({
             Lead(h, h.props),
             isDesktop
               ? IslandExtras(h, {
-                  props: { current, next: session.later[0] ?? null, isPageOpening },
+                  props: {
+                    current,
+                    next: session.later[0] ?? null,
+                    isQueueOpen,
+                    isPageOpening,
+                  },
                   onEmit: {
+                    ToggledQueue: () => IslandMessage.ToggledQueue(),
                     ChosePlayerAction: ({ action }) => IslandMessage.ChosePlayerAction({ action }),
                   },
                 })
