@@ -6,6 +6,7 @@ import { PlaylistId } from "@bafle/domain/Catalog/Playlist";
 import { StationId } from "@bafle/domain/Catalog/Station";
 import { TrackId } from "@bafle/domain/Catalog/Track";
 import { expect, it } from "@effect/vitest";
+import { RuntimeContext } from "alchemy/RuntimeContext";
 import * as Duration from "effect/Duration";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
@@ -53,6 +54,8 @@ const catalogOver = (
   const audius = fakeAudius(routes);
   return {
     audius,
+    // NOTE: an operation of the catalog asks for the runtime it runs in, for the
+    // bindings a real one reads. These fakes read none, so it is there in type alone.
     layer: AudiusMusicCatalog.pipe(
       Layer.provide(
         Layer.mergeAll(
@@ -62,6 +65,7 @@ const catalogOver = (
           environment({ AUDIUS_BEARER_TOKEN: TOKEN }),
         ),
       ),
+      Layer.merge(RuntimeContext.phantom),
     ),
   };
 };

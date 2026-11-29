@@ -1,7 +1,8 @@
 import * as Domain from "@alchemy.run/domain";
 import { Story } from "@alchemy.run/domain/Story";
-import { expect, it } from "@effect/vitest";
+import { it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
 import { Bafle, BafleHandlers } from "../src/Bafle.model.ts";
 import { AlbumId } from "../src/Catalog/Album.ts";
 import { AlbumDetail } from "../src/Catalog/AlbumDetail.query.ts";
@@ -97,7 +98,12 @@ const BrokenCatalog = MusicCatalog.toLayer(
   }),
 );
 
-it("the model is well defined", () => expect(Domain.verify(Bafle)).toEqual([]));
+// Building the model checks what it declares, and dies if anything is wrong.
+it.effect("the model is well defined", () =>
+  Layer.build(
+    Bafle.layer(BafleHandlers).pipe(Layer.provide(Layer.mergeAll(Domain.InMemory, WorkingCatalog))),
+  ),
+);
 
 it.effect("Home answers with what the catalog features", () =>
   story(

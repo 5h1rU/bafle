@@ -6,6 +6,7 @@ import { PlaylistId } from "@bafle/domain/Catalog/Playlist";
 import { StationId } from "@bafle/domain/Catalog/Station";
 import { TrackId } from "@bafle/domain/Catalog/Track";
 import { expect, it } from "@effect/vitest";
+import { RuntimeContext } from "alchemy/RuntimeContext";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -36,8 +37,11 @@ const catalogOver = (answers: Readonly<Record<string, Answer>>) => {
   const deezer = fakeDeezer(answers);
   return {
     deezer,
+    // NOTE: an operation of the catalog asks for the runtime it runs in, for the
+    // bindings a real one reads. These fakes read none, so it is there in type alone.
     layer: DeezerMusicCatalog.pipe(
       Layer.provide(Layer.mergeAll(deezer.layer, NoPicturePlaceholders, KeptRepliesInMemory)),
+      Layer.merge(RuntimeContext.phantom),
     ),
   };
 };
