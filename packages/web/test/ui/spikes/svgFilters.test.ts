@@ -2,7 +2,7 @@ import type { View } from "@effect/ui";
 import { BrowserHost, Html } from "@effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 // Spike 5d (`EFFECT_UI_MIGRATION.md`): the island's glow is an
 // `feGaussianBlur` (`player/island/figure.ts`). The installed @effect/ui

@@ -9,7 +9,7 @@
   ],
   "compilerOptions": {
     "rootDir": ".",
-    "types": ["vite/client"],
+    "types": ["vite-plus/client"],
     "exactOptionalPropertyTypes": true
   }
 }

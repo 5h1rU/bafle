@@ -1,6 +1,6 @@
 import * as Array from "effect/Array";
 import * as Option from "effect/Option";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { type Span, turnedFrom } from "../src/turn.ts";
 
 /** A shelf of tiles 160 wide and 20 apart, the first at the row's leading edge. */

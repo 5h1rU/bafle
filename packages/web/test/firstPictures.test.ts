@@ -3,7 +3,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as TestClock from "effect/testing/TestClock";
-import { afterEach, vi } from "vitest";
+import { afterEach, vi } from "vite-plus/test";
 import { PICTURE_WAIT, preparePictures } from "../src/command.ts";
 import { ROWS_AT_ONCE, firstPicturesOf } from "../src/view/firstPictures.ts";
 import {

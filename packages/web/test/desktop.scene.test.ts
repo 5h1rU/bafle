@@ -14,7 +14,7 @@ import {
   text,
 } from "foldkit/scene";
 import { modifyFields } from "foldkit/struct";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import * as Marquee from "../src/marquee/index.ts";
 import { Catalog } from "../src/catalog.ts";
 import { FocusPage, NavigateInternal } from "../src/command.ts";

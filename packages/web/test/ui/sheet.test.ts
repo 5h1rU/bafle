@@ -7,8 +7,8 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { afterEach, describe, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { afterEach, describe, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { FollowSheet, Reach, Sheet, SheetEvents, type SheetProps } from "../../src/ui/kit/Sheet.ts";
 
 import "../../src/styles.css";

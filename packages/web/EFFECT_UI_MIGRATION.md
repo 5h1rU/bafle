@@ -2,13 +2,13 @@
 
 Paths in citations are short:
 
-| Prefix     | Path                                                                                                                          |
-| ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `ui/`      | `packages/web/node_modules/@effect/ui/` (AGENTS.md, ai-docs/, src/)                                                           |
-| `kit/`     | `packages/web/node_modules/@effect/ui-kit/src/`                                                                               |
-| `fx/`      | `packages/web/node_modules/effect/src/`                                                                                       |
-| `alchemy/` | `node_modules/.pnpm/@alchemy.run+domain@2.0.0-beta.87_1388db13613df3e5cd1e00e82c0ed5ee/node_modules/@alchemy.run/domain/src/` |
-| `web/`     | `packages/web/`                                                                                                               |
+| Prefix     | Path                                                                |
+| ---------- | ------------------------------------------------------------------- |
+| `ui/`      | `packages/web/node_modules/@effect/ui/` (AGENTS.md, ai-docs/, src/) |
+| `kit/`     | `packages/web/node_modules/@effect/ui-kit/src/`                     |
+| `fx/`      | `packages/web/node_modules/effect/src/`                             |
+| `alchemy/` | `packages/web/node_modules/@alchemy.run/domain/src/`                |
+| `web/`     | `packages/web/`                                                     |
 
 Every claim about Effect UI cites the installed snapshot, commit dec1ca9 of Effect-TS/ui.
 
@@ -26,6 +26,8 @@ About 1,300 of `main.ts`'s 2,192 lines exist only to keep catalog answers in the
 The work happens on the branch `effect-ui` and nowhere else. Every commit is pushed there. The branch is not merged into `main` until Alchemy ships an Effect UI connector for `@alchemy.run/domain`. Until then, the catalog is reached through fetchers written by hand over `ListenerApi.Client`, which is the same client call Alchemy's Foldkit bridge makes (`alchemy/Foldkit.ts:264-299`). When the connector lands, those fetchers are replaced and the branch is merged.
 
 `main` keeps shipping the Foldkit app. The branch merges `main` in regularly. Merges stay cheap because the Foldkit files stay where they are until the last step.
+
+On 2026-11-29 the branch merged `main` at 3204d9a, the move of the toolchain onto Vite+ (pull request 7). It touches nothing in `src/`, so there was nothing to port. What only this branch has moved with it: the imports of Vitest, `vite.ui.config.ts`, `dev:ui` and `build:ui`, and step 1's fence, which is now the last override in the root `vite.config.ts`. The fence turns off every rule Foldkit's plugin recommends by reading them from the plugin.
 
 Every rule in the root `CLAUDE.md` stays a requirement: navigation, playback, styling, and how the app looks and installs. One mismatch has to be fixed separately. Playback rule 10 still describes `watchLettingGo` and `Leaving`, but commit a5a32f9 removed them (`web/src/sheet/mount.ts:114-120`). The port follows the code.
 
@@ -264,7 +266,7 @@ Rules for every step:
 
 - Each step is one commit, pushed to `effect-ui`.
 - No step runs CI's "Draw the pictures again" dispatch, except step 8, which adds pictures on purpose, in a commit of its own.
-- Every step is verified by `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build` and `pnpm test` in CI, plus what the step names.
+- Every step is verified by `pnpm check` (the format, the lint and the types), `pnpm typecheck`, `pnpm build` and `pnpm test` in CI, plus what the step names. Before the merge of Vite+, `pnpm format:check` and `pnpm lint` were steps of their own there.
 - On the Mac, the local pictures drawn at step 1 are the A/B reference.
 
 1. **The plan and the fence.**
@@ -524,7 +526,7 @@ Rules for every step:
       - A stopped app's sound was not looked at: the engine is the platform's and outlives the player.
     - Green: everything, now served by Effect UI. On the Mac, what fails is the seven pictures of menus and the popover known to differ there.
 20. **Delete Foldkit and settle.**
-    - Delete the Foldkit files in `src/`, the Foldkit tests, the Foldkit visual driver, `foldkit`, `@foldkit/ui`, `@foldkit/vite-plugin` and `@foldkit/oxlint-plugin` (from both `package.json` files and the catalog), `patches/foldkit@0.170.0.patch`, `FOLDKIT.md`, and step 1's fence.
+    - Delete the Foldkit files in `src/`, the Foldkit tests, the Foldkit visual driver, `foldkit`, `@foldkit/ui`, `@foldkit/vite-plugin` and `@foldkit/oxlint-plugin` (from both `package.json` files and the catalog), `patches/foldkit@0.170.0.patch`, `FOLDKIT.md`, and Foldkit's lint rules with step 1's fence, all in the root `vite.config.ts`.
     - In `vitest.config.ts`, delete what the Foldkit app's tests needed (its plugin, its entry and Effect's barrels) and keep `effect/Arbitrary`.
     - Delete `vite.ui.config.ts` (and its mention in `tsconfig.json`), `index-ui.html`, `dev:ui`, `build:ui` with its step in `ci.yml`, and `dist-ui` wherever it is ignored.
     - `git mv src/ui/* src/` and `test/ui/* test/`. The entry's path changes with it in `index.html`, in `vite.config.ts` and in `launch.test.ts`.

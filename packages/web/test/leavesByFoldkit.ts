@@ -2,7 +2,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { AsyncData, Runtime } from "foldkit";
 import type { Html, HtmlBuilder } from "foldkit/html";
-import { expect } from "vitest";
+import { expect } from "vite-plus/test";
 import type { Message } from "../src/message.ts";
 import { maybeHeadedFor } from "../src/model.ts";
 import { circleSectionOf } from "../src/route.ts";

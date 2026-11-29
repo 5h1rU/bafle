@@ -1,8 +1,8 @@
 import type { EnginePhase } from "../../src/player/audioEngine.ts";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { afterAll, describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { afterAll, describe, expect, test } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import type { AppModel } from "../../src/ui/App.ts";
 import { AppRoute, addressOf, isSamePage, isSection } from "../../src/ui/routes.ts";
 import { pageIdOf } from "../../src/ui/view/documentIds.ts";

@@ -1,6 +1,6 @@
 import * as Option from "effect/Option";
 import { Command, given, message, model, story } from "foldkit/story";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { Catalog } from "../src/catalog.ts";
 import { FocusPage, NavigateInternal, PaintSystemBar } from "../src/command.ts";
 import { update } from "../src/main.ts";

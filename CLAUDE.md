@@ -19,17 +19,23 @@ Effect v4, Foldkit and Alchemy v2 are new and change often. Read the installed t
 
 ## Commands
 
+The toolchain is Vite+ (`vp`, the catalog's `vite-plus`): it lints with Oxlint, formats with Oxfmt, checks the types with tsrs, tests with Vitest, builds with Vite and runs the packages' scripts, each at the release it bundles. Its config for the workspace, the lint rules and the formatter's, is the root `vite.config.ts`; the app's Vite and each package's Vitest are configured beside them. `vite` and `vitest` are its own, through the catalog and the overrides in `pnpm-workspace.yaml`, so every package runs the one copy of each. The scripts call `vp`, so `pnpm <script>` and `vp run <script>` are the same.
+
 ```sh
 pnpm install
-pnpm test          # every package's tests
+pnpm check         # vp check: formatted, linted and typed in one pass
+pnpm test          # every package's tests (vp test)
 pnpm draw-pictures # the visual tests' pictures: this machine's own, or in CI the ones kept
-pnpm typecheck     # tsc -b over the whole monorepo
-pnpm lint          # oxlint, with Foldkit's rules for the app
-pnpm build         # the app, built with Vite as the deploy builds it
+pnpm typecheck     # tsc -b over the whole monorepo, TypeScript's own compiler
+pnpm lint          # vp lint: Oxlint, with Foldkit's rules for the app
+pnpm format        # vp fmt: lays the code out
+pnpm build         # the app, built with Vite (vp build) as the deploy builds it
 pnpm dev           # alchemy dev: Workers in local workerd, the app on Vite
 ```
 
 `pnpm deploy` publishes to the Cloudflare account of the active Alchemy profile. Ask before running it.
+
+Imports of Vitest go through Vite+ (`vite-plus/test`, `vite-plus/test/browser`), and a config's `defineConfig` comes from `vite-plus`.
 
 ## How the app is tested
 
@@ -39,7 +45,7 @@ Three kinds, all under `packages/web/test`. Stories drive `update` and scenes dr
 
 Anywhere but in CI, a Mac or a Linux machine alike, the tests compare with pictures of that machine's own, drawn there under `__screenshots__/local` and never kept (`.gitignore`; `resolveScreenshotPath` in `packages/web/vitest.config.ts`, which tells CI by `GITHUB_ACTIONS`): another machine draws the same page a few levels of colour apart, even in CI's image, so they are no reference for CI's, nor CI's for them, and a Linux machine's would otherwise bear the names of CI's and be drawn over them. They are the way to see a change before it is pushed. `pnpm draw-pictures` draws them from the code as it stands, before the change; `pnpm test` after it compares with them, and what differs is left in `packages/web/.vitest`, what was seen beside how it differs. A run that finds no picture of the machine's own draws it and fails, so the first run on a machine fails every visual test. They hold for as long as nothing else changes the page: after a pull, or the catalog's Playwright moving on, they are drawn again before the next change. What is kept is still drawn in CI.
 
-Every push to main and every pull request is formatted (`pnpm format:check`, oxfmt), linted, typed, built (`pnpm build`) and tested by that workflow. `pnpm format` lays the code out.
+Every push to main and every pull request is formatted, linted and typed (`vp check`, and `tsc -b` besides), built (`vp run build`) and tested by that workflow, which Vite+ sets up (`voidzero-dev/setup-vp`, with Node at `.node-version`). `pnpm format` lays the code out.
 
 ## Where the provider is chosen
 
@@ -59,7 +65,7 @@ The lists that are the same for every listener (what Home recommends, what is pl
 
 ## How the app is put together
 
-Foldkit's own conventions are in `packages/web/FOLDKIT.md`, and its rules are linted (`pnpm lint`: oxlint with `@foldkit/oxlint-plugin`, pinned in the catalog to the release that goes with the `foldkit` installed; `packages/web/.oxlintrc.json`). A change is not done while the linter has anything to say.
+Foldkit's own conventions are in `packages/web/FOLDKIT.md`, and its rules are linted (`pnpm lint`: Oxlint, through Vite+, with `@foldkit/oxlint-plugin`, pinned in the catalog to the release that goes with the `foldkit` installed; its recommended rules are read into the root `vite.config.ts`, for `packages/web` alone). A change is not done while the linter has anything to say.
 
 A part of the app that owns a state machine is a Submodel: its own Model, Messages, update and, where it draws, a view, in a folder of its own. A part that only draws what its owner holds is a view function. The pages are view functions: they draw the app's Model and have no Messages of their own.
 

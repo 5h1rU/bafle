@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { OPEN_DETAIL, PUSH_PAGE, SWITCH_SECTION } from "../../src/ui/App.ts";
 import { CHOOSE_TRACK, ISLAND_APPEARS } from "../../src/ui/components/Artwork.ts";
 import { makeViewTransition } from "../../src/ui/viewTransitions.ts";

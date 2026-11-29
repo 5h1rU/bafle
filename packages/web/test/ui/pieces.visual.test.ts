@@ -3,7 +3,7 @@ import type { TrackSummary } from "@bafle/domain/Catalog/Track";
 import type { Html } from "@effect/ui/html";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import type { ArtworkShape } from "../../src/ui/components/Artwork.ts";
 import { Shelf, TileGrid } from "../../src/ui/components/Shelf.ts";
 import { TrackSection, type TrackSectionOf } from "../../src/ui/components/TrackList.ts";

@@ -1,5 +1,5 @@
 import { AlbumId } from "@bafle/domain/Catalog/Album";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { AppMessage, transitionOf } from "../../src/ui/App.ts";
 import { pictureFlightName } from "../../src/ui/components/Artwork.ts";
 import { AppRoute, addressOf } from "../../src/ui/routes.ts";

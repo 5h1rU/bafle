@@ -1,4 +1,4 @@
-import { describe, test } from "vitest";
+import { describe, test } from "vite-plus/test";
 import * as Scenarios from "../visual/scenarios.ts";
 import type { Scenario } from "../visual/scenarios.ts";
 import type { Scheme, ScreenName } from "../visual/frame.ts";

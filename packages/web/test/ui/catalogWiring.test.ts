@@ -6,7 +6,7 @@ import * as Layer from "effect/Layer";
 import { AsyncResult } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { expect, onTestFinished, test } from "vitest";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { CatalogQueries } from "../../src/ui/queries/catalogLayer.ts";
 import { HomeFeed } from "../../src/ui/queries/HomeFeed.ts";
 import { album } from "./catalogFixtures.ts";

@@ -5,8 +5,8 @@ import type * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import {
   DRAWS_BACK_AFTER_PIXELS,
   DocumentGestures,

@@ -1,7 +1,7 @@
 import { PlaylistId } from "@bafle/domain/Catalog/Playlist";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { init, update } from "../src/main.ts";
 import { Message } from "../src/message.ts";
 import {

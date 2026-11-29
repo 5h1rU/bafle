@@ -13,7 +13,7 @@ import { AudioEngine, type EngineReport } from "../src/player/audioEngine.ts";
 import * as HtmlAudioEngine from "../src/player/htmlAudioEngine.ts";
 import * as Player from "../src/player/index.ts";
 import { SOUND_PLACE_EVERY } from "../src/player/subscription.ts";
-import { userEvent } from "vitest/browser";
+import { userEvent } from "vite-plus/test/browser";
 import { track } from "./fixtures.ts";
 
 const { Message } = Player;

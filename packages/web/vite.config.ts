@@ -1,5 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
-import { defineConfig } from "vite";
+import { defineConfig } from "vite-plus";
 
 // The app as it is deployed, and as `alchemy dev` serves it: `index.html`,
 // whose script is the Effect UI entry. The Foldkit app is no longer built.

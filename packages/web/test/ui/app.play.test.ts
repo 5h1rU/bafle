@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import { TestClock } from "effect/testing";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vite-plus/test";
 import { App, type AppModel } from "../../src/ui/App.ts";
 import { AppRoute } from "../../src/ui/routes.ts";
 import { SHOWN_BY_BROWSER_ATTRIBUTE } from "../../src/view/shownByBrowser.ts";

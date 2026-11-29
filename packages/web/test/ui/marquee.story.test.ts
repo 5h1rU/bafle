@@ -1,6 +1,6 @@
 import { Story } from "@effect/ui/testing";
 import * as Option from "effect/Option";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { Marquee, MarqueeMessage, Travel, WaitToTravel } from "../../src/ui/components/Marquee.ts";
 
 // A LINE OF WORDS THAT TRAVELS WHEN IT DOES NOT FIT, AS A STORY

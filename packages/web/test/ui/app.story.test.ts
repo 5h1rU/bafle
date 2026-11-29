@@ -1,7 +1,7 @@
 import { AlbumId } from "@bafle/domain/Catalog/Album";
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
 import { Story } from "@effect/ui/testing";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import {
   AppMessage,
   type AppModel,

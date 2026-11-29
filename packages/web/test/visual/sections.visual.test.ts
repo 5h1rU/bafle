@@ -1,4 +1,4 @@
-import { describe, test } from "vitest";
+import { describe, test } from "vite-plus/test";
 import { looksAs, pressed, stoppedLooksAs } from "./draw.ts";
 import * as Scenarios from "./scenarios.ts";
 

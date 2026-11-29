@@ -4,13 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "dev:ui": "vite --config vite.ui.config.ts",
-    "build:ui": "vite build --config vite.ui.config.ts",
-    "lint": "oxlint src test",
-    "test": "vitest run",
-    "draw-pictures": "vitest run test/visual --update"
+    "dev": "vp dev",
+    "build": "vp build",
+    "dev:ui": "vp dev --config vite.ui.config.ts",
+    "build:ui": "vp build --config vite.ui.config.ts",
+    "test": "vp test run",
+    "draw-pictures": "vp test run test/visual --update"
   },
   "dependencies": {
     "@alchemy.run/domain": "catalog:",
@@ -33,6 +32,7 @@
     "playwright": "catalog:",
     "tailwindcss": "catalog:",
     "vite": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:"
   }
 }

@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vite-plus/test";
 
 // Spike 5b (`EFFECT_UI_MIGRATION.md`, answer 2; navigation rule 9): going
 // back to a page finds it as it was left, the very `<img>` it painted and

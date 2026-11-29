@@ -10,7 +10,7 @@ import {
   selector,
 } from "foldkit/scene";
 import * as Option from "effect/Option";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import * as Marquee from "../src/marquee/index.ts";
 import { FocusNavigation } from "../src/command.ts";
 import { update } from "../src/main.ts";

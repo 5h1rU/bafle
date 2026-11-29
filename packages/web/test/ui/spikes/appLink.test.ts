@@ -6,8 +6,8 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { AppRoute } from "../../../src/ui/routes.ts";
 import { MicrotaskScheduler } from "../../../src/ui/scheduler.ts";
 

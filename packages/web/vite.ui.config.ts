@@ -1,5 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
-import { type Connect, type Plugin, defineConfig } from "vite";
+import { type Connect, type Plugin, defineConfig } from "vite-plus";
 
 // The Effect UI app, built and served beside the Foldkit app until the switch
 // (`EFFECT_UI_MIGRATION.md`, step 19): its own page (`index-ui.html`), its own

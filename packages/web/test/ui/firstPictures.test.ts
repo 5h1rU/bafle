@@ -5,7 +5,7 @@ import { PlaylistId } from "@bafle/domain/Catalog/Playlist";
 import { StationId } from "@bafle/domain/Catalog/Station";
 import { TrackId } from "@bafle/domain/Catalog/Track";
 import * as Option from "effect/Option";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import {
   COLUMN_ROWS_AT_ONCE,
   GRID_TILES_AT_ONCE,

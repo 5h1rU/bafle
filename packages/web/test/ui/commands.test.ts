@@ -7,7 +7,7 @@ import * as Fiber from "effect/Fiber";
 import { pipe } from "effect/Function";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
-import { afterEach, beforeEach, describe, vi } from "vitest";
+import { afterEach, beforeEach, describe, vi } from "vite-plus/test";
 import * as Timing from "../../src/timing.ts";
 import {
   FocusElement,

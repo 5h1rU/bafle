@@ -6,7 +6,7 @@ import * as Exit from "effect/Exit";
 import { AsyncResult } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { describe, expect, onTestFinished, test } from "vitest";
+import { describe, expect, onTestFinished, test } from "vite-plus/test";
 
 // Spike 5g (`EFFECT_UI_MIGRATION.md`, step 5): navigation rule 8 on Effect
 // UI's own cache. A debounced query entry at a term whose result is cached

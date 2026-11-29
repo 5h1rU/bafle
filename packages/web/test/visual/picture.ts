@@ -1,5 +1,5 @@
-import { expect, onTestFinished } from "vitest";
-import { cdp, page, userEvent } from "vitest/browser";
+import { expect, onTestFinished } from "vite-plus/test";
+import { cdp, page, userEvent } from "vite-plus/test/browser";
 import { type Piece, SCREENS, type Scheme, type ScreenName, framed } from "./frame.ts";
 
 import "../../src/styles.css";

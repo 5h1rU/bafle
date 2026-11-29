@@ -5,7 +5,7 @@ import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
 // Spike 5e (EFFECT_UI_MIGRATION.md, answer 3 and step 5e): what a step's
 // `$.viewTransition(types)` comes to in the browser.

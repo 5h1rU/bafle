@@ -20,7 +20,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as TestClock from "effect/testing/TestClock";
-import { userEvent } from "vitest/browser";
+import { userEvent } from "vite-plus/test/browser";
 import type { AudioEngine, EngineReport } from "../../src/player/audioEngine.ts";
 import * as HtmlAudioEngine from "../../src/player/htmlAudioEngine.ts";
 import { Unreachable } from "../../src/ui/catalog/CatalogError.ts";

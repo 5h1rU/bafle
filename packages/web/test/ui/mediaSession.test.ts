@@ -3,7 +3,7 @@ import * as Effect from "effect/Effect";
 import type * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
-import { afterEach } from "vitest";
+import { afterEach } from "vite-plus/test";
 import {
   MEDIA_ACTIONS,
   MediaAction,

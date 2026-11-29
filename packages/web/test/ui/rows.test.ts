@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { ROWS_AT_REST, rowPagesOf } from "../../src/ui/pages/rows.ts";
 import { AppRoute, addressOf } from "../../src/ui/routes.ts";
 import { fullAlbum } from "../visual/catalog.ts";

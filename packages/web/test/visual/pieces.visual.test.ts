@@ -1,5 +1,5 @@
 import * as Record from "effect/Record";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { TILE_ATTRIBUTES } from "../../src/view/layout.ts";
 import { tracks } from "./catalog.ts";
 import { type Drawing, looksAs, pressed } from "./draw.ts";

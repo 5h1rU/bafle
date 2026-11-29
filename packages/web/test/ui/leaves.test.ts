@@ -7,7 +7,7 @@ import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { type CatalogError, Unreachable } from "../../src/ui/catalog/CatalogError.ts";
 import { Credit } from "../../src/ui/components/Credit.ts";
 import { Crash } from "../../src/ui/components/Crash.ts";

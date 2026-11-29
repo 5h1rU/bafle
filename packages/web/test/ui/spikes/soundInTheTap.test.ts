@@ -4,8 +4,8 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { MicrotaskScheduler } from "../../../src/ui/scheduler.ts";
 
 // Spike 5c, playback rule 5: a phone refuses `audio.play()` outside a

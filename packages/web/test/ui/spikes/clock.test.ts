@@ -11,7 +11,7 @@ import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import { TestClock } from "effect/testing";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { MicrotaskScheduler } from "../../../src/ui/scheduler.ts";
 
 // Spike 5h (EFFECT_UI_MIGRATION.md, step 5): a TestClock reaches the sleeps

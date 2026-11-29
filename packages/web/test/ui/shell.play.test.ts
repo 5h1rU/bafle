@@ -1,8 +1,8 @@
 import type { TrackId } from "@bafle/domain/Catalog/Track";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { beforeAll, describe, expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { beforeAll, describe, expect, test } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { coverTransitionName } from "../../src/ui/components/Artwork.ts";
 import { SEARCH_FIELD_ID } from "../../src/ui/view/documentIds.ts";
 import {

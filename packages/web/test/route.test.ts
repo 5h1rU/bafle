@@ -6,7 +6,7 @@ import { StationId } from "@bafle/domain/Catalog/Station";
 import { TrackId } from "@bafle/domain/Catalog/Track";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { AppRoute, routeToUrl, urlToAppRoute } from "../src/route.ts";
 import { url } from "./fixtures.ts";
 import { ADDRESSES, type Place } from "./routeTable.ts";

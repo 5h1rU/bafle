@@ -6,7 +6,7 @@ import { AsyncResult } from "effect/reactivity";
 import * as Scheduler from "effect/Scheduler";
 import * as Schema from "effect/Schema";
 import type * as Scope from "effect/Scope";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "vite-plus/test";
 
 // Spike 5f (EFFECT_UI_MIGRATION.md, step 5; navigation rule 1): a page
 // mounted after `OpenPage` has awaited its query's `get` takes the screen

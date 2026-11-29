@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { foldkit } from "@foldkit/vite-plugin";
-import { playwright } from "@vitest/browser-playwright";
-import { defineConfig, mergeConfig } from "vitest/config";
+import { defineConfig, mergeConfig } from "vite-plus";
+import { playwright } from "vite-plus/test/browser-playwright";
 import app from "./vite.config.ts";
 
 /** Where the pictures a test is held to are kept: beside it, or, for the app drawn by Effect UI, beside the Foldkit app's test of the same name. */
