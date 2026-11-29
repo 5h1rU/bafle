@@ -7,6 +7,7 @@ import {
   SearchPageNoDeps,
   ShowSearchFromTop,
 } from "../../src/ui/pages/SearchPage.ts";
+import { ROWS_AT_REST } from "../../src/ui/pages/rows.ts";
 import { AppRoute } from "../../src/ui/routes.ts";
 import { found, nothingFound } from "./catalogFixtures.ts";
 
@@ -23,7 +24,7 @@ const ON_SCREEN = {
   opening: null,
   failed: null,
   refusal: null,
-  openRowMenu: null,
+  rows: ROWS_AT_REST,
 } as const;
 
 const page = Locator.attr("id", "search-page");

@@ -1,5 +1,5 @@
 import type { ArtistSummary } from "@bafle/domain/Catalog/Artist";
-import { TrackId, type TrackSummary } from "@bafle/domain/Catalog/Track";
+import type { TrackSummary } from "@bafle/domain/Catalog/Track";
 import { Component, Mount, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import * as Duration from "effect/Duration";
@@ -24,16 +24,15 @@ import {
   Wash,
   recordStateOf,
 } from "../components/Record.ts";
-import { type RowAction, RowMenu, rowMenuId } from "../components/RowMenu.ts";
 import { Shelf } from "../components/Shelf.ts";
 import { albumTile, artistTile, playlistTile } from "../components/Tile.ts";
 import { TrackSection, type TrackSectionOf } from "../components/TrackList.ts";
-import { AT_REST, type RowSays, TrackRow, type TrackRowOf } from "../components/TrackRow.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
 import { CatalogSearch, type SearchAnswer } from "../queries/CatalogSearch.ts";
 import { AppRoute } from "../routes.ts";
 import { PAGE_IDS, SEARCH_FIELD_BOX_ATTRIBUTE, SEARCH_FIELD_ID } from "../view/documentIds.ts";
 import { Presence, SECTION_HEADING_CLASS, TILE_ATTRIBUTES } from "../view/layout.ts";
+import { ListRow, ROW_EVENTS, ROW_MESSAGES, RowsOf } from "./rows.ts";
 import { Refusal, shownResult, tileStateOf } from "./section.ts";
 
 // SEARCH
@@ -51,10 +50,9 @@ import { Refusal, shownResult, tileStateOf } from "./section.ts";
 // (`CatalogSearch`). The shell asks for a term again behind its results
 // once the typing pauses (`WaitForTypingPause` in `App.ts`).
 //
-// NOTE: the rows are drawn at rest, each with its menu, whose being open is
-// the shell's to keep (`openRowMenu`), as New's are. What a press of a row
-// and a choice from its menu ask for is said to the shell, which hears it
-// once the player and the rows' pages are moved (steps 14 and 15 of the move).
+// NOTE: the rows say what the shell tells them of the pages they lead to
+// (`rows.ts`), as New's do. A press of a row is said to the shell, which
+// hears it once the player is moved (step 15 of the move).
 
 const PAGE_ID = PAGE_IDS.Search;
 const TITLE = "Search";
@@ -71,8 +69,6 @@ const FROM = "Search";
  */
 const SONGS_AT_HEAD = 4;
 
-const RowActionSchema = Schema.Literals(["PlayNext", "AddToQueue", "OpenAlbum", "OpenSong"]);
-
 const SearchPageProps = Schema.Struct({
   presence: Presence,
   /** What the field holds, as the URL holds it: empty when nothing is typed. */
@@ -83,8 +79,8 @@ const SearchPageProps = Schema.Struct({
   failed: Schema.NullOr(Schema.String),
   /** Why the catalog could not be asked for the term, while it holds nothing for it and is not asked again. */
   refusal: Refusal,
-  /** The id of the row's menu that is open, if one is: the shell's to say. */
-  openRowMenu: Schema.NullOr(Schema.String),
+  /** What the shell says of the pages the rows lead to. */
+  rows: RowsOf,
 });
 type SearchPageProps = typeof SearchPageProps.Type;
 
@@ -94,10 +90,7 @@ const SearchPageMessage = UiSchema.TaggedEnum({
   ChangedField: { text: Schema.String },
   ClickedClear: {},
   ClickedTurnRow: { rowId: Schema.String, way: TurnWay },
-  ClickedRow: { trackId: TrackId },
-  ChoseRowAction: { trackId: TrackId, action: RowActionSchema },
-  RequestedOpenRowMenu: { menuId: Schema.String },
-  RequestedCloseRowMenu: {},
+  ...ROW_MESSAGES,
 });
 type SearchPageMessage = typeof SearchPageMessage.Type;
 
@@ -110,12 +103,7 @@ export const SearchPageEvents = UiSchema.TaggedEnum({
   ChangedText: { text: Schema.String },
   /** The field was emptied by its own control, or by Escape. */
   RequestedClear: {},
-  /** A row was pressed: its track is to play, and the songs found are to be the queue. */
-  RequestedPlay: { trackId: TrackId },
-  /** Something was chosen from a row's menu. */
-  ChoseRowAction: { trackId: TrackId, action: RowActionSchema },
-  RequestedOpenRowMenu: { menuId: Schema.String },
-  RequestedCloseRowMenu: {},
+  ...ROW_EVENTS,
 });
 
 /** What the field asks the catalog for: its text without the spaces round it, when that is anything. */
@@ -486,45 +474,28 @@ const onTurnOf =
   (way: TurnWay): SearchPageMessage =>
     SearchPageMessage.ClickedTurnRow({ rowId: turningRowIdOf(id), way });
 
-/** One song found, at rest, with its menu. */
-const SongRow = (h: Html.H<SearchPageMessage>, row: TrackRowOf, props: SearchPageProps) => {
-  const { track } = row;
-  const says: RowSays = {
-    status: "Elsewhere",
-    presence: props.presence,
-    pages: AT_REST,
-    maybeQueued: Option.none(),
-  };
-  const menuId = rowMenuId(FROM, track.id);
-  return TrackRow(h, {
-    row,
-    says,
-    onPlay: SearchPageMessage.ClickedRow({ trackId: track.id }),
-    menuControl: [
-      RowMenu(h, {
-        track,
-        says,
-        from: FROM,
-        isPlayerHolding: false,
-        isOpen: props.openRowMenu === menuId,
-        onChose: (action: RowAction) =>
-          SearchPageMessage.ChoseRowAction({ trackId: track.id, action }),
-        onRequestedOpen: SearchPageMessage.RequestedOpenRowMenu({ menuId }),
-        onRequestedClose: SearchPageMessage.RequestedCloseRowMenu(),
-      }),
-    ],
-  });
-};
-
+/**
+ * Songs found, under a title of their own: `tracks` of `found`, which are
+ * all the songs the search found and what becomes the queue when one of
+ * them is played.
+ */
 const SongSection = (
   h: Html.H<SearchPageMessage>,
   section: TrackSectionOf,
   tracks: ReadonlyArray<TrackSummary>,
+  found: ReadonlyArray<TrackSummary>,
   props: SearchPageProps,
 ) =>
   TrackSection(h, section, {
     tracks,
-    row: (row) => SongRow(h, row, props),
+    row: (row) =>
+      ListRow(h, row, {
+        from: FROM,
+        presence: props.presence,
+        rows: props.rows,
+        tracks: found,
+        messages: SearchPageMessage,
+      }),
     onTurn: onTurnOf(section.id),
   });
 
@@ -544,10 +515,10 @@ const Found = (h: Html.H<SearchPageMessage>, answer: SearchAnswer, props: Search
     shelved === undefined ? undefined : h.div.class(place).children(shelved);
   const songs =
     topArtist === undefined
-      ? [SongSection(h, ALL_SONGS, tracks, props), undefined]
+      ? [SongSection(h, ALL_SONGS, tracks, tracks, props), undefined]
       : [
-          SongSection(h, SONGS_BESIDE_ARTIST, tracks.slice(0, SONGS_AT_HEAD), props),
-          SongSection(h, MORE_SONGS, tracks.slice(SONGS_AT_HEAD), props),
+          SongSection(h, SONGS_BESIDE_ARTIST, tracks.slice(0, SONGS_AT_HEAD), tracks, props),
+          SongSection(h, MORE_SONGS, tracks.slice(SONGS_AT_HEAD), tracks, props),
         ];
 
   return h.div.class(FOUND_CLASS).children(
@@ -735,9 +706,9 @@ export const SearchPageNoDeps = Html.component({
       ChangedField: ({ text }) => $.emit(SearchPageEvents.ChangedText({ text })),
       ClickedClear: () => $.emit(SearchPageEvents.RequestedClear()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
-      ClickedRow: ({ trackId }) => $.emit(SearchPageEvents.RequestedPlay({ trackId })),
-      ChoseRowAction: ({ trackId, action }) =>
-        $.emit(SearchPageEvents.ChoseRowAction({ trackId, action })),
+      ClickedRow: ({ trackId, list }) => $.emit(SearchPageEvents.RequestedPlay({ trackId, list })),
+      ChoseRowAction: ({ track, action }) =>
+        $.emit(SearchPageEvents.ChoseRowAction({ track, action })),
       RequestedOpenRowMenu: ({ menuId }) =>
         $.emit(SearchPageEvents.RequestedOpenRowMenu({ menuId })),
       RequestedCloseRowMenu: () => $.emit(SearchPageEvents.RequestedCloseRowMenu()),

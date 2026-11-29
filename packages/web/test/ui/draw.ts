@@ -319,8 +319,9 @@ const take = (step: Step, container: HTMLElement): void => {
       linkTo(container, step.path).click();
       return;
     default:
-      // NOTE: the player, its menus and the rows' menus come with the steps
-      // of the move that port them (14 to 17).
+      // NOTE: the player and its menus come with the steps of the move that
+      // port them (15 to 17). A row's menu is chosen from by the Plays
+      // (`details.play.test.ts`): no page's picture has one chosen from.
       throw new Error(`The Effect UI app cannot take ${step.step} yet`);
   }
 };

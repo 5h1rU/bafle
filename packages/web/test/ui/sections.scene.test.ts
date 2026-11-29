@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 import { GenresPageEvents, GenresPageNoDeps } from "../../src/ui/pages/GenresPage.ts";
 import { NewPageEvents, NewPageNoDeps } from "../../src/ui/pages/NewPage.ts";
 import { RadioPageEvents, RadioPageNoDeps } from "../../src/ui/pages/RadioPage.ts";
+import { ROWS_AT_REST } from "../../src/ui/pages/rows.ts";
 import type { SectionProps } from "../../src/ui/pages/section.ts";
 import { rowMenuId } from "../../src/ui/components/RowMenu.ts";
 import { AppRoute } from "../../src/ui/routes.ts";
@@ -38,7 +39,7 @@ const ON_SCREEN: SectionProps = {
 const tryAgain = HtmlLocator.role("button", { name: "Try again" });
 
 describe("New", () => {
-  const props = { ...ON_SCREEN, openRowMenu: null };
+  const props = { ...ON_SCREEN, rows: ROWS_AT_REST };
 
   it.effect("stands in the shape of its chart and its shelf until the catalog answers", () =>
     Effect.gen(function* () {
@@ -78,18 +79,18 @@ describe("New", () => {
       const menuId = rowMenuId("New", explicitTrack.id);
       s.loaded("trending", trending)
         .click(Locator.inside(Locator.attr("data-track", track.id), Locator.attr("data-row-play")))
-        .emitted(NewPageEvents.RequestedPlay({ trackId: track.id }))
+        .emitted(NewPageEvents.RequestedPlay({ trackId: track.id, list: trending.tracks }))
         .childEmit(
           Menu,
           menuId,
           MenuEvents.RequestedOpen({ reason: "trigger-press", triggerId: `${menuId}-button` }),
         )
         .emitted(NewPageEvents.RequestedOpenRowMenu({ menuId }))
-        .props({ ...props, openRowMenu: menuId })
+        .props({ ...props, rows: { ...ROWS_AT_REST, openMenu: menuId } })
         .expect(Locator.attr("id", `${menuId}-button`))
         .toHaveAttributes({ "aria-controls": `${menuId}-items` })
         .childEmit(Menu, menuId, MenuEvents.Picked({ value: "OpenSong" }))
-        .emitted(NewPageEvents.ChoseRowAction({ trackId: explicitTrack.id, action: "OpenSong" }))
+        .emitted(NewPageEvents.ChoseRowAction({ track: explicitTrack, action: "OpenSong" }))
         .childEmit(Menu, menuId, MenuEvents.RequestedClose({ reason: "outside-press" }))
         .emitted(NewPageEvents.RequestedCloseRowMenu());
     }),

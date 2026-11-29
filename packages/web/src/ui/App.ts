@@ -1,4 +1,5 @@
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
+import { TrackSummary } from "@bafle/domain/Catalog/Track";
 import {
   Command,
   Component,
@@ -31,7 +32,14 @@ import { pageTitleIdOf } from "./components/Page.ts";
 import { GenresPage } from "./pages/GenresPage.ts";
 import { HomePage } from "./pages/HomePage.ts";
 import { NewPage } from "./pages/NewPage.ts";
-import { PageToCome, pageNameOf } from "./pages/PageToCome.ts";
+import { AlbumPage } from "./pages/AlbumPage.ts";
+import { ArtistPage } from "./pages/ArtistPage.ts";
+import { GenrePage } from "./pages/GenrePage.ts";
+import { NOT_FOUND_TITLE, NotFoundPage } from "./pages/NotFoundPage.ts";
+import { PlaylistPage } from "./pages/PlaylistPage.ts";
+import { StationPage } from "./pages/StationPage.ts";
+import { TrackPage } from "./pages/TrackPage.ts";
+import { AlbumRow, PageRefusal, RowActionSchema, type RowsOf } from "./pages/rows.ts";
 import { RadioPage } from "./pages/RadioPage.ts";
 import { SearchPage, TYPING_PAUSE } from "./pages/SearchPage.ts";
 import type { SectionProps } from "./pages/section.ts";
@@ -59,7 +67,7 @@ import {
 } from "./services/DocumentGestures.ts";
 import { NAVIGATION_ID, SEARCH_FIELD_ID, pageIdOf } from "./view/documentIds.ts";
 import { firstPicturesOf } from "./view/firstPictures.ts";
-import { type Presence, TILE_ATTRIBUTES } from "./view/layout.ts";
+import { type Presence, TILE_ATTRIBUTES, TRACK_ROW_ATTRIBUTE } from "./view/layout.ts";
 import { preparePictures } from "./view/pictures.ts";
 
 // THE SHELL
@@ -74,9 +82,9 @@ import { preparePictures } from "./view/pictures.ts";
 // of each page as it asked (`held`, `refused`), which is what the listener
 // did and what decides where the screen goes (navigation rules 1 to 7).
 //
-// NOTE: the pages of one thing are not moved yet. Each stands in its place
-// as `PageToCome`, and is asked for, waited for and kept as it will be once
-// it is (step 14 of the move). The player comes in step 15.
+// NOTE: the player comes in step 15 of the move: until then a row pressed,
+// the Play control of a track's page and the queueing a row's menu offers
+// are heard and left at that.
 
 // MODEL
 
@@ -102,8 +110,8 @@ type Awaiting = typeof Awaiting.Type;
  * holds: that it has no such thing, which will not change, or why it could
  * not be asked.
  */
-const Refusal = Schema.Literals(["Missing", "CatalogUnavailable", "Unreachable"]);
-type Refusal = typeof Refusal.Type;
+const Refusal = PageRefusal;
+type Refusal = PageRefusal;
 
 const StaleReason = Schema.Literals(["CatalogUnavailable", "Unreachable"]);
 
@@ -145,6 +153,12 @@ export const AppModel = Schema.Struct({
   aboutOpen: Schema.Boolean,
   /** The id of the row's menu that is open, if one is: one at a time, on the page on screen. */
   openRowMenu: Schema.NullOr(Schema.String),
+  /**
+   * The row each album was last asked from, by the album's id: of all the
+   * rows an album is on, that one says the album is on its way, or that it
+   * could not be opened.
+   */
+  albumRows: Schema.Record(Schema.String, AlbumRow),
 });
 export type AppModel = typeof AppModel.Type;
 
@@ -158,6 +172,7 @@ export const AppMessage = UiSchema.TaggedEnum({
   RequestedCloseAbout: {},
   RequestedOpenRowMenu: { menuId: Schema.String },
   RequestedCloseRowMenu: {},
+  ChoseRowAction: { from: Schema.String, track: TrackSummary, action: RowActionSchema },
   SucceededOpenPage: { route: AppRoute, forScreen: Schema.Boolean, missing: Schema.Boolean },
   FailedOpenPage: { route: AppRoute, forScreen: Schema.Boolean, error: CatalogError },
   SucceededRefreshPage: { route: AppRoute },
@@ -241,17 +256,38 @@ const needsNoWait = (model: AppModel, route: AppRoute): boolean =>
   isHeld(model, route) || !canShow(model, model.route);
 
 /**
- * Whether a page was chosen from a tile: an album's, an artist's, a
- * playlist's, a genre's or a station's, which a tile leads to.
+ * Whether a page was chosen from a tile: an album's that no row asked for,
+ * or an artist's, a playlist's, a genre's or a station's, which only a tile
+ * leads to. An album asked from a row's menu is that row's to speak for.
  */
-// NOTE: an album asked from a row's menu is the row's to speak for; rows
-// come with the pages that list them (step 14).
-const isChosenFromTile = (route: AppRoute): boolean =>
-  route._tag === "Album" ||
+const isChosenFromTile = (model: AppModel, route: AppRoute): boolean =>
+  (route._tag === "Album" && model.albumRows[route.params.albumId] === undefined) ||
   route._tag === "Artist" ||
   route._tag === "Playlist" ||
   route._tag === "Genre" ||
   route._tag === "Station";
+
+/**
+ * The track of the row a page was asked from, when a row asked for it: a
+ * track's page is opened from its row's menu, and an album's is when a row
+ * asked for it.
+ */
+const maybeAskingRowTrack = (model: AppModel, route: AppRoute): string | undefined => {
+  if (route._tag === "Track") return route.params.trackId;
+  return route._tag === "Album" ? model.albumRows[route.params.albumId]?.trackId : undefined;
+};
+
+/** The pages that lead to an album's: a section, or the page of something that shelves albums. */
+const leadsToAlbums = (route: AppRoute): boolean =>
+  isSection(route) ||
+  route._tag === "Artist" ||
+  route._tag === "Playlist" ||
+  route._tag === "Genre" ||
+  route._tag === "Station";
+
+/** The pages an artist or a playlist is opened from: a section, or a genre's page. Each shelves them. */
+const leadsToArtistsAndPlaylists = (route: AppRoute): boolean =>
+  isSection(route) || route._tag === "Genre";
 
 /** How a page of a kind stands: on screen, or kept behind it. */
 const presenceOf = (model: AppModel, kind: AppRoute["_tag"]): Presence =>
@@ -334,19 +370,30 @@ const loadForScreen =
     return route._tag === "Station" ? done(model) : giving(model, RefreshPage.make({ route }));
   };
 
+/** Gives the focus to the row of a track on a page, without scrolling, or to the page when it has no such row. */
+const focusRow = (pageId: string, trackId: string) =>
+  FocusElement.make({
+    selector: `#${pageId} [data-${TRACK_ROW_ATTRIBUTE}="${CSS.escape(trackId)}"]`,
+    orElse: `#${pageId}`,
+    preventScroll: true,
+  });
+
 /**
- * What takes the focus when another page takes the screen. Back from a page
- * a tile leads to it is that tile, so the list is as the listener left it,
- * down to where the keyboard was. A page of one thing takes it itself.
+ * What takes the focus when another page takes the screen. Back from a track
+ * it is the row that opened it, so the list is as the listener left it,
+ * down to where the keyboard was. Back from an album it is what opened the
+ * album: the row whose menu it was asked from, else its tile on a shelf.
+ * Back from an artist or a playlist it is the tile, the only way to either,
+ * and so it is back from a genre, on Genres, and from a station, on Radio.
+ * A page of one thing takes it itself. Search gives it to its field, ready
+ * to be typed into.
  */
-// NOTE: back from a track the focus goes to the row that opened it: that
-// comes with the pages that draw rows (step 14). Search gives it to its
-// field, ready to be typed into.
 const focusOn = (
-  left: AppRoute,
+  model: AppModel,
   entered: AppRoute,
   entrance: Entrance,
 ): ReadonlyArray<AppCommand> => {
+  const left = model.route;
   const pageId = pageIdOf(entered);
   const tile = (kind: keyof typeof TILE_ATTRIBUTES, id: string) => [
     FocusElement.make({
@@ -356,9 +403,19 @@ const focusOn = (
     }),
   ];
   if (entrance === "Returning") {
-    if (left._tag === "Album" && isSection(entered)) return tile("Album", left.params.albumId);
-    if (left._tag === "Artist" && isSection(entered)) return tile("Artist", left.params.artistId);
-    if (left._tag === "Playlist" && isSection(entered)) {
+    if (left._tag === "Track" && entered._tag !== "Track") {
+      return [focusRow(pageId, left.params.trackId)];
+    }
+    if (left._tag === "Album" && leadsToAlbums(entered)) {
+      const row = model.albumRows[left.params.albumId];
+      return row === undefined
+        ? tile("Album", left.params.albumId)
+        : [focusRow(pageId, row.trackId)];
+    }
+    if (left._tag === "Artist" && leadsToArtistsAndPlaylists(entered)) {
+      return tile("Artist", left.params.artistId);
+    }
+    if (left._tag === "Playlist" && leadsToArtistsAndPlaylists(entered)) {
       return tile("Playlist", left.params.playlistId);
     }
     if (left._tag === "Genre" && entered._tag === "Genres") {
@@ -394,7 +451,7 @@ const showPage =
         openRowMenu: null,
         navigation: entrance === "Arriving" && isSection(route) ? "Open" : shown.navigation,
       }),
-      ...focusOn(model.route, route, entrance),
+      ...focusOn(model, route, entrance),
       ...(entrance === "Returning" ? [MeasureReturnedPage.make({ pageId: pageIdOf(route) })] : []),
     );
   };
@@ -594,24 +651,80 @@ const noteRefused = (model: AppModel, route: AppRoute, error: CatalogError): App
 
 /**
  * The answer to the page awaited has come. A page that can take the screen
- * does, and the URL with it. A page chosen from a tile that could not be
- * asked stays behind its tile, which says so, and the focus stays on it. A
+ * does, and the URL with it. A track does so only with the track itself:
+ * one that failed to open, or that the catalog does not have, says so on its
+ * row, and the list stays as it is; so does an album asked from a row's
+ * menu. A page the catalog does not have gives the focus back to the row,
+ * whose menu now lists it as not to be had. A page chosen from a tile that
+ * could not be asked stays behind its tile, which says so, and the focus
+ * stays on it; one the catalog does not have takes the screen to say so. A
  * section takes the screen with its failure: a navigation item has no room
  * to state one.
  */
-// NOTE: a track and an album asked from a row stay behind their row when
-// they cannot be opened; rows come with the pages that list them (step 14).
 const answerAwaited =
   (route: AppRoute, failed: boolean): Step =>
   (model) => {
     const awaited = model.awaiting;
     const settled = evolve(model, { awaiting: Awaiting.Nothing() });
     if (awaited._tag === "Arrival") return showPage(route, awaited.entrance)(settled);
-    if (failed && isChosenFromTile(route)) {
+    const rowTrack = maybeAskingRowTrack(model, route);
+    if (rowTrack !== undefined) {
+      if (!failed && refusalOf(model, route) !== "Missing") {
+        return commit(route, model.route)(settled);
+      }
+      return failed ? done(settled) : giving(settled, focusRow(pageIdOf(model.route), rowTrack));
+    }
+    if (failed && isChosenFromTile(model, route)) {
       return done(evolve(settled, { maybeFailedTile: addressOf(route) }));
     }
     return commit(route, model.route)(settled);
   };
+
+/**
+ * What was chosen from a row's menu. Opening the song is the row's way to
+ * its track's page, and opening the album its way to the album's: each is
+ * followed as a link to the page would be, so the page on screen is held and
+ * the row says that it is opening. The row is noted as the one the album was
+ * asked from: of all the rows the album is on, it is the one that speaks for
+ * it. An album the catalog is known not to have is no longer something to
+ * open, so asking for it changes nothing.
+ */
+// NOTE: queueing comes with the player (step 15 of the move).
+const chooseFromRow = (
+  model: AppModel,
+  from: string,
+  track: TrackSummary,
+  action: typeof RowActionSchema.Type,
+): Outcome => {
+  switch (action) {
+    case "OpenSong":
+      return follow(AppRoute.Track({ params: { trackId: track.id } }))(model);
+    case "OpenAlbum": {
+      const route = AppRoute.Album({ params: { albumId: track.album.id } });
+      return refusalOf(model, route) === "Missing"
+        ? done(model)
+        : follow(route)(
+            evolve(model, {
+              albumRows: { ...model.albumRows, [track.album.id]: { from, trackId: track.id } },
+            }),
+          );
+    }
+    case "PlayNext":
+    case "AddToQueue":
+      return done(model);
+  }
+};
+
+/**
+ * An album chosen by a link, its tile's or any other, was not asked from a
+ * row: no row speaks for it, whatever one said of it before, and its tile
+ * says what becomes of it. The Foldkit app's `forgetAlbumRow`.
+ */
+const forgetAlbumRow = (model: AppModel, route: AppRoute): AppModel => {
+  if (route._tag !== "Album" || model.albumRows[route.params.albumId] === undefined) return model;
+  const { [route.params.albumId]: _forgotten, ...albumRows } = model.albumRows;
+  return evolve(model, { albumRows });
+};
 
 /** Whether an answer is for the page awaited. */
 const isAwaited = (model: AppModel, route: AppRoute): boolean => {
@@ -680,7 +793,7 @@ const regainConnection = (model: AppModel): Outcome => {
 const respond = (model: AppModel, message: AppMessage): Outcome =>
   AppMessage.match(message, {
     ChangedRoute: ({ route }) => arriveAt(route)(model),
-    ClickedLink: ({ route }) => follow(route)(model),
+    ClickedLink: ({ route }) => follow(route)(forgetAlbumRow(model, route)),
     ClickedTryAgain: () =>
       combine(model, [
         reload,
@@ -716,6 +829,7 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
     RequestedCloseAbout: () => done(evolve(model, { aboutOpen: false })),
     RequestedOpenRowMenu: ({ menuId }) => done(evolve(model, { openRowMenu: menuId })),
     RequestedCloseRowMenu: () => done(evolve(model, { openRowMenu: null })),
+    ChoseRowAction: ({ from, track, action }) => chooseFromRow(model, from, track, action),
     SucceededOpenPage: ({ route, missing }) => {
       const held = noteHeld(model, route, missing);
       return isAwaited(model, route) ? answerAwaited(route, false)(held) : done(held);
@@ -1241,10 +1355,29 @@ const KeepFlightRules = Mount.make(
 
 const APP_NAME = "Bafle";
 
-/** What a page is called on screen and to assistive technology. */
-// NOTE: a page of one thing is called by its kind until its page is moved,
-// which names it after the thing (steps 12 to 14).
-const pageName = (route: AppRoute): string => pageNameOf(route._tag);
+/** What each kind of page is called by the shell. */
+const PAGE_NAMES: Readonly<Record<AppRoute["_tag"], string>> = {
+  Home: "Home",
+  New: "New",
+  Genres: "Genres",
+  Radio: "Radio",
+  Search: "Search",
+  Track: "Song",
+  Album: "Album",
+  Artist: "Artist",
+  Playlist: "Playlist",
+  Genre: "Genre",
+  Station: "Station",
+  NotFound: NOT_FOUND_TITLE,
+};
+
+/**
+ * What a page is called by the shell, in what is said of it and in the
+ * document's title. A page of one thing is called by its kind here, and
+ * gives the document the thing's own title once it is on screen
+ * (`titleOnScreen` in `pages/detail.ts`), which the shell's template wraps.
+ */
+const pageName = (route: AppRoute): string => PAGE_NAMES[route._tag];
 
 /**
  * The page said to be loading. Said to assistive technology, which sees
@@ -1310,7 +1443,20 @@ const PagePlace = <M>(h: Html.H<M>, kind: string, presence: Presence) =>
 /** What the tile a page is on its way for, or failed to be asked for, is: by its address. */
 const tileOpening = (model: AppModel): string | null => {
   const headedFor = maybeHeadedFor(model);
-  return headedFor !== undefined && isChosenFromTile(headedFor) ? addressOf(headedFor) : null;
+  return headedFor !== undefined && isChosenFromTile(model, headedFor)
+    ? addressOf(headedFor)
+    : null;
+};
+
+/** What every list's rows are told of the pages they lead to. */
+const rowsOf = (model: AppModel): RowsOf => {
+  const headedFor = maybeHeadedFor(model);
+  return {
+    openMenu: model.openRowMenu,
+    opening: headedFor === undefined ? null : addressOf(headedFor),
+    refused: model.refused,
+    albumRows: model.albumRows,
+  };
 };
 
 /**
@@ -1340,6 +1486,22 @@ const SECTION_EVENTS = {
   RequestedPage: ({ route }: { readonly route: AppRoute }) => AppMessage.ClickedLink({ route }),
   RequestedTryAgain: () => AppMessage.ClickedTryAgain(),
 };
+
+/** What every list's rows say to the shell, heard alike, by the page the list is on. */
+const rowEventsFrom = (from: string) => ({
+  RequestedOpenRowMenu: ({ menuId }: { readonly menuId: string }) =>
+    AppMessage.RequestedOpenRowMenu({ menuId }),
+  RequestedCloseRowMenu: () => AppMessage.RequestedCloseRowMenu(),
+  ChoseRowAction: ({
+    track,
+    action,
+  }: {
+    readonly track: TrackSummary;
+    readonly action: typeof RowActionSchema.Type;
+  }) => AppMessage.ChoseRowAction({ from, track, action }),
+  // NOTE: a row's track is played once the player is moved (step 15).
+  RequestedPlay: () => undefined,
+});
 
 /**
  * A section's place, with the section in it while it is on screen or, once
@@ -1386,37 +1548,76 @@ const SearchPlace = (h: Html.H<AppMessage>, model: AppModel) => {
             opening: tileOpening(model),
             failed: model.maybeFailedTile,
             refusal: loadErrorOf(model, route) ?? null,
-            openRowMenu: model.openRowMenu,
+            rows: rowsOf(model),
           },
           onEmit: {
             ...SECTION_EVENTS,
+            ...rowEventsFrom("Search"),
             ChangedText: ({ text }) => AppMessage.ChangedSearchText({ text }),
             RequestedClear: () => AppMessage.ClearedSearch(),
-            RequestedOpenRowMenu: ({ menuId }) => AppMessage.RequestedOpenRowMenu({ menuId }),
-            RequestedCloseRowMenu: () => AppMessage.RequestedCloseRowMenu(),
-            // NOTE: as New's rows (`Pages`).
-            RequestedPlay: () => undefined,
-            ChoseRowAction: () => undefined,
           },
         })
       : undefined,
   );
 };
 
-/** A place for a page not yet moved, drawn while it is on screen or, once held, kept. */
-const PlaceToCome = (h: Html.H<AppMessage>, model: AppModel, kind: AppRoute["_tag"]) => {
+/** The kinds of page of one thing that are kept behind a page reached from them. */
+type KeptDetail = "Album" | "Artist" | "Playlist" | "Genre" | "Station";
+
+/**
+ * The place of a page of one thing that is a list, with the page in it while
+ * it is on screen or, once held, while the listener is on a page reached
+ * from it: hidden behind that page, to be found as it was left. One of each
+ * kind is kept, the nearest one behind (navigation rule 9). The page is
+ * keyed by its address: another album is another page.
+ */
+const DetailPlace = <R>(
+  h: Html.H<AppMessage>,
+  model: AppModel,
+  kind: KeptDetail,
+  page: (route: AppRoute, presence: Presence) => View.Content<AppMessage, R> | undefined,
+) => {
   const presence = presenceOf(model, kind);
   const route = routeInDocument(model, kind);
-  const isInDocument =
-    route !== undefined &&
-    (presence === "OnScreen" || (pageEntryOf(route) !== undefined && isHeld(model, route)));
-  return PagePlace(h, kind, presence).children(
-    isInDocument
-      ? h.div
-          .key(addressOf(route))
-          .class("contents")
-          .children(PageToCome(h, kind, presence))
-      : undefined,
+  const isInDocument = route !== undefined && (presence === "OnScreen" || isHeld(model, route));
+  return PagePlace(h, kind, presence).children(isInDocument ? page(route, presence) : undefined);
+};
+
+/** What every page of one thing that lists rows is told by the shell. */
+const detailPropsOf = (model: AppModel, route: AppRoute, presence: Presence) => ({
+  presence,
+  refusal: loadErrorOf(model, route) ?? null,
+  rows: rowsOf(model),
+});
+
+/** What a page of one thing says to the shell, heard alike, by the page its list is on. */
+const detailEventsFrom = (from: string) => ({ ...SECTION_EVENTS, ...rowEventsFrom(from) });
+
+/**
+ * The pages that are not kept: a track's and the page that is not there.
+ * Each is drawn while it is on screen and gone once it leaves.
+ */
+const PassingPlace = (h: Html.H<AppMessage>, model: AppModel) => {
+  const route = model.route;
+  const isPassing = route._tag === "Track" || route._tag === "NotFound";
+  return PagePlace(h, "Passing", isPassing ? "OnScreen" : "Kept").children(
+    route._tag === "Track"
+      ? TrackPage(h, {
+          key: addressOf(route),
+          props: {
+            trackId: route.params.trackId,
+            presence: "OnScreen",
+            refusal: loadErrorOf(model, route) ?? null,
+          },
+          onEmit: {
+            RequestedTryAgain: () => AppMessage.ClickedTryAgain(),
+            // NOTE: as a row's (`rowEventsFrom`).
+            RequestedPlay: () => undefined,
+          },
+        })
+      : route._tag === "NotFound"
+        ? NotFoundPage(h, addressOf(route), (link) => AppMessage.ClickedLink({ route: link }))
+        : undefined,
   );
 };
 
@@ -1440,39 +1641,72 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel) => {
     ),
     SectionPlace(h, model, "New", (props) =>
       NewPage(h, {
-        props: { ...props, openRowMenu: model.openRowMenu },
-        onEmit: {
-          ...SECTION_EVENTS,
-          RequestedOpenRowMenu: ({ menuId }) => AppMessage.RequestedOpenRowMenu({ menuId }),
-          RequestedCloseRowMenu: () => AppMessage.RequestedCloseRowMenu(),
-          // NOTE: a row's track is played once the player is moved (step
-          // 15), and what its menu offers is followed once the rows' pages
-          // are (step 14).
-          RequestedPlay: () => undefined,
-          ChoseRowAction: () => undefined,
-        },
+        props: { ...props, rows: rowsOf(model) },
+        onEmit: { ...SECTION_EVENTS, ...rowEventsFrom("New") },
       }),
     ),
     SearchPlace(h, model),
-    PlaceToCome(h, model, "Album"),
-    PlaceToCome(h, model, "Artist"),
-    PlaceToCome(h, model, "Playlist"),
+    DetailPlace(h, model, "Album", (route, presence) =>
+      route._tag !== "Album"
+        ? undefined
+        : AlbumPage(h, {
+            key: addressOf(route),
+            props: { albumId: route.params.albumId, ...detailPropsOf(model, route, presence) },
+            onEmit: detailEventsFrom("Album"),
+          }),
+    ),
+    DetailPlace(h, model, "Artist", (route, presence) =>
+      route._tag !== "Artist"
+        ? undefined
+        : ArtistPage(h, {
+            key: addressOf(route),
+            props: {
+              artistId: route.params.artistId,
+              ...detailPropsOf(model, route, presence),
+              opening: tileOpening(model),
+              failed: model.maybeFailedTile,
+            },
+            onEmit: detailEventsFrom("Artist"),
+          }),
+    ),
+    DetailPlace(h, model, "Playlist", (route, presence) =>
+      route._tag !== "Playlist"
+        ? undefined
+        : PlaylistPage(h, {
+            key: addressOf(route),
+            props: {
+              playlistId: route.params.playlistId,
+              ...detailPropsOf(model, route, presence),
+            },
+            onEmit: detailEventsFrom("Playlist"),
+          }),
+    ),
     SectionPlace(h, model, "Genres", (props) => GenresPage(h, { props, onEmit: SECTION_EVENTS })),
     SectionPlace(h, model, "Radio", (props) => RadioPage(h, { props, onEmit: SECTION_EVENTS })),
-    PlaceToCome(h, model, "Genre"),
-    PlaceToCome(h, model, "Station"),
-    PagePlace(
-      h,
-      "Passing",
-      model.route._tag === "Track" || model.route._tag === "NotFound" ? "OnScreen" : "Kept",
-    ).children(
-      model.route._tag === "Track" || model.route._tag === "NotFound"
-        ? h.div
-            .key(addressOf(model.route))
-            .class("contents")
-            .children(PageToCome(h, model.route._tag, "OnScreen"))
-        : undefined,
+    DetailPlace(h, model, "Genre", (route, presence) =>
+      route._tag !== "Genre"
+        ? undefined
+        : GenrePage(h, {
+            key: addressOf(route),
+            props: {
+              genreId: route.params.genreId,
+              ...detailPropsOf(model, route, presence),
+              opening: tileOpening(model),
+              failed: model.maybeFailedTile,
+            },
+            onEmit: detailEventsFrom("Genre"),
+          }),
     ),
+    DetailPlace(h, model, "Station", (route, presence) =>
+      route._tag !== "Station"
+        ? undefined
+        : StationPage(h, {
+            key: addressOf(route),
+            props: { stationId: route.params.stationId, ...detailPropsOf(model, route, presence) },
+            onEmit: detailEventsFrom("Station"),
+          }),
+    ),
+    PassingPlace(h, model),
   ];
 };
 
@@ -1519,6 +1753,7 @@ export const AppNoDeps = Html.component({
       navigation: "Open",
       aboutOpen: false,
       openRowMenu: null,
+      albumRows: {},
     };
     // NOTE: nothing has been on screen yet, so there is no page to hold: the
     // page is shown at once, as placeholders in its shape, and asks for what
@@ -1572,7 +1807,12 @@ export const AppNoDeps = Html.component({
           : Stream.map(wentDown(pageId), () => AppMessage.ScrolledDown()),
     ),
   ],
-  head: ({ model }) => [Head.title(`${pageName(model.route)} · ${APP_NAME}`)],
+  // NOTE: the page of one thing on screen gives the document its own title,
+  // the thing's, which the template wraps as it wraps the shell's.
+  head: ({ model }) => [
+    Head.titleTemplate((title) => `${title} · ${APP_NAME}`),
+    Head.title(`${pageName(model.route)} · ${APP_NAME}`),
+  ],
   view: (h, model) => {
     const headedFor = maybeHeadedFor(model);
     const artwork = routeArtwork(model.route);
