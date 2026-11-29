@@ -1,6 +1,6 @@
-/* What an album's page looks like is said in its view (page/album.ts). What
-   is here is the one thing a class list cannot say: a movement of several
-   pieces at once, by the scroll. */
+/* What an album's page looks like is said in its view (pages/AlbumPage.ts).
+   What is here is the one thing a class list cannot say: a movement of
+   several pieces at once, by the scroll. */
 
 /* THE HEAD DRAWS BACK TO THE BAR
 

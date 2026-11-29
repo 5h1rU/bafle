@@ -83,6 +83,17 @@ export class AudioEngine extends Context.Service<
      * pace of its own.
      */
     readonly now: Effect.Effect<EngineReport>;
+    /**
+     * Lets the engine sound later, by a start that no longer comes from the
+     * listener's own hand. Called from inside an event the listener made (a
+     * press, a key), in that event's own task: a plain function and not an
+     * Effect, since an Effect run later would be out of the gesture. It is
+     * never heard, changes nothing that is loaded or sounding, says nothing
+     * in `reports`, and calling it again is calling it once.
+     *
+     * NOTE: playback rule 5, and spike 5c in `EFFECT_UI_MIGRATION.md`.
+     */
+    readonly unlock: () => void;
   }
 >()("bafle/AudioEngine") {}
 

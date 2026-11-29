@@ -27,9 +27,9 @@ export const asWait = (what: string) => Effect.withSpan(`${WAIT}${what}`);
 const TRACK = "Bafle";
 
 /**
- * The name a wait is written under: what was waited for, after the Command
- * it was part of, which Foldkit runs under a span of the Command's own name.
- * So an album's pictures are `AlbumDetail: pictures`.
+ * The name a wait is written under: what was waited for, after the name of
+ * the span it was part of, which is the query's the page is drawn from. So an
+ * album's pictures are `AlbumDetail: pictures`.
  */
 const nameOf = (span: Tracer.Span): string => {
   const what = span.name.slice(WAIT.length);
@@ -58,7 +58,6 @@ const detailOf = (span: Tracer.Span) => ({
 class WaitSpan extends Tracer.NativeSpan {
   // NOTE: a span is made and ended by the runtime as a Command runs, never
   // by `update` or a view: the clock is read where the work is done.
-  // oxlint-disable-next-line foldkit/no-impure-call-at-decision-time
   private readonly beganAt = performance.now();
 
   override end(endTime: bigint, exit: Exit.Exit<unknown, unknown>): void {
@@ -73,7 +72,6 @@ class WaitSpan extends Tracer.NativeSpan {
     try {
       performance.measure(nameOf(this), {
         start: this.beganAt,
-        // oxlint-disable-next-line foldkit/no-impure-call-at-decision-time
         end: performance.now(),
         detail: detailOf(this),
       });

@@ -1,108 +1,209 @@
 import { describe, test } from "vite-plus/test";
-import { looksAs, scrolled } from "./draw.ts";
-import * as Models from "./models.ts";
+import * as Scenarios from "./scenarios.ts";
+import type { Scenario } from "./scenarios.ts";
+import type { Scheme, ScreenName } from "./frame.ts";
+import { appLooksAs, scrolled } from "./draw.ts";
 
 // THE PAGES OF ONE THING, LOOKED AT
 
-describe("a track's page", () => {
-  test("on a phone", () => looksAs("track-phone", { model: Models.track, screen: "Phone" }));
+// Each page of one thing (a track's, an album's, an artist's, a playlist's, a
+// genre's, a station's), reached by its scenario (`scenarios.ts`) and held to
+// the picture kept under its name.
 
-  test("on a desktop", () => looksAs("track-desktop", { model: Models.track, screen: "Desktop" }));
+type Picture = Readonly<{
+  name: string;
+  title: string;
+  scenario: Scenario;
+  screen: ScreenName;
+  scheme?: Scheme;
+  arrange?: (root: HTMLElement) => void;
+}>;
 
-  test("before the catalog has answered", () =>
-    looksAs("track-waiting-desktop", { model: Models.trackWaiting, screen: "Desktop" }));
+const PICTURES: ReadonlyArray<Picture> = [
+  {
+    name: "track-phone",
+    title: "A track's page on a phone",
+    scenario: Scenarios.track,
+    screen: "Phone",
+  },
+  {
+    name: "track-desktop",
+    title: "A track's page on a desktop",
+    scenario: Scenarios.track,
+    screen: "Desktop",
+  },
+  {
+    name: "track-waiting-desktop",
+    title: "A track's page before the catalog has answered",
+    scenario: Scenarios.trackWaiting,
+    screen: "Desktop",
+  },
+  {
+    name: "track-missing-phone",
+    title: "A track's page when the catalog does not have the track",
+    scenario: Scenarios.trackMissing,
+    screen: "Phone",
+  },
+  {
+    name: "album-phone",
+    title: "An album's page on a phone",
+    scenario: Scenarios.album,
+    screen: "Phone",
+  },
+  {
+    name: "album-desktop",
+    title: "An album's page on a desktop",
+    scenario: Scenarios.album,
+    screen: "Desktop",
+  },
+  {
+    name: "album-phone-dark",
+    title: "An album's page on the dark page",
+    scenario: Scenarios.album,
+    screen: "Phone",
+    scheme: "dark",
+  },
+  {
+    name: "album-scrolling-phone",
+    title: "An album's page with its head part of the way to the bar",
+    scenario: Scenarios.album,
+    screen: "Phone",
+    arrange: scrolled("#album-page", 180),
+  },
+  {
+    name: "album-scrolled-phone",
+    title: "An album's page with its head drawn back to the bar",
+    scenario: Scenarios.album,
+    screen: "Phone",
+    arrange: scrolled("#album-page", 2000),
+  },
+  {
+    name: "album-scrolled-desktop",
+    title: "An album's page with its head drawn back to the bar, on a desktop",
+    scenario: Scenarios.album,
+    screen: "Desktop",
+    arrange: scrolled("#album-page", 2000),
+  },
+  {
+    name: "album-of-one-song-phone",
+    title: "An album's page of one song",
+    scenario: Scenarios.albumOfOneSong,
+    screen: "Phone",
+  },
+  {
+    name: "album-waiting-phone",
+    title: "An album's page before the catalog has answered",
+    scenario: Scenarios.albumWaiting,
+    screen: "Phone",
+  },
+  {
+    name: "album-missing-phone",
+    title: "An album's page when the catalog does not have the album",
+    scenario: Scenarios.albumMissing,
+    screen: "Phone",
+  },
+  {
+    name: "album-failed-desktop",
+    title: "An album's page when the catalog could not be asked",
+    scenario: Scenarios.albumFailed,
+    screen: "Desktop",
+  },
+  {
+    name: "artist-phone",
+    title: "An artist's page on a phone",
+    scenario: Scenarios.artist,
+    screen: "Phone",
+  },
+  {
+    name: "artist-desktop",
+    title: "An artist's page on a desktop",
+    scenario: Scenarios.artist,
+    screen: "Desktop",
+  },
+  {
+    name: "artist-waiting-phone",
+    title: "An artist's page before the catalog has answered, on a phone",
+    scenario: Scenarios.artistWaiting,
+    screen: "Phone",
+  },
+  {
+    name: "artist-waiting-desktop",
+    title: "An artist's page before the catalog has answered, on a desktop",
+    scenario: Scenarios.artistWaiting,
+    screen: "Desktop",
+  },
+  {
+    name: "playlist-phone",
+    title: "A playlist's page on a phone",
+    scenario: Scenarios.playlist,
+    screen: "Phone",
+  },
+  {
+    name: "playlist-desktop",
+    title: "A playlist's page on a desktop",
+    scenario: Scenarios.playlist,
+    screen: "Desktop",
+  },
+  {
+    name: "playlist-waiting-phone",
+    title: "A playlist's page before the catalog has answered",
+    scenario: Scenarios.playlistWaiting,
+    screen: "Phone",
+  },
+  {
+    name: "genre-phone",
+    title: "A genre's page on a phone",
+    scenario: Scenarios.genre,
+    screen: "Phone",
+  },
+  {
+    name: "genre-desktop",
+    title: "A genre's page on a desktop",
+    scenario: Scenarios.genre,
+    screen: "Desktop",
+  },
+  {
+    name: "genre-further-desktop",
+    title: "A genre's page further down, on a desktop",
+    scenario: Scenarios.genre,
+    screen: "Desktop",
+    arrange: scrolled("#genre-page", 600),
+  },
+  {
+    name: "genre-waiting-desktop",
+    title: "A genre's page before the catalog has answered",
+    scenario: Scenarios.genreWaiting,
+    screen: "Desktop",
+  },
+  {
+    name: "station-phone",
+    title: "A station's page on a phone",
+    scenario: Scenarios.station,
+    screen: "Phone",
+  },
+  {
+    name: "station-desktop",
+    title: "A station's page on a desktop",
+    scenario: Scenarios.station,
+    screen: "Desktop",
+  },
+  {
+    name: "station-waiting-phone",
+    title: "A station's page before the catalog has answered",
+    scenario: Scenarios.stationWaiting,
+    screen: "Phone",
+  },
+];
 
-  test("when the catalog does not have the track", () =>
-    looksAs("track-missing-phone", { model: Models.trackMissing, screen: "Phone" }));
-});
-
-describe("an album's page", () => {
-  test("on a phone", () => looksAs("album-phone", { model: Models.album, screen: "Phone" }));
-
-  test("on a desktop", () => looksAs("album-desktop", { model: Models.album, screen: "Desktop" }));
-
-  test("on the dark page", () =>
-    looksAs("album-phone-dark", { model: Models.album, screen: "Phone", scheme: "dark" }));
-
-  test("with its head part of the way to the bar", () =>
-    looksAs("album-scrolling-phone", {
-      model: Models.album,
-      screen: "Phone",
-      arrange: scrolled("#album-page", 180),
-    }));
-
-  test("with its head drawn back to the bar", () =>
-    looksAs("album-scrolled-phone", {
-      model: Models.album,
-      screen: "Phone",
-      arrange: scrolled("#album-page", 2000),
-    }));
-
-  test("with its head drawn back to the bar, on a desktop", () =>
-    looksAs("album-scrolled-desktop", {
-      model: Models.album,
-      screen: "Desktop",
-      arrange: scrolled("#album-page", 2000),
-    }));
-
-  test("of one song", () =>
-    looksAs("album-of-one-song-phone", { model: Models.albumOfOneSong, screen: "Phone" }));
-
-  test("before the catalog has answered", () =>
-    looksAs("album-waiting-phone", { model: Models.albumWaiting, screen: "Phone" }));
-
-  test("when the catalog does not have the album", () =>
-    looksAs("album-missing-phone", { model: Models.albumMissing, screen: "Phone" }));
-
-  test("when the catalog could not be asked", () =>
-    looksAs("album-failed-desktop", { model: Models.albumFailed, screen: "Desktop" }));
-});
-
-describe("an artist's page", () => {
-  test("on a phone", () => looksAs("artist-phone", { model: Models.artist, screen: "Phone" }));
-
-  test("on a desktop", () =>
-    looksAs("artist-desktop", { model: Models.artist, screen: "Desktop" }));
-
-  test("before the catalog has answered, on a phone", () =>
-    looksAs("artist-waiting-phone", { model: Models.artistWaiting, screen: "Phone" }));
-
-  test("before the catalog has answered, on a desktop", () =>
-    looksAs("artist-waiting-desktop", { model: Models.artistWaiting, screen: "Desktop" }));
-});
-
-describe("a playlist's page", () => {
-  test("on a phone", () => looksAs("playlist-phone", { model: Models.playlist, screen: "Phone" }));
-
-  test("on a desktop", () =>
-    looksAs("playlist-desktop", { model: Models.playlist, screen: "Desktop" }));
-
-  test("before the catalog has answered", () =>
-    looksAs("playlist-waiting-phone", { model: Models.playlistWaiting, screen: "Phone" }));
-});
-
-describe("a genre's page", () => {
-  test("on a phone", () => looksAs("genre-phone", { model: Models.genre, screen: "Phone" }));
-
-  test("on a desktop", () => looksAs("genre-desktop", { model: Models.genre, screen: "Desktop" }));
-
-  test("further down, on a desktop", () =>
-    looksAs("genre-further-desktop", {
-      model: Models.genre,
-      screen: "Desktop",
-      arrange: scrolled("#genre-page", 600),
-    }));
-
-  test("before the catalog has answered", () =>
-    looksAs("genre-waiting-desktop", { model: Models.genreWaiting, screen: "Desktop" }));
-});
-
-describe("a station's page", () => {
-  test("on a phone", () => looksAs("station-phone", { model: Models.station, screen: "Phone" }));
-
-  test("on a desktop", () =>
-    looksAs("station-desktop", { model: Models.station, screen: "Desktop" }));
-
-  test("before the catalog has answered", () =>
-    looksAs("station-waiting-phone", { model: Models.stationWaiting, screen: "Phone" }));
+describe("the pages of one thing", () => {
+  for (const picture of PICTURES) {
+    test(picture.title, () =>
+      appLooksAs(picture.name, {
+        scenario: picture.scenario,
+        screen: picture.screen,
+        scheme: picture.scheme,
+        arrange: picture.arrange,
+      }),
+    );
+  }
 });

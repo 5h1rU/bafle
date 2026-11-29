@@ -1,26 +1,16 @@
-import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { expect, it } from "@effect/vitest";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
-import * as TestClock from "effect/testing/TestClock";
-import { REPLY_TIMEOUT } from "../src/catalog.ts";
 import { AudioEngine, type EngineReport } from "../src/player/audioEngine.ts";
 import * as HtmlAudioEngine from "../src/player/htmlAudioEngine.ts";
-import * as Player from "../src/player/index.ts";
-import { SOUND_PLACE_EVERY } from "../src/player/subscription.ts";
-import { track } from "./fixtures.ts";
+import { userEvent } from "vite-plus/test/browser";
 
-const { Message } = Player;
-
-// The stories give the player the engine's reports as Messages and never run an order. These run
-// both sides of that seam: the engine over a media element, which has to report what is true
-// whatever order the element's events arrive in, and the Commands, which have to reach the
-// engine at once and bring back what it said.
+// The player's tests give it the engine's reports by hand, over a fake engine. These run the
+// engine itself, over a media element: it has to report what is true whatever order the
+// element's events arrive in. What the player's Commands ask of an engine, and how often it is
+// asked where the sound is, is in `player.story.test.ts` and `player.play.test.ts`.
 
 /** What a media element lets the engine read, settable from a test. */
 type Stub = {
@@ -244,47 +234,6 @@ it.effect(
     }),
 );
 
-// THE SOUND'S PLACE, ASKED AT AN EVEN PACE
-
-it.effect(
-  "while it is listened to the engine is asked where the sound is at once and four times a second, and says nothing when nothing is new",
-  () =>
-    Effect.gen(function* () {
-      const { element, stub, fire } = stubElement();
-      const engine = HtmlAudioEngine.make(element);
-      yield* engine.start({ order: 1, source: "https://audio.test/a.mp3", positionSeconds: 0 });
-      stub.readyState = 4;
-      fire("playing");
-      stub.currentTime = 12.31;
-
-      const heard: Array<Player.Message> = [];
-      const following = yield* Effect.forkChild(
-        Stream.runForEach(Player.soundPlaces, (message) =>
-          Effect.sync(() => heard.push(message)),
-        ).pipe(Effect.provideService(AudioEngine, engine)),
-      );
-      yield* Effect.yieldNow;
-
-      // The clock is read each time it is asked: it stood still for the third.
-      for (const time of [12.56, 12.56, 12.81]) {
-        stub.currentTime = time;
-        yield* TestClock.adjust(SOUND_PLACE_EVERY);
-      }
-
-      expect(
-        heard.map((message) =>
-          message._tag === "UpdatedEngineStatus" ? message.report.positionSeconds : message._tag,
-        ),
-      ).toEqual([12.31, 12.56, 12.81]);
-
-      // No longer listened to, it asks no more.
-      yield* Fiber.interrupt(following);
-      stub.currentTime = 13.06;
-      yield* TestClock.adjust(SOUND_PLACE_EVERY);
-      expect(heard).toHaveLength(3);
-    }),
-);
-
 it.effect("audio held to its end, and sound that has ended, are the audio's whole length", () =>
   Effect.gen(function* () {
     const { element, stub, fire } = stubElement();
@@ -371,88 +320,6 @@ it.effect("a start from a position puts the element there before it sounds", () 
   }),
 );
 
-// COMMANDS
-
-/** An engine that does nothing and remembers what it was asked. */
-const recordingEngine = (outcome: "Sounding" | "Refused" = "Sounding") => {
-  const orders: Array<ReadonlyArray<unknown>> = [];
-  const layer = Layer.succeed(AudioEngine, {
-    start: (order) => Effect.sync(() => (orders.push(["start", order]), outcome)),
-    resume: (order) => Effect.sync(() => (orders.push(["resume", order]), outcome)),
-    pause: (order) => Effect.sync(() => void orders.push(["pause", order])),
-    seek: (order, positionSeconds) =>
-      Effect.sync(() => void orders.push(["seek", order, positionSeconds])),
-    reports: Stream.never,
-    now: Effect.never,
-  });
-  return { orders, layer };
-};
-
-it.effect(
-  "each order reaches the engine with its number, and brings back what the engine said",
-  () => {
-    const engine = recordingEngine("Refused");
-
-    return Effect.gen(function* () {
-      expect(
-        yield* Player.StartPlayback({
-          order: 4,
-          source: "https://audio.test/a.mp3",
-          positionSeconds: 0,
-        }).effect,
-      ).toEqual(Message.CompletedStartPlayback({ order: 4, outcome: "Refused" }));
-      expect(yield* Player.ResumePlayback({ order: 5 }).effect).toEqual(
-        Message.CompletedResumePlayback({ order: 5, outcome: "Refused" }),
-      );
-      expect(yield* Player.PausePlayback({ order: 6 }).effect).toEqual(
-        Message.CompletedPausePlayback(),
-      );
-      expect(yield* Player.SeekPlayback({ order: 7, positionSeconds: 21 }).effect).toEqual(
-        Message.CompletedSeekPlayback(),
-      );
-      expect(engine.orders).toEqual([
-        ["start", { order: 4, source: "https://audio.test/a.mp3", positionSeconds: 0 }],
-        ["resume", 5],
-        ["pause", 6],
-        ["seek", 7, 21],
-      ]);
-    }).pipe(Effect.provide(engine.layer));
-  },
-);
-
-it.effect("activity is shown after 400 ms of waiting, and not a moment sooner", () =>
-  Effect.gen(function* () {
-    expect(Duration.toMillis(Player.SHOW_ACTIVITY_AFTER)).toBe(400);
-
-    const waiting = yield* Effect.forkChild(Player.WaitBeforeShowingActivity({ order: 3 }).effect);
-    yield* TestClock.adjust(Duration.millis(399));
-    expect(waiting.pollUnsafe()).toBeUndefined();
-
-    yield* TestClock.adjust(Duration.millis(1));
-    expect(yield* Fiber.join(waiting)).toEqual(
-      Message.CompletedWaitBeforeShowingActivity({ order: 3 }),
-    );
-  }),
-);
-
-it.effect(
-  "asking the catalog for a fresh source gives up like any other query, as a failure",
-  () => {
-    const hung = ListenerApi.layerClientHttp("https://bafle.test/api").pipe(
-      Layer.provide(FetchHttpClient.layer),
-      Layer.provide(Layer.succeed(FetchHttpClient.Fetch, () => new Promise<Response>(() => {}))),
-    );
-
-    return Effect.gen(function* () {
-      const asking = yield* Effect.forkChild(
-        Player.RefreshSource({ order: 2, trackId: track.id }).effect,
-      );
-      yield* TestClock.adjust(REPLY_TIMEOUT);
-      expect(yield* Fiber.join(asking)).toEqual(Message.FailedRefreshSource({ order: 2 }));
-    }).pipe(Effect.provide(hung));
-  },
-);
-
 it.effect(
   "letting go of the engine stops the sound and leaves nothing listening to the element",
   () =>
@@ -482,5 +349,213 @@ it.effect(
       yield* release;
       expect(stub.paused).toBe(true);
       expect(listening.count).toBe(0);
+    }),
+);
+
+// UNLOCK
+
+/** An element stubbed as above, counting the loads it is asked for. */
+const stubElementCountingLoads = () => {
+  const stubbed = stubElement();
+  const loads = { count: 0 };
+  Object.defineProperty(stubbed.element, "load", {
+    configurable: true,
+    value: () => {
+      loads.count += 1;
+    },
+  });
+  return { ...stubbed, loads };
+};
+
+/** The events a browser fires as it settles an element: what a load or a play might be followed by. */
+const SETTLING = ["pause", "waiting", "timeupdate", "canplay", "progress"];
+
+it.effect(
+  "unlock asks an element that holds nothing to load, says nothing, and asked again is the same as once",
+  () =>
+    Effect.gen(function* () {
+      const { element, stub, fire, loads } = stubElementCountingLoads();
+      const engine = HtmlAudioEngine.make(element);
+      const heard = yield* listening(engine);
+
+      engine.unlock();
+      engine.unlock();
+      engine.unlock();
+      // A browser that fires its prompts after the load still finds nothing new to say.
+      SETTLING.forEach(fire);
+      yield* Effect.yieldNow;
+
+      expect(loads.count).toBe(3);
+      expect(stub.played).toBe(0);
+      expect(element.src).toBe("");
+      expect(phases(heard)).toEqual(["0:Idle"]);
+    }),
+);
+
+it.effect(
+  "unlock before anyone listens is no report either: a listener hears where things stand",
+  () =>
+    Effect.gen(function* () {
+      const { element, fire } = stubElementCountingLoads();
+      const engine = HtmlAudioEngine.make(element);
+
+      // Nothing has been said yet: what a prompt after the load would say is new, but for unlock.
+      engine.unlock();
+      const heard = yield* listening(engine);
+      SETTLING.forEach(fire);
+      yield* Effect.yieldNow;
+
+      expect(phases(heard)).toEqual(["0:Idle"]);
+    }),
+);
+
+it.effect("unlock leaves a track that sounds, and one that is paused, as it was", () =>
+  Effect.gen(function* () {
+    const { element, stub, fire, loads } = stubElementCountingLoads();
+    const engine = HtmlAudioEngine.make(element);
+    yield* engine.start({ order: 1, source: "https://audio.test/a.mp3", positionSeconds: 30 });
+    stub.readyState = 4;
+    stub.seeking = false;
+    stub.duration = 224;
+    fire("playing");
+    const heard = yield* listening(engine);
+
+    engine.unlock();
+    yield* Effect.yieldNow;
+    expect([loads.count, stub.played, stub.paused, stub.currentTime]).toEqual([0, 1, false, 30]);
+    expect(element.src).toBe("https://audio.test/a.mp3");
+
+    yield* engine.pause(2);
+    engine.unlock();
+    engine.unlock();
+    yield* Effect.yieldNow;
+    expect([loads.count, stub.played, stub.paused, stub.currentTime]).toEqual([0, 1, true, 30]);
+
+    // Its orders go on as they would have: the next start still plays, from where it is asked to.
+    expect(yield* engine.resume(3)).toBe("Sounding");
+    yield* Effect.yieldNow;
+    expect(phases(heard)).toEqual(["1:Sounding", "2:Paused", "3:Sounding"]);
+  }),
+);
+
+/** A tenth of a second of silence: 8 kHz, mono, 8 bits, every sample at the midpoint. */
+const SILENT_WAV = ((): string => {
+  const samples = 800;
+  const bytes = new Uint8Array(44 + samples);
+  const data = new DataView(bytes.buffer);
+  const write = (at: number, text: string) => {
+    for (let index = 0; index < text.length; index++) bytes[at + index] = text.charCodeAt(index);
+  };
+  write(0, "RIFF");
+  data.setUint32(4, 36 + samples, true);
+  write(8, "WAVE");
+  write(12, "fmt ");
+  data.setUint32(16, 16, true);
+  data.setUint16(20, 1, true);
+  data.setUint16(22, 1, true);
+  data.setUint32(24, 8000, true);
+  data.setUint32(28, 8000, true);
+  data.setUint16(32, 1, true);
+  data.setUint16(34, 8, true);
+  write(36, "data");
+  data.setUint32(40, samples, true);
+  bytes.fill(128, 44);
+  return `data:audio/wav;base64,${btoa(String.fromCharCode(...bytes))}`;
+})();
+
+/** Every event a media element fires, by name, counted as it comes. */
+const MEDIA_EVENTS = [
+  "abort",
+  "canplay",
+  "canplaythrough",
+  "durationchange",
+  "emptied",
+  "ended",
+  "error",
+  "loadeddata",
+  "loadedmetadata",
+  "loadstart",
+  "pause",
+  "play",
+  "playing",
+  "progress",
+  "ratechange",
+  "seeked",
+  "seeking",
+  "stalled",
+  "suspend",
+  "timeupdate",
+  "volumechange",
+  "waiting",
+];
+
+const realWait = (millis: number) =>
+  Effect.promise(() => new Promise<void>((resolve) => setTimeout(resolve, millis)));
+
+/** `HTMLMediaElement.NETWORK_NO_SOURCE`: the element is choosing what to load and has found nothing yet. */
+const NETWORK_NO_SOURCE = 3;
+
+it.live(
+  "on a real element, unlock in the listener's press loads it and fires no event, says nothing, and leaves it able to start",
+  () =>
+    Effect.gen(function* () {
+      const element = document.createElement("audio");
+      const fired: Array<string> = [];
+      MEDIA_EVENTS.forEach((type) => element.addEventListener(type, () => fired.push(type)));
+      // The element's own load, counted on its way through: what unlock asks of it.
+      const realLoad = element.load.bind(element);
+      const loads = { count: 0 };
+      Object.defineProperty(element, "load", {
+        configurable: true,
+        value: () => {
+          loads.count += 1;
+          realLoad();
+        },
+      });
+      const engine = HtmlAudioEngine.make(element);
+      const heard = yield* listening(engine);
+
+      // A trusted press, with unlock in its own task, as the shell's Mount
+      // calls it.
+      const button = document.createElement("button");
+      button.textContent = "Press";
+      document.body.append(button);
+      yield* Effect.addFinalizer(() => Effect.sync(() => button.remove()));
+      const pressed: Array<{ isTrusted: boolean; networkState: number }> = [];
+      button.addEventListener(
+        "pointerdown",
+        (event) => {
+          engine.unlock();
+          pressed.push({ isTrusted: event.isTrusted, networkState: element.networkState });
+        },
+        { capture: true },
+      );
+      yield* Effect.promise(() => userEvent.click(button));
+      yield* realWait(100);
+
+      // The press reached the listener once, and unlock reached the element's load inside it.
+      expect(pressed).toEqual([{ isTrusted: true, networkState: NETWORK_NO_SOURCE }]);
+      expect(loads.count).toBe(1);
+      expect(fired).toEqual([]);
+      expect(phases(heard)).toEqual(["0:Idle"]);
+      expect(element.paused).toBe(true);
+
+      // NOTE: what follows is no evidence that unlock lets a later start
+      // sound. Chromium lets this page sound because the press gave the
+      // document its user activation, with unlock or without it (a start
+      // with no press is refused here, and one after a press sounds though
+      // unlock did nothing). It shows that the element unlock has loaded
+      // still takes a start in a later task, out of the press, and that
+      // unlock asked again once a source is in it touches nothing. Only the
+      // check on an iPhone (spike 5c) can show what unlock does there.
+      expect(yield* engine.start({ order: 1, source: SILENT_WAV, positionSeconds: 0 })).toBe(
+        "Sounding",
+      );
+      expect(fired).toContain("playing");
+      engine.unlock();
+      expect(loads.count).toBe(1);
+      expect(element.paused).toBe(false);
+      expect(element.src).toBe(SILENT_WAV);
+      element.pause();
     }),
 );

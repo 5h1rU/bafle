@@ -1,4 +1,5 @@
 import { expect, it } from "@effect/vitest";
+import { RuntimeContext } from "alchemy/RuntimeContext";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { thumbHashToAverageRGBA } from "thumbhash";
@@ -442,6 +443,7 @@ it.effect(
     );
     const layer = DeezerMusicCatalog.pipe(
       Layer.provide(Layer.mergeAll(deezer.layer, Likenesses, KeptRepliesInMemory)),
+      Layer.merge(RuntimeContext.phantom),
     );
 
     return Effect.gen(function* () {

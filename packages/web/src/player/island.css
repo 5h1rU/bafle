@@ -1,6 +1,6 @@
 /* THE ISLAND IN A VIEW TRANSITION
 
-   The island's figure is drawn by its view (player/island/figure.ts), which
+   The island's figure is drawn by its view (player/IslandFigure.ts), which
    also says the names its shadow and its light travel under. What is here is
    what a class list cannot say: the pictures a view transition makes of
    them. */
@@ -40,7 +40,7 @@
 
    Until a track is played there is no island. The first one brings it, and
    it is seen to come: it rises into its place and grows clear on the way,
-   once (`ISLAND_APPEARS` in main.ts). Where the island stands at the foot of
+   once (`ISLAND_APPEARS` in components/Artwork.ts). Where the island stands at the foot of
    the screen it comes up from under that foot; on a narrow screen it stands
    over the navigation, and rises only a short way: it is nearly in its
    place by the time it is clear enough to be seen over the menu's edge.

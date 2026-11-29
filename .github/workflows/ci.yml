@@ -88,10 +88,13 @@ jobs:
           git push
 
       # What a failed comparison of pictures leaves: what was seen, and how
-      # it differs from the picture kept.
+      # it differs from the picture kept. The folder is a hidden one, which
+      # the action leaves out unless told otherwise: without the flag it
+      # found nothing and uploaded nothing.
       - if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: visual-differences
           path: packages/web/.vitest/
+          include-hidden-files: true
           if-no-files-found: ignore

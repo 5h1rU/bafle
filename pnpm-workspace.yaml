@@ -6,19 +6,23 @@ allowBuilds:
   sharp: true
   workerd: true
 
+# A package a dependency asks for may not come from an address outside the
+# registry: only what this workspace asks for itself may, as Effect UI does
+# below. It has always been on here, as pnpm's default, and stays on.
+blockExoticSubdeps: true
+
 # One version of everything, shared by every package.
 catalog:
   "@alchemy.run/cloudflare": 2.0.0-beta.87
   "@alchemy.run/domain": 2.0.0-beta.87
   "@alchemy.run/frontend-frameworks": 2.0.0-beta.87
   "@cloudflare/workers-types": 5.20261117.1
-  "@effect/platform-browser": ^4.1.5
-  "@effect/platform-node": ^4.1.5
-  "@effect/vitest": ^4.1.5
-  # Foldkit's own lint rules, at the release that goes with the foldkit above.
-  "@foldkit/oxlint-plugin": 0.15.4
-  "@foldkit/ui": ^0.170.0
-  "@foldkit/vite-plugin": ^0.29.1
+  "@effect/platform-node": ^4.1.7
+  # Effect UI is not on npm yet: these are the snapshots pkg.pr.new builds
+  # of one commit of Effect-TS/ui. ui-kit asks for effect ^4.1.6.
+  "@effect/ui": https://pkg.pr.new/Effect-TS/ui/@effect/ui@dec1ca9
+  "@effect/ui-kit": https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@dec1ca9
+  "@effect/vitest": ^4.1.7
   "@tailwindcss/vite": ^4.1.18
   # The browser tests draw the app in a real browser. The provider has to be
   # the very version of the vitest Vite+ bundles, and playwright is pinned so
@@ -26,9 +30,7 @@ catalog:
   # pixel by pixel with one taken earlier.
   "@vitest/browser-playwright": 5.1.1
   alchemy: 2.0.0-beta.87
-  clsx: ^2.1.1
-  effect: ^4.1.5
-  foldkit: ^0.170.0
+  effect: ^4.1.7
   playwright: 1.63.0
   tailwindcss: ^4.1.18
   thumbhash: ^0.1.1
@@ -50,7 +52,7 @@ overrides:
   vitest@*: 5.1.1
 
 patchedDependencies:
-  foldkit@0.170.0: patches/foldkit@0.170.0.patch
+  "@effect/ui@0.0.0": patches/@effect__ui@0.0.0.patch
 
 permissions:
   "@alchemy.run/domain":

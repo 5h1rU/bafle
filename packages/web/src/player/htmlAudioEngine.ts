@@ -16,6 +16,9 @@ import {
 /** `HTMLMediaElement.HAVE_FUTURE_DATA`: enough is held to go on from the position. */
 const HAVE_FUTURE_DATA = 3;
 
+/** `HTMLMediaElement.NETWORK_EMPTY`: the element has never been given anything to load. */
+const NETWORK_EMPTY = 0;
+
 /**
  * The element events after which what the engine knows may have changed.
  * None is trusted for what it is called: each only prompts another look at
@@ -179,7 +182,62 @@ export const makeWithRelease = (
       );
     });
 
+  /**
+   * Lets the element sound later, outside a gesture, on a browser that asks
+   * for one element by element. Only an element that has never been given a
+   * source is touched, and only by `load()`: once a source is in it (from
+   * the first start on, for good, since the engine never takes one out),
+   * this does nothing, so a track loaded or sounding is never interrupted or
+   * changed, and the element that has played is left as it is.
+   */
+  // NOTE: what is known. iOS Safari (WebKit) keeps restrictions on each
+  // media element, `RequireUserGestureForAudioRateChange` (what `play()`
+  // checks) among them, and lifts them all for that element, for good, the
+  // first time it is asked to load or to play while a gesture is being
+  // handled: `HTMLMediaElement::load()` reaches `prepareForLoad()`, which
+  // calls `removeBehaviorRestrictionsAfterFirstUserGesture()` when
+  // `processingUserGestureForMedia()`, as `play()` does
+  // (`Source/WebCore/html/HTMLMediaElement.cpp` on WebKit's main branch, read
+  // on 2026-11-28). A media gesture is wider than the page's user
+  // activation: `UserGestureToken::processingUserGestureForMedia` is true for
+  // a gesture that is only `Potentially` one (`dom/UserGestureIndicator.h`),
+  // which WebKit made of `touchstart` so that media can start there
+  // (https://bugs.webkit.org/show_bug.cgi?id=147509). Chromium decides by
+  // the document's activation and not element by element (its tests sound
+  // after a press made in an earlier task), so this changes nothing there;
+  // Firefox is taken to do the same, and was not checked.
+  //
+  // `load()` and not `play()`: on an element with no source it has nothing
+  // to abort and nothing to sound, and fires none of the events the engine
+  // reads (`PROMPTS`; checked in Chromium by `audioEngine.test.ts`), where a
+  // `play()` and `pause()` fire `play`, `waiting`, `pause` and `timeupdate`
+  // by the HTML standard's own steps.
+  //
+  // What is not known: whether the WebKit that ships on an iPhone today
+  // takes this path as main does, and whether a `pointerdown` made by a
+  // touch is dispatched under a media gesture there (the HTML standard
+  // counts it as user activation only for a mouse; for a touch, `pointerup`
+  // and `touchend` are). Calling this from every one of
+  // those events is harmless, since it is the same call each time until a
+  // source is loaded. On an iPhone the first tap sounded, by the user's report
+  // (spike 5c); which of the events readied the element was not measured.
+  //
+  // NOTE: the element's truth while it has no source is the report every
+  // listener has already heard: idle, at the last order taken. It is kept as
+  // the last thing said, so that should a browser fire one of `PROMPTS`
+  // after this load, there is nothing new to say, and nothing is reported.
+  const unlock = (): void => {
+    if (element.src !== "" || element.currentSrc !== "" || element.networkState !== NETWORK_EMPTY) {
+      return;
+    }
+    if (Option.isNone(state.maybeLastSaid)) {
+      state.maybeLastSaid = Option.some(read(element, state.order));
+    }
+    element.load();
+  };
+
   const engine: Engine = {
+    unlock,
     start: ({ order, source, positionSeconds }) =>
       sound(order, () => {
         element.src = source;

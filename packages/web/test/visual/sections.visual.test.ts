@@ -1,88 +1,160 @@
 import { describe, test } from "vite-plus/test";
-import { looksAs, pressed, stoppedLooksAs } from "./draw.ts";
-import * as Models from "./models.ts";
+import * as Scenarios from "./scenarios.ts";
+import type { Scenario } from "./scenarios.ts";
+import type { Scheme, ScreenName } from "./frame.ts";
+import { appLooksAs, pressed, stoppedLooksAs } from "./draw.ts";
 
 // THE SECTIONS, LOOKED AT
 
-describe("Home", () => {
-  test("on a phone", () => looksAs("home-phone", { model: Models.home, screen: "Phone" }));
+// Each section, an address with no page and the page that says the app
+// stopped, each held to the picture kept under its name. What is on screen is
+// reached by its scenario (`scenarios.ts`).
 
-  test("on a desktop", () => looksAs("home-desktop", { model: Models.home, screen: "Desktop" }));
+type Picture = Readonly<{
+  name: string;
+  title: string;
+  scenario: Scenario;
+  screen: ScreenName;
+  scheme?: Scheme;
+  arrange?: () => Promise<void>;
+}>;
 
-  test("on the dark page", () =>
-    looksAs("home-phone-dark", { model: Models.home, screen: "Phone", scheme: "dark" }));
+const PICTURES: ReadonlyArray<Picture> = [
+  { name: "home-phone", title: "Home on a phone", scenario: Scenarios.home, screen: "Phone" },
+  { name: "home-desktop", title: "Home on a desktop", scenario: Scenarios.home, screen: "Desktop" },
+  {
+    name: "home-phone-dark",
+    title: "Home on the dark page",
+    scenario: Scenarios.home,
+    screen: "Phone",
+    scheme: "dark",
+  },
+  {
+    name: "home-waiting-phone",
+    title: "Home before the catalog has answered",
+    scenario: Scenarios.homeWaiting,
+    screen: "Phone",
+  },
+  {
+    name: "home-failed-phone",
+    title: "Home when the catalog could not be asked",
+    scenario: Scenarios.homeFailed,
+    screen: "Phone",
+  },
+  {
+    name: "home-empty-phone",
+    title: "Home when the catalog has nothing to recommend",
+    scenario: Scenarios.homeEmpty,
+    screen: "Phone",
+  },
+  {
+    name: "home-about-phone",
+    title: "Home with who made the app open",
+    scenario: Scenarios.home,
+    screen: "Phone",
+    arrange: pressed("About Bafle"),
+  },
+  {
+    name: "home-album-opening-phone",
+    title: "Home with a tile's page on its way",
+    scenario: Scenarios.albumOpening,
+    screen: "Phone",
+  },
+  {
+    name: "home-album-failed-phone",
+    title: "Home with a tile whose page could not be asked",
+    scenario: Scenarios.albumFailedFromTile,
+    screen: "Phone",
+  },
+  {
+    name: "home-album-failed-desktop",
+    title: "Home with a tile whose page could not be asked, on a desktop",
+    scenario: Scenarios.albumFailedFromTile,
+    screen: "Desktop",
+  },
+  {
+    name: "home-stale-phone",
+    title: "Home showing what it loaded earlier",
+    scenario: Scenarios.homeStale,
+    screen: "Phone",
+  },
+  {
+    name: "home-stale-desktop",
+    title: "Home showing what it loaded earlier, on a desktop",
+    scenario: Scenarios.homeStale,
+    screen: "Desktop",
+  },
+  { name: "new-phone", title: "New on a phone", scenario: Scenarios.newMusic, screen: "Phone" },
+  {
+    name: "new-desktop",
+    title: "New on a desktop",
+    scenario: Scenarios.newMusic,
+    screen: "Desktop",
+  },
+  {
+    name: "new-desktop-dark",
+    title: "New on the dark page, on a desktop",
+    scenario: Scenarios.newMusic,
+    screen: "Desktop",
+    scheme: "dark",
+  },
+  {
+    name: "new-waiting-phone",
+    title: "New before the catalog has answered, on a phone",
+    scenario: Scenarios.newWaiting,
+    screen: "Phone",
+  },
+  {
+    name: "new-waiting-desktop",
+    title: "New before the catalog has answered, on a desktop",
+    scenario: Scenarios.newWaiting,
+    screen: "Desktop",
+  },
+  { name: "genres-phone", title: "Genres on a phone", scenario: Scenarios.genres, screen: "Phone" },
+  {
+    name: "genres-desktop",
+    title: "Genres on a desktop",
+    scenario: Scenarios.genres,
+    screen: "Desktop",
+  },
+  {
+    name: "genres-waiting-phone",
+    title: "Genres before the catalog has answered",
+    scenario: Scenarios.genresWaiting,
+    screen: "Phone",
+  },
+  { name: "radio-phone", title: "Radio on a phone", scenario: Scenarios.radio, screen: "Phone" },
+  {
+    name: "radio-desktop",
+    title: "Radio on a desktop",
+    scenario: Scenarios.radio,
+    screen: "Desktop",
+  },
+  {
+    name: "radio-waiting-desktop",
+    title: "Radio before the catalog has answered",
+    scenario: Scenarios.radioWaiting,
+    screen: "Desktop",
+  },
+  {
+    name: "not-found-phone",
+    title: "a page that is not there, on a phone",
+    scenario: Scenarios.notFound,
+    screen: "Phone",
+  },
+];
 
-  test("before the catalog has answered", () =>
-    looksAs("home-waiting-phone", { model: Models.homeWaiting, screen: "Phone" }));
-
-  test("when the catalog could not be asked", () =>
-    looksAs("home-failed-phone", { model: Models.homeFailed, screen: "Phone" }));
-
-  test("when the catalog has nothing to recommend", () =>
-    looksAs("home-empty-phone", { model: Models.homeEmpty, screen: "Phone" }));
-
-  test("with who made the app open", () =>
-    looksAs("home-about-phone", {
-      model: Models.home,
-      screen: "Phone",
-      arrange: pressed("About Bafle"),
-    }));
-
-  test("with a tile's page on its way", () =>
-    looksAs("home-album-opening-phone", { model: Models.albumOpening, screen: "Phone" }));
-
-  test("with a tile whose page could not be asked", () =>
-    looksAs("home-album-failed-phone", { model: Models.albumFailedFromTile, screen: "Phone" }));
-
-  test("with a tile whose page could not be asked, on a desktop", () =>
-    looksAs("home-album-failed-desktop", {
-      model: Models.albumFailedFromTile,
-      screen: "Desktop",
-    }));
-
-  test("showing what it loaded earlier", () =>
-    looksAs("home-stale-phone", { model: Models.homeStale, screen: "Phone" }));
-
-  test("showing what it loaded earlier, on a desktop", () =>
-    looksAs("home-stale-desktop", { model: Models.homeStale, screen: "Desktop" }));
-});
-
-describe("New", () => {
-  test("on a phone", () => looksAs("new-phone", { model: Models.newMusic, screen: "Phone" }));
-
-  test("on a desktop", () => looksAs("new-desktop", { model: Models.newMusic, screen: "Desktop" }));
-
-  test("on the dark page, on a desktop", () =>
-    looksAs("new-desktop-dark", { model: Models.newMusic, screen: "Desktop", scheme: "dark" }));
-
-  test("before the catalog has answered, on a phone", () =>
-    looksAs("new-waiting-phone", { model: Models.newWaiting, screen: "Phone" }));
-
-  test("before the catalog has answered, on a desktop", () =>
-    looksAs("new-waiting-desktop", { model: Models.newWaiting, screen: "Desktop" }));
-});
-
-describe("Genres", () => {
-  test("on a phone", () => looksAs("genres-phone", { model: Models.genres, screen: "Phone" }));
-
-  test("on a desktop", () =>
-    looksAs("genres-desktop", { model: Models.genres, screen: "Desktop" }));
-
-  test("before the catalog has answered", () =>
-    looksAs("genres-waiting-phone", { model: Models.genresWaiting, screen: "Phone" }));
-});
-
-describe("Radio", () => {
-  test("on a phone", () => looksAs("radio-phone", { model: Models.radio, screen: "Phone" }));
-
-  test("on a desktop", () => looksAs("radio-desktop", { model: Models.radio, screen: "Desktop" }));
-
-  test("before the catalog has answered", () =>
-    looksAs("radio-waiting-desktop", { model: Models.radioWaiting, screen: "Desktop" }));
-});
-
-describe("a page that is not there", () => {
-  test("on a phone", () => looksAs("not-found-phone", { model: Models.notFound, screen: "Phone" }));
+describe("the sections", () => {
+  for (const picture of PICTURES) {
+    test(picture.title, () =>
+      appLooksAs(picture.name, {
+        scenario: picture.scenario,
+        screen: picture.screen,
+        scheme: picture.scheme,
+        arrange: picture.arrange,
+      }),
+    );
+  }
 });
 
 describe("the page that says the app stopped", () => {

@@ -1,15 +1,14 @@
-import { foldkit } from "@foldkit/vite-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite-plus";
 
+// The app as it is deployed, and as `alchemy dev` serves it: `index.html`,
+// whose script is `src/entry.ts`.
 export default defineConfig({
-  plugins: [tailwindcss(), foldkit()],
-  optimizeDeps: {
-    entries: ["src/entry.ts"],
-    // The foldkit plugin excludes foldkit from pre-bundling, so its bare
-    // imports of the Effect barrels are never discovered. Pre-bundle them,
-    // or dev serves every Effect module as its own request and a second copy
-    // of Effect next to the app's.
-    include: ["effect", "effect/Function", "effect/http", "@effect/platform-browser"],
-  },
+  plugins: [tailwindcss()],
+  // NOTE: one copy of Effect must be served, the one `@effect/ui` and
+  // `@effect/ui-kit` import with the app. Nothing is excluded from
+  // pre-bundling, so the scan from this entry finds every bare import of
+  // Effect, the app's and the framework's, and all of them go to the one
+  // pre-bundle.
+  optimizeDeps: { entries: ["src/entry.ts"] },
 });
