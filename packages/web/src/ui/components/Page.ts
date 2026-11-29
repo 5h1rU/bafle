@@ -215,7 +215,7 @@ export type DetailKind = Readonly<{
 export const GONE = "The catalog no longer has it, or the link to it is wrong.";
 
 /** The catalog's reply for one thing: the thing, or that it has none such. */
-type DetailResult<A> = AsyncResult.AsyncResult<Option.Option<A>, CatalogError>;
+export type DetailResult<A> = AsyncResult.AsyncResult<Option.Option<A>, CatalogError>;
 
 /** What is held of a result: its success, or the success a failure came after. */
 const heldOf = <A>(result: AsyncResult.AsyncResult<A, CatalogError>): Option.Option<A> =>

@@ -14,6 +14,7 @@ import {
 import {
   type DetailKind,
   DetailPage,
+  type DetailResult,
   GONE,
   detailTitleOf,
   pageTitleIdOf,
@@ -55,6 +56,10 @@ const KIND: DetailKind = {
   notAvailable: "This album is not available",
   gone: GONE,
 };
+
+/** What the page is called: the album's title once the catalog has told it. */
+export const titleOf = (album: DetailResult<Album>): string =>
+  detailTitleOf(KIND, album, (found) => found.title);
 
 const SONGS = "Songs";
 
@@ -317,10 +322,7 @@ export const AlbumPageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(AlbumPageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(
-      props.presence,
-      detailTitleOf(KIND, shownResult(queries.album, props.refusal), (album) => album.title),
-    ),
+    titleOnScreen(props.presence, titleOf(shownResult(queries.album, props.refusal))),
   view: (h) => {
     const result = shownResult(h.queries.album, h.props.refusal);
     const hasHead = holdsFound(result) || showsPlaceholders(result);

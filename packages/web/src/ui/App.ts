@@ -28,7 +28,7 @@ import { CatalogError, Unreachable } from "./catalog/CatalogError.ts";
 import { coverTransitionName, pictureFlightName } from "./components/Artwork.ts";
 import { Credit } from "./components/Credit.ts";
 import { DockNavigation } from "./components/DockNavigation.ts";
-import { Said, reason } from "./components/Feedback.ts";
+import { reason } from "./components/Feedback.ts";
 import { Notice, type NoticeOf, type NoticeReason } from "./components/Notice.ts";
 import { pageTitleIdOf } from "./components/Page.ts";
 import { GenresPage } from "./pages/GenresPage.ts";
@@ -38,6 +38,7 @@ import { AlbumPage } from "./pages/AlbumPage.ts";
 import { ArtistPage } from "./pages/ArtistPage.ts";
 import { GenrePage } from "./pages/GenrePage.ts";
 import { NOT_FOUND_TITLE, NotFoundPage } from "./pages/NotFoundPage.ts";
+import { PageStatus } from "./pages/PageStatus.ts";
 import { PlaylistPage } from "./pages/PlaylistPage.ts";
 import { StationPage } from "./pages/StationPage.ts";
 import { TrackPage } from "./pages/TrackPage.ts";
@@ -71,6 +72,7 @@ import {
   isSameRoute,
   isSection,
   menuSectionRoute,
+  searchedTerm,
 } from "./routes.ts";
 import { screenDrawn } from "./screenHeld.ts";
 import {
@@ -179,10 +181,18 @@ export const AppModel = Schema.Struct({
   /** What Search's field held when the listener left it, which the navigation's Search leads back to. */
   maybeSearchText: Schema.NullOr(Schema.String),
   /**
+   * The term of the answer Search shows, while it shows one: the field's
+   * own, or an earlier one's, whose results stay while the field's waits or
+   * could not be asked (navigation rule 8).
+   */
+  maybeFoundTerm: Schema.NullOr(Schema.String),
+  /**
    * Whether the first page has had anything of its own to show yet. Until it
    * has, the mark the page opened with stands over the placeholders.
    */
   launch: Schema.Literals(["Launching", "Launched"]),
+  /** The sections still to be asked for ahead of the listener, after the one being asked for now. */
+  toAskAhead: Schema.Array(Schema.Literals(["Home", "New", "Genres", "Radio"])),
   staleNotice: Schema.Literals(["Open", "Dismissed"]),
   connection: Schema.Literals(["Online", "Offline"]),
   /** Why the notice last spoke, so that it says the same as it goes. */
@@ -246,7 +256,7 @@ export const AppMessage = UiSchema.TaggedEnum({
   RequestedClosePlayer: { reason: CloseReason },
   SucceededOpenPage: { route: AppRoute, forScreen: Schema.Boolean, missing: Schema.Boolean },
   FailedOpenPage: { route: AppRoute, forScreen: Schema.Boolean, error: CatalogError },
-  SucceededRefreshPage: { route: AppRoute },
+  SucceededRefreshPage: { route: AppRoute, missing: Schema.Boolean },
   FailedRefreshPage: { route: AppRoute, error: CatalogError },
   CompletedAskAhead: { route: AppRoute, held: Schema.Boolean },
   ChangedScreen: { screen: Screen },
@@ -291,20 +301,21 @@ const loadErrorOf = (model: AppModel, route: AppRoute): CatalogError["_tag"] | u
   return refusal === undefined || refusal === "Missing" ? undefined : refusal;
 };
 
-/** Why the page on screen shows what it loaded earlier, when a refresh behind it failed. */
-const staleErrorOf = (model: AppModel): CatalogError["_tag"] | undefined =>
-  model.stale !== null && model.stale.address === addressOf(model.route)
+/** The term whose results Search keeps while the one its field asks for could not be asked, when it has any. */
+const termKeptBehindFailure = (model: AppModel, route: AppRoute): string | null =>
+  route._tag === "Search" && loadErrorOf(model, route) !== undefined ? model.maybeFoundTerm : null;
+
+/**
+ * Why the page on screen shows what it loaded earlier: a refresh behind it
+ * failed, or Search could not be asked for what its field holds and keeps
+ * what an earlier term found.
+ */
+const staleErrorOf = (model: AppModel): CatalogError["_tag"] | undefined => {
+  if (termKeptBehindFailure(model, model.route) !== null) return loadErrorOf(model, model.route);
+  return model.stale !== null && model.stale.address === addressOf(model.route)
     ? model.stale.reason
     : undefined;
-
-/** Whether the catalog has answered Search for any term, or said it could not be asked. */
-const hasSearchedBefore = (model: AppModel): boolean =>
-  [
-    ...Object.entries(model.held).flatMap(([address, held]) => (held ? [address] : [])),
-    ...Object.keys(model.refused),
-  ].some((address) =>
-    AppRoute.parse(address).pipe(Option.exists((route) => route._tag === "Search")),
-  );
+};
 
 /**
  * Whether a route's page is the player itself, expanded: the page of the
@@ -320,14 +331,13 @@ const isPlayersPage = (model: AppModel, route: AppRoute): boolean =>
  * Whether a route's page has more than placeholders to show: what the
  * catalog said of it, or that it could not be asked. Search shows what an
  * earlier term found while a new one waits (navigation rule 8), so it has
- * something to show once any term was answered, as the Foldkit app's
- * `canShow` says of its one `search`. The page of the track the player
- * holds always has: it is the player itself.
+ * something to show while it holds any term's answer. The page of the track
+ * the player holds always has: it is the player itself.
  */
 const canShow = (model: AppModel, route: AppRoute): boolean =>
   isHeld(model, route) ||
   refusalOf(model, route) !== undefined ||
-  (route._tag === "Search" && hasSearchedBefore(model)) ||
+  (route._tag === "Search" && model.maybeFoundTerm !== null) ||
   isPlayersPage(model, route);
 
 /**
@@ -474,20 +484,35 @@ const focusSearchField = () =>
   FocusElement.make({ selector: `#${SEARCH_FIELD_ID}`, orElse: null, preventScroll: true });
 
 /**
+ * A page is asked for, again or for the first time: that it could not be
+ * asked before, or not be refreshed, is said of it no longer. Abandoned
+ * before it is answered, it is as a page never asked for: it was tried again.
+ */
+const forgetFailure = (model: AppModel, route: AppRoute): AppModel => {
+  const address = addressOf(route);
+  const asked = model.stale?.address === address ? evolve(model, { stale: null }) : model;
+  if (loadErrorOf(asked, route) === undefined) return asked;
+  const { [address]: _, ...refused } = asked.refused;
+  return evolve(asked, { refused });
+};
+
+/**
  * Asks for what the page on screen shows. A page the app holds is asked
  * again behind it; one it does not is asked for the first time, with its
- * placeholders on screen. A station is never asked again once held: a
- * catalog deals its songs afresh each time, so the list the listener left
- * would not be found again (navigation rules 4 and 9).
+ * placeholders on screen. What the catalog is known not to have is not asked
+ * again, since it would say the same (navigation rule 7). A station is never
+ * asked again once held: a catalog deals its songs afresh each time, so the
+ * list the listener left would not be found again (navigation rules 4 and 9).
  */
 const loadForScreen =
   (route: AppRoute): Step =>
   (model) => {
-    if (pageEntryOf(route) === undefined) return done(model);
-    if (!isHeld(model, route)) {
-      return giving(model, OpenPage.make({ route, forScreen: true }));
+    if (pageEntryOf(route) === undefined || refusalOf(model, route) === "Missing") {
+      return done(model);
     }
-    return route._tag === "Station" ? done(model) : giving(model, RefreshPage.make({ route }));
+    const asked = forgetFailure(model, route);
+    if (!isHeld(asked, route)) return giving(asked, OpenPage.make({ route, forScreen: true }));
+    return route._tag === "Station" ? done(asked) : giving(asked, RefreshPage.make({ route }));
   };
 
 /** Gives the focus to the row of a track on a page, without scrolling, or to the page when it has no such row. */
@@ -609,20 +634,14 @@ const bringUrlToScreen =
       ? giving(evolve(model, { trail: [...model.trail, abandoned.route] }), pushed(model.route))
       : done(model);
 
-/** A page that could not be asked is no longer said to have failed: it is asked again. */
-const forgetLoadError = (model: AppModel, route: AppRoute): AppModel => {
-  if (loadErrorOf(model, route) === undefined) return model;
-  const { [addressOf(route)]: _, ...refused } = model.refused;
-  return evolve(model, { refused });
-};
-
 /**
  * Whatever was awaited is given up, and the page on screen is asked again
  * where it stands. A page that could not be asked is on its way again, as it
- * was before it failed: what it says now is its placeholders.
+ * was before it failed (`forgetFailure`): what it says now is its
+ * placeholders.
  */
 const reload: Step = (model) =>
-  combine(forgetLoadError(abandon(model), model.route), [
+  combine(abandon(model), [
     bringUrlToScreen(model.awaiting),
     (stood) => loadForScreen(stood.route)(stood),
   ]);
@@ -633,11 +652,20 @@ const reload: Step = (model) =>
  * refreshes behind it, and so does any page when the screen only holds
  * placeholders. Otherwise the intention is noted and the page asked for:
  * the page on screen stays, the URL stays, and the answer decides the rest.
- * Choosing the page on screen again asks for its top, as a tab bar does.
+ * Choosing the page on screen again asks for its top, as a tab bar does. A
+ * track the catalog is known not to have is no longer something to open, so
+ * choosing it changes nothing, unless the player holds it.
  */
 const follow =
   (route: AppRoute): Step =>
   (model) => {
+    if (
+      route._tag === "Track" &&
+      refusalOf(model, route) === "Missing" &&
+      route.params.trackId !== model.playingTrackId
+    ) {
+      return done(model);
+    }
     if (isSameRoute(route, model.route)) {
       return combine(model, [
         reload,
@@ -652,7 +680,7 @@ const follow =
       bringUrlToScreen(model.awaiting),
       (stood) =>
         giving(
-          evolve(stood, {
+          evolve(forgetFailure(stood, route), {
             awaiting: Awaiting.Intention({ route, viaKeyboard: model.inputMethod === "Keyboard" }),
           }),
           OpenPage.make({ route, forScreen: false }),
@@ -663,19 +691,19 @@ const follow =
 /**
  * Search asks for what its field holds once the typing pauses
  * (`WaitForTypingPause`). A blank field asks for nothing, and cuts short a
- * pause under way.
+ * pause under way. A term that could not be asked before is asked again.
  */
 const followTyping =
   (route: AppRoute): Step =>
   (model) =>
-    giving(model, WaitForTypingPause.make({ route }));
+    giving(forgetFailure(model, route), WaitForTypingPause.make({ route }));
 
 /**
  * The listener typed in Search: the field holds `text` now. Whatever was
  * awaited is abandoned, and the URL follows the field, in the entry Search
  * has. That is not its own while a page reached by Back or Forward was still
  * on its way: the URL is at that page, so Search is given an entry after it
- * (`bringUrlToScreen`). A term that could not be asked before is asked again.
+ * (`bringUrlToScreen`).
  */
 const followText =
   (text: string): Step =>
@@ -683,7 +711,7 @@ const followText =
     const held = model.route;
     if (held._tag !== "Search") return done(model);
     const route = searchRouteOf(text);
-    return combine(forgetLoadError(abandon(model), route), [
+    return combine(abandon(model), [
       showPage(route, "Arriving"),
       model.awaiting._tag === "Arrival"
         ? bringUrlToScreen(model.awaiting)
@@ -709,7 +737,7 @@ const enterByUrl =
       return combine(model, [showPage(route, entrance), loadForScreen(route)]);
     }
     return giving(
-      evolve(model, {
+      evolve(forgetFailure(model, route), {
         awaiting: Awaiting.Arrival({
           route,
           entrance,
@@ -1013,6 +1041,33 @@ const isAwaited = (model: AppModel, route: AppRoute): boolean => {
 const SECTIONS_AHEAD: ReadonlyArray<MenuSection> = ["Home", "New", "Genres", "Radio"];
 
 /**
+ * Asks for the next section the listener may choose: one at a time, as the
+ * one before it is done with, so that asking ahead never takes from the page
+ * on screen more than one request's worth of the network. Whether a section
+ * is worth asking for is looked at as its turn comes, since by then the
+ * listener may have chosen it. One the app holds needs no asking, one on its
+ * way is asked for already, and one that could not be asked says so on its
+ * page, where the listener tries again. The Foldkit app's `askNextAhead`.
+ */
+// NOTE: the queries cannot say which of them failed: the cache stores no
+// failure of an entry nothing watches. So the shell chooses, which keeps
+// what could not be asked, and `AskAhead` only asks.
+const askNextAhead: Step = (model) => {
+  const [next, ...toAskAhead] = model.toAskAhead.filter((section) => {
+    const route = menuSectionRoute(section);
+    return (
+      !isHeld(model, route) &&
+      refusalOf(model, route) === undefined &&
+      !isSameRoute(route, model.route) &&
+      !isAwaited(model, route)
+    );
+  });
+  return next === undefined
+    ? done(model.toAskAhead.length === 0 ? model : evolve(model, { toAskAhead: [] }))
+    : giving(evolve(model, { toAskAhead }), AskAhead.make({ route: menuSectionRoute(next) }));
+};
+
+/**
  * The app is launched once the page on screen has more than placeholders to
  * show: what the catalog said of it, or that it could not be asked. That is
  * also when the other sections start being asked for ahead of the listener
@@ -1024,28 +1079,20 @@ const SECTIONS_AHEAD: ReadonlyArray<MenuSection> = ["Home", "New", "Genres", "Ra
  */
 const launchOnceShown: Step = (model) => {
   if (model.launch === "Launched" || !canShow(model, model.route)) return done(model);
-  const headedFor = maybeHeadedFor(model);
-  const ahead = isHeld(model, model.route)
-    ? SECTIONS_AHEAD.map(menuSectionRoute).filter(
-        (route) =>
-          !isHeld(model, route) &&
-          refusalOf(model, route) === undefined &&
-          !isSameRoute(route, model.route) &&
-          (headedFor === undefined || !isSameRoute(route, headedFor)),
-      )
-    : [];
-  return giving(
-    evolve(model, { launch: "Launched" }),
-    PaintSystemBar.make({}),
-    ...ahead.map((route) => AskAhead.make({ route })),
+  return combine(
+    evolve(model, {
+      launch: "Launched",
+      toAskAhead: isHeld(model, model.route) ? SECTIONS_AHEAD : [],
+    }),
+    [(launched) => giving(launched, PaintSystemBar.make({})), askNextAhead],
   );
 };
 
 /**
  * The connection is back: what could not be had for want of it is
- * forgotten, so that a tile that said so is at rest again. The page on
- * screen that could not be reached is asked again by itself, unless the
- * listener is waiting for another.
+ * forgotten, so that a row or a tile that said so is at rest again. The page
+ * on screen that could not be reached, or brought up to date, is asked again
+ * by itself, unless the listener is waiting for another.
  */
 const regainConnection = (model: AppModel): Outcome => {
   const screenAddress = addressOf(model.route);
@@ -1062,10 +1109,30 @@ const regainConnection = (model: AppModel): Outcome => {
         ? null
         : model.maybeFailedTile,
   });
-  return online.awaiting._tag === "Nothing" && loadErrorOf(online, online.route) === "Unreachable"
+  const notReached = staleErrorOf(online) ?? loadErrorOf(online, online.route);
+  return online.awaiting._tag === "Nothing" && notReached === "Unreachable"
     ? reload(online)
     : done(online);
 };
+
+/**
+ * What Search shows follows its field: the answer for the field's own term
+ * once the app holds it, an earlier term's until then, and nothing with a
+ * blank field. Reached from another page with a term not answered, it starts
+ * from nothing.
+ */
+const keepFoundTerm =
+  (before: AppModel): Step =>
+  (model) => {
+    if (model.route._tag !== "Search") return done(model);
+    const term = searchedTerm(model.route);
+    const kept = before.route._tag === "Search" ? model.maybeFoundTerm : null;
+    const found =
+      term === undefined ? null : model.held[addressOf(model.route)] === true ? term : kept;
+    return found === model.maybeFoundTerm
+      ? done(model)
+      : done(evolve(model, { maybeFoundTerm: found }));
+  };
 
 const respond = (model: AppModel, message: AppMessage): Outcome =>
   AppMessage.match(message, {
@@ -1141,20 +1208,41 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
             )
           : closePlayer(expanded),
       )(model),
+    // NOTE: an answer for a page abandoned leaves no trace (navigation rule
+    // 3). What it found is only noted as held, which nothing on screen says;
+    // that there is none such, or that it could not be asked, would be said
+    // by a row the listener had left alone.
     SucceededOpenPage: ({ route, missing }) => {
-      const held = noteHeld(model, route, missing);
-      return isAwaited(model, route) ? answerAwaited(route, false)(held) : done(held);
+      if (isAwaited(model, route)) {
+        return answerAwaited(route, false)(noteHeld(model, route, missing));
+      }
+      return missing && !isSameRoute(route, model.route)
+        ? done(model)
+        : done(noteHeld(model, route, missing));
     },
-    FailedOpenPage: ({ route, error }) => {
+    // NOTE: a failure is the request's own. One for a page that was on screen
+    // when it was asked for, and is now awaited, was not asked for by the
+    // tap: the tap's ten seconds are not up.
+    FailedOpenPage: ({ route, forScreen, error }) => {
+      const isAnswer = forScreen ? isSameRoute(route, model.route) : isAwaited(model, route);
+      if (!isAnswer) return done(model);
       const refused = noteRefused(model, route, error);
-      return isAwaited(model, route) ? answerAwaited(route, true)(refused) : done(refused);
+      return forScreen ? done(refused) : answerAwaited(route, true)(refused);
     },
-    SucceededRefreshPage: ({ route }) =>
-      done(noteHeld(model, route, refusalOf(model, route) === "Missing")),
-    FailedRefreshPage: ({ route, error }) => done(noteRefused(model, route, error)),
+    SucceededRefreshPage: ({ route, missing }) => done(noteHeld(model, route, missing)),
+    FailedRefreshPage: ({ route, error }) =>
+      isSameRoute(route, model.route) ? done(noteRefused(model, route, error)) : done(model),
     // NOTE: a section asked ahead that failed is said nowhere, and is asked
-    // for when it is chosen, as it always was.
-    CompletedAskAhead: ({ route, held }) => done(held ? noteHeld(model, route, false) : model),
+    // for when it is chosen, as it always was. One the listener chose while
+    // it was on its way takes the screen with the answer that was ahead of
+    // them (navigation rule 4).
+    CompletedAskAhead: ({ route, held }) => {
+      const noted = held ? noteHeld(model, route, false) : model;
+      return combine(noted, [
+        held && isAwaited(model, route) ? answerAwaited(route, false) : done,
+        askNextAhead,
+      ]);
+    },
     ChangedScreen: ({ screen }) => done(evolve(model, { screen })),
     ChangedInputMethod: ({ method }) => done(evolve(model, { inputMethod: method })),
     RegainedConnection: () =>
@@ -1373,11 +1461,15 @@ export class RefreshPage extends Command.Service<RefreshPage>()("app/RefreshPage
       const queries = yield* Effect.context<PageQueries>();
       return ({ route }) => {
         const entry = pageEntryOf(route);
-        if (entry === undefined) return Effect.succeed(AppMessage.SucceededRefreshPage({ route }));
+        if (entry === undefined) {
+          return Effect.succeed(AppMessage.SucceededRefreshPage({ route, missing: false }));
+        }
         return screenDrawn.pipe(
           Effect.andThen(entry.invalidate),
           Effect.andThen(entry.get),
-          Effect.as(AppMessage.SucceededRefreshPage({ route })),
+          Effect.map((answer) =>
+            AppMessage.SucceededRefreshPage({ route, missing: isMissing(answer) }),
+          ),
           Effect.catch((error: CatalogError) =>
             Effect.succeed(AppMessage.FailedRefreshPage({ route, error })),
           ),
@@ -1406,10 +1498,9 @@ const isSavingData = (): boolean => {
 
 /**
  * A section asked for ahead of the listener, so that it is held by the time
- * they choose it, with the pictures it opens with (navigation rule 4). One
- * at a time (`queue`), so that asking ahead never takes from the page on
- * screen more than one request's worth of the network. A section the
- * listener chooses while it is on its way is joined by their own `OpenPage`.
+ * they choose it, with the pictures it opens with (navigation rule 4). The
+ * shell gives one at a time (`askNextAhead`). A section the listener chooses
+ * while it is on its way is joined by their own `OpenPage`.
  *
  * It is not asked for a listener whose browser says they are saving data:
  * nothing they did asked for it. A failure is said nowhere.
@@ -1467,7 +1558,7 @@ export class WaitForTypingPause extends Command.Service<WaitForTypingPause>()(
                 yield* entry.get;
               });
         return Effect.andThen(Effect.sleep(TYPING_PAUSE), asked).pipe(
-          Effect.as(AppMessage.SucceededRefreshPage({ route })),
+          Effect.as(AppMessage.SucceededRefreshPage({ route, missing: false })),
           Effect.catch((error: CatalogError) =>
             Effect.succeed(AppMessage.FailedRefreshPage({ route, error })),
           ),
@@ -1707,6 +1798,9 @@ const PAGE_NAMES: Readonly<Record<AppRoute["_tag"], string>> = {
  */
 const pageName = (route: AppRoute): string => PAGE_NAMES[route._tag];
 
+/** What is said of the page on screen: the words, and the page of one thing whose title says it instead. */
+type PageStatusOf = Readonly<{ words: string; shown: AppRoute | null }>;
+
 /**
  * The page said to be loading. A track opened from a row is left out, and so
  * is an album asked from one: the row says that it is opening, and how that
@@ -1726,22 +1820,32 @@ const maybeAnnouncedDestination = (model: AppModel): AppRoute | undefined => {
 /**
  * Said to assistive technology, which sees neither the record turning nor
  * the swap: that the chosen page is on its way, that a tile's page could not
- * open, and which page is on screen.
+ * open, and which page is on screen. A page of one thing that is shown is
+ * named after the thing: the track's by the player that holds it, and any
+ * other by what its query holds (`PageStatus`).
  */
-const pageStatus = (model: AppModel): string => {
+const pageStatus = (model: AppModel, { session }: Player): PageStatusOf => {
+  const onScreen = model.route;
+  const isPlaying = (route: AppRoute): boolean =>
+    route._tag === "Track" && route.params.trackId === session?.current.id;
+  const nameOf = (route: AppRoute): string =>
+    session !== null && isPlaying(route) ? session.current.title : pageName(route);
+  const says = (words: string): PageStatusOf => ({ words, shown: null });
+
   const announced = maybeAnnouncedDestination(model);
-  if (announced !== undefined) return `Loading ${pageName(announced)}`;
+  if (announced !== undefined) return says(`Loading ${nameOf(announced)}`);
   if (model.maybeFailedTile !== null) {
     const failed = AppRoute.parse(model.maybeFailedTile);
     const refusal = model.refused[model.maybeFailedTile];
     if (failed._tag === "Some" && refusal !== undefined && refusal !== "Missing") {
       const error = refusal === "Unreachable" ? new Unreachable() : new CatalogUnavailable();
-      return `${pageName(failed.value)} could not open. ${reason(error)}`;
+      return says(`${nameOf(failed.value)} could not open. ${reason(error)}`);
     }
   }
-  return canShow(model, model.route)
-    ? `Showing ${pageName(model.route)}`
-    : `Loading ${pageName(model.route)}`;
+  if (!canShow(model, onScreen)) return says(`Loading ${nameOf(onScreen)}`);
+  const isTitledByQuery =
+    !isSection(onScreen) && !isPlaying(onScreen) && loadErrorOf(model, onScreen) === undefined;
+  return { words: `Showing ${nameOf(onScreen)}`, shown: isTitledByQuery ? onScreen : null };
 };
 
 /**
@@ -1910,7 +2014,11 @@ const SearchPlace = (h: Html.H<AppMessage>, model: AppModel) => {
             text: route._tag === "Search" ? (route.search?.q ?? "") : "",
             opening: tileOpening(model),
             failed: model.maybeFailedTile,
-            refusal: loadErrorOf(model, route) ?? null,
+            refusal:
+              termKeptBehindFailure(model, route) === null
+                ? (loadErrorOf(model, route) ?? null)
+                : null,
+            keptTerm: termKeptBehindFailure(model, route),
             rows: rowsOf(model),
           },
           onEmit: {
@@ -2211,7 +2319,7 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, player: Player) =>
       model.screen === "Desktop" && model.columnOpen && player.session !== null
         ? QueueColumn(h, player.session, AppMessage.ClickedCloseQueueColumn())
         : undefined,
-      Said(h, pageStatus(model)),
+      PageStatus(h, { props: pageStatus(model, player) }),
     );
 
 // APP
@@ -2248,7 +2356,9 @@ export const AppNoDeps = Html.component({
       stale: null,
       maybeFailedTile: null,
       maybeSearchText: route._tag === "Search" ? (route.search?.q ?? null) : null,
+      maybeFoundTerm: null,
       launch: "Launching",
+      toAskAhead: [],
       staleNotice: "Open",
       connection: "Online",
       lastNoticeReason: "Offline",
@@ -2278,6 +2388,7 @@ export const AppNoDeps = Html.component({
     const outcome = combine($.model, [
       (model) => respond(model, message),
       withSheetAnew($.model),
+      keepFoundTerm($.model),
       launchOnceShown,
     ]);
     const step = $.set(outcome.model).run(...outcome.commands);

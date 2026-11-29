@@ -87,6 +87,8 @@ const SearchPageProps = Schema.Struct({
   failed: Schema.NullOr(Schema.String),
   /** Why the catalog could not be asked for the term, while it holds nothing for it and is not asked again. */
   refusal: Refusal,
+  /** The term whose results stay on the page because the field's own could not be asked, as the notice over the page says. */
+  keptTerm: Schema.NullOr(Schema.String),
   /** What the shell says of the pages the rows lead to. */
   rows: RowsOf,
 });
@@ -123,10 +125,12 @@ const termOf = (text: string): string | undefined => {
 /**
  * The args of the page's query: the term the field asks for, and none while
  * the field is blank or the shell says the catalog could not be asked for
- * it (`askedUnlessRefused` in `section.ts` says why).
+ * it (`askedUnlessRefused` in `section.ts` says why). When it could not and
+ * the page holds what an earlier term found, the page goes on watching that
+ * one, which the cache holds, so its results stay (navigation rule 8).
  */
 const searchArgs = ({ props }: { readonly props: SearchPageProps }) => {
-  const term = termOf(props.text);
+  const term = props.keptTerm ?? termOf(props.text);
   return term === undefined || props.refusal !== null ? undefined : { term };
 };
 

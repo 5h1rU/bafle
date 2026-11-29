@@ -9,7 +9,7 @@ import * as HtmlAudioEngine from "../player/htmlAudioEngine.ts";
 import * as Timing from "../timing.ts";
 import { SHOWN_BY_BROWSER_ATTRIBUTE } from "../view/shownByBrowser.ts";
 import { App } from "./App.ts";
-import { Crash } from "./components/Crash.ts";
+import { CrashFallback } from "./components/Crash.ts";
 import { MicrotaskScheduler } from "./scheduler.ts";
 import { AppRoute, tidiedAddress } from "./routes.ts";
 import * as DocumentGestures from "./services/DocumentGestures.ts";
@@ -172,7 +172,7 @@ if (root !== null) {
       // NOTE: shown in the shell's place when the shell itself fails: the
       // page that says the app stopped, as the Foldkit app's
       // (`view/crash.ts`).
-      fallback: (_failure, h) => Crash(h),
+      fallback: (_failure, h) => CrashFallback(h),
     }),
   ).pipe(Layer.provide([ShellHost, AppRouter, MicrotaskScheduler, resources]));
 

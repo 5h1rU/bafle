@@ -2,7 +2,7 @@ import { describe, test } from "vitest";
 import * as Scenarios from "../visual/scenarios.ts";
 import type { Scenario } from "../visual/scenarios.ts";
 import type { Scheme, ScreenName } from "../visual/frame.ts";
-import { appLooksAs, pressed } from "./draw.ts";
+import { appLooksAs, pressed, stoppedLooksAs } from "./draw.ts";
 
 // THE SECTIONS OF THE EFFECT UI APP, LOOKED AT
 
@@ -37,6 +37,7 @@ const PORTED: ReadonlyArray<string> = [
   "radio-phone",
   "radio-desktop",
   "radio-waiting-desktop",
+  "not-found-phone",
 ];
 
 type Picture = Readonly<{
@@ -165,6 +166,12 @@ const PICTURES: ReadonlyArray<Picture> = [
     scenario: Scenarios.radioWaiting,
     screen: "Desktop",
   },
+  {
+    name: "not-found-phone",
+    title: "a page that is not there, on a phone",
+    scenario: Scenarios.notFound,
+    screen: "Phone",
+  },
 ];
 
 describe("the sections, drawn by Effect UI", () => {
@@ -178,4 +185,10 @@ describe("the sections, drawn by Effect UI", () => {
       }),
     );
   }
+});
+
+describe("the page that says the app stopped, drawn by Effect UI", () => {
+  test("on a phone", () => stoppedLooksAs("stopped-phone", "Phone"));
+
+  test("on a desktop", () => stoppedLooksAs("stopped-desktop", "Desktop"));
 });

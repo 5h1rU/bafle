@@ -43,7 +43,7 @@ const HomePageMessage = UiSchema.TaggedEnum({
 });
 type HomePageMessage = typeof HomePageMessage.Type;
 
-const HomePageEvents = UiSchema.TaggedEnum({
+export const HomePageEvents = UiSchema.TaggedEnum({
   /** A tile was pressed: the listener chose the page it leads to. */
   RequestedPage: { route: AppRoute },
   /** The page could not be asked, and the listener pressed "Try again". */

@@ -11,6 +11,7 @@ import {
   DetailHeadPlaceholder,
   type DetailKind,
   DetailPage,
+  type DetailResult,
   PAGE_SECTIONS_CLASS,
   Sections,
   detailTitleOf,
@@ -48,6 +49,10 @@ const KIND: DetailKind = {
   notAvailable: "This artist is not available",
   gone: "The catalog no longer has them, or the link to them is wrong.",
 };
+
+/** What the page is called: the artist's name once the catalog has told it. */
+export const titleOf = (artist: DetailResult<Artist>): string =>
+  detailTitleOf(KIND, artist, (found) => found.name);
 
 const ALBUMS = "Albums";
 
@@ -106,6 +111,7 @@ const Found = (
       picture: ThingHeadPicture(h, {
         kind: "Artist",
         id: artist.id,
+        presence: props.presence,
         maybeArtwork: Option.fromNullishOr(artist.picture),
       }),
       title: artist.name,
@@ -181,10 +187,7 @@ export const ArtistPageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(ArtistPageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(
-      props.presence,
-      detailTitleOf(KIND, shownResult(queries.artist, props.refusal), (artist) => artist.name),
-    ),
+    titleOnScreen(props.presence, titleOf(shownResult(queries.artist, props.refusal))),
   view: (h) =>
     DetailPage(
       h,

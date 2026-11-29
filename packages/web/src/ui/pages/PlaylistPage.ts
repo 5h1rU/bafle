@@ -10,6 +10,7 @@ import {
   DetailHeadPlaceholder,
   type DetailKind,
   DetailPage,
+  type DetailResult,
   GONE,
   PAGE_SECTIONS_CLASS,
   Sections,
@@ -45,6 +46,10 @@ const KIND: DetailKind = {
   notAvailable: "This playlist is not available",
   gone: GONE,
 };
+
+/** What the page is called: the playlist's title once the catalog has told it. */
+export const titleOf = (playlist: DetailResult<Playlist>): string =>
+  detailTitleOf(KIND, playlist, (found) => found.title);
 
 /** The page a row's list is on, which tells its menu from the same track's elsewhere. */
 const FROM = "Playlist";
@@ -92,6 +97,7 @@ const Found = (
       picture: ThingHeadPicture(h, {
         kind: "Playlist",
         id: playlist.id,
+        presence: props.presence,
         maybeArtwork: Option.fromNullishOr(playlist.picture),
       }),
       title: playlist.title,
@@ -156,14 +162,7 @@ export const PlaylistPageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(PlaylistPageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(
-      props.presence,
-      detailTitleOf(
-        KIND,
-        shownResult(queries.playlist, props.refusal),
-        (playlist) => playlist.title,
-      ),
-    ),
+    titleOnScreen(props.presence, titleOf(shownResult(queries.playlist, props.refusal))),
   view: (h) =>
     DetailPage(
       h,

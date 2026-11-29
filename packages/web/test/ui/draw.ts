@@ -14,6 +14,7 @@ import type { Box, Piece, Scheme, ScreenName, Stage } from "../visual/frame.ts";
 import { frameDrawn, pictured } from "../visual/picture.ts";
 import type { Scenario, Step } from "../visual/scenarios.ts";
 import { App, type AppModel } from "../../src/ui/App.ts";
+import { CrashFallback } from "../../src/ui/components/Crash.ts";
 import { MEASURES_AFTER } from "../../src/ui/components/Marquee.ts";
 import { ACTION_LOOKS } from "../../src/ui/components/Menu.ts";
 import { QUEUE_PANEL_ID } from "../../src/ui/player/Deck.ts";
@@ -484,6 +485,56 @@ export const appLooksAs = async (name: string, drawing: AppDrawing): Promise<voi
       // a page looks to a pointer.
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       return shell;
+    },
+  );
+};
+
+/** An app that fails as it is drawn. */
+const Failing = Html.component({
+  name: "Failing",
+  props: Schema.Struct({}),
+  model: Schema.Struct({}),
+  message: Schema.Never,
+  restore: false,
+}).make({
+  init: () => ({}),
+  update: ($) => $.model,
+  view: () => {
+    throw new Error("The app stopped, as this picture asks");
+  },
+});
+
+/**
+ * Draws the page that says the app stopped, as the app's entry has it drawn
+ * in the place of a shell that failed, and compares what is seen with the
+ * picture kept under `name`.
+ */
+export const stoppedLooksAs = (name: string, screen: ScreenName): Promise<void> => {
+  const { title } = document;
+  return pictured(
+    name,
+    { screen, scheme: "light" },
+    async (container) => {
+      const scope = Effect.runSync(Scope.make());
+      await Effect.runPromise(
+        BrowserHost.mountEffect(Failing, {}, container, {
+          head: false,
+          fallback: (_failure, h) => CrashFallback(h),
+        }).pipe(Scope.provide(scope)),
+      );
+      return {
+        dispose: async () => {
+          await Effect.runPromise(Scope.close(scope, Exit.void));
+          document.title = title;
+        },
+      };
+    },
+    async (container) => {
+      await expect.poll(() => container.querySelector("main")).not.toBeNull();
+      const main = container.querySelector("main");
+      if (main === null) throw new Error("Nothing says that the app stopped");
+      await frameDrawn();
+      return main;
     },
   );
 };

@@ -190,19 +190,23 @@ const HEAD_PICTURE_CLASSES: Readonly<Record<Exclude<TileKind, "Album">, string>>
 /**
  * The picture at the head of the page of one thing, which arrives from the
  * thing's tile: in the tile's shape, round for an artist and square for the
- * rest, in a box that has its size before the picture arrives.
+ * rest, in a box that has its size before the picture arrives. Kept behind
+ * the list it was opened from, it gives its name up to the tile there: two
+ * pieces by one name end a view transition before it starts. (The Foldkit
+ * app's keeps it, so a thing chosen again from its tile did not travel.)
  */
 export const ThingHeadPicture = <M>(
   h: Html.H<M>,
   options: Readonly<{
     kind: Exclude<TileKind, "Album">;
     id: string;
+    presence: Presence;
     maybeArtwork: Option.Option<CatalogArtwork>;
   }>,
 ) =>
   HeadPicture(h, {
     boxClass: HEAD_PICTURE_CLASSES[options.kind],
-    flight: pictureFlightStyle(options.kind, options.id, "OnScreen"),
+    flight: pictureFlightStyle(options.kind, options.id, options.presence),
     maybeArtwork: options.maybeArtwork,
     size: "medium",
   });

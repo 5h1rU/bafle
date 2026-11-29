@@ -82,21 +82,17 @@ describe("the first page", () => {
   test("answered, launches the app and asks for the other sections, one at a time", () => {
     const s = homeShown();
     expect(s.model.launch).toBe("Launched");
-    expect(pendingNames(s)).toEqual([
-      "PaintSystemBar",
-      "app/AskAhead",
-      "app/AskAhead",
-      "app/AskAhead",
-    ]);
-    expect(
-      s.pending
-        .filter(({ command }) => command.name === "app/AskAhead")
-        .map(({ command }) => command.args),
-    ).toEqual([
-      { route: AppRoute.New() },
-      { route: AppRoute.Genres() },
-      { route: AppRoute.Radio() },
-    ]);
+    expect(pendingNames(s)).toEqual(["PaintSystemBar", "app/AskAhead"]);
+    // Each is asked for once the one before it is done with, come or not.
+    for (const route of [AppRoute.New(), AppRoute.Genres(), AppRoute.Radio()]) {
+      expect(
+        s.pending
+          .filter(({ command }) => command.name === "app/AskAhead")
+          .map(({ command }) => command.args),
+      ).toEqual([{ route }]);
+      s.resolve(AskAhead, AppMessage.CompletedAskAhead({ route, held: route._tag !== "Genres" }));
+    }
+    expect(pendingNames(s)).toEqual(["PaintSystemBar"]);
   });
 
   test("that could not be asked launches the app, and asks for nothing ahead", () => {
@@ -229,7 +225,10 @@ describe("Search (navigation rule 8)", () => {
 
   test("once the typing pauses and the catalog answers, holds the term", () => {
     const s = searchShown("daft").send(AppMessage.ChangedSearchText({ text: "punk" }));
-    s.resolve(WaitForTypingPause, AppMessage.SucceededRefreshPage({ route: searchFor("punk") }));
+    s.resolve(
+      WaitForTypingPause,
+      AppMessage.SucceededRefreshPage({ route: searchFor("punk"), missing: false }),
+    );
     expect(s.model.held["/search?q=punk"]).toBe(true);
   });
 
@@ -298,7 +297,7 @@ describe("the player expanded (playback rules 4, 9 and 10)", () => {
     const s = homeShown();
     s.resolve(AskAhead, AppMessage.CompletedAskAhead({ route: newRoute, held: true }));
     leaveTheDocument(s.send(AppMessage.ClickedLink({ route: newRoute })));
-    s.resolve(RefreshPage, AppMessage.SucceededRefreshPage({ route: newRoute }));
+    s.resolve(RefreshPage, AppMessage.SucceededRefreshPage({ route: newRoute, missing: false }));
     return s.send(AppMessage.ChangedPlayerTrack({ trackId: firstTrack.id }));
   };
 

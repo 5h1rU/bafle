@@ -11,6 +11,7 @@ import {
   DetailHeadPlaceholder,
   type DetailKind,
   DetailPage,
+  type DetailResult,
   GONE,
   PAGE_SECTIONS_CLASS,
   Sections,
@@ -49,6 +50,10 @@ const KIND: DetailKind = {
   notAvailable: "This genre is not available",
   gone: GONE,
 };
+
+/** What the page is called: the genre's name once the catalog has told it. */
+export const titleOf = (genre: DetailResult<Genre>): string =>
+  detailTitleOf(KIND, genre, (found) => found.name);
 
 const TOP_ALBUMS = "Top albums";
 const TOP_ARTISTS = "Top artists";
@@ -117,6 +122,7 @@ const Found = (
       picture: ThingHeadPicture(h, {
         kind: "Genre",
         id: genre.id,
+        presence: props.presence,
         maybeArtwork: Option.fromNullishOr(genre.picture),
       }),
       title: genre.name,
@@ -222,10 +228,7 @@ export const GenrePageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(GenrePageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(
-      props.presence,
-      detailTitleOf(KIND, shownResult(queries.genre, props.refusal), (genre) => genre.name),
-    ),
+    titleOnScreen(props.presence, titleOf(shownResult(queries.genre, props.refusal))),
   view: (h) =>
     DetailPage(
       h,

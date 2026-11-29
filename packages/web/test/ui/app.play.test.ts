@@ -363,4 +363,25 @@ describe("a section chosen whose ask failed (navigation rule 6)", () => {
           );
         }),
     ));
+
+  test("is not asked again ahead of them: they try again themselves", () =>
+    played(
+      "/",
+      {
+        ...homeAnswered,
+        // NOTE: New, asked ahead first, holds Genres back until it comes.
+        NewMusic: [Answer.later("1 second", Answer.value(trending))],
+        GenreList: [Answer.unavailable, Answer.value(allGenres)],
+      },
+      (app) =>
+        Effect.gen(function* () {
+          yield* app.press("/genres");
+          yield* app.wait("1 seconds");
+          expect(app.model().held["/new"]).toBe(true);
+          // Radio, after Genres, has been asked ahead since, and Genres has not.
+          expect(reads(app.catalog)).toContain("StationList");
+          expect(reads(app.catalog).filter((read) => read === "GenreList")).toHaveLength(1);
+          expect(tryAgainIn(app.container)).toBeDefined();
+        }),
+    ));
 });

@@ -24,6 +24,7 @@ const ON_SCREEN = {
   opening: null,
   failed: null,
   refusal: null,
+  keptTerm: null,
   rows: ROWS_AT_REST,
 } as const;
 

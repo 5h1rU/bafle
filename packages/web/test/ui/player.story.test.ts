@@ -166,6 +166,11 @@ describe("a tap plays", () => {
     ]);
   });
 
+  test("the source is read from the catalog's field in one place", () => {
+    expect(playableSource(track)).toEqual(Option.some("https://audio.test/tr-1.mp3"));
+    expect(playableSource(silentTrack)).toEqual(Option.none());
+  });
+
   test("a track with nothing to play cannot be started, and is not queued", () => {
     const refused = told(
       EMPTY,
@@ -305,6 +310,27 @@ describe("paused by the listener, stopped by the system", () => {
 
   test("a stall mid-track is waiting", () => {
     expect(playback(after(sounding, said(1, "Waiting")))).toEqual(Playback.Waiting());
+  });
+
+  test("a pause while the track starts is a pause, and the start's late word does not undo it", () => {
+    const paused = after(acknowledged, Message.RequestedPause());
+    expect(playback(paused)).toEqual(Playback.Paused());
+    expect(after(paused, said(1, "Sounding"))).toEqual(paused);
+  });
+
+  test("progress moves the position and what is buffered, and nothing else", () => {
+    const later = after(
+      sounding,
+      said(1, "Sounding", {
+        positionSeconds: 13,
+        maybeDurationSeconds: Option.some(30),
+        bufferedSeconds: 30,
+      }),
+    );
+    expect(later).toEqual({
+      ...sounding,
+      session: { ...session(sounding), positionSeconds: 13, bufferedSeconds: 30 },
+    });
   });
 });
 

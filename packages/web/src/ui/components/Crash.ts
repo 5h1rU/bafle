@@ -60,3 +60,16 @@ export const Crash = <M>(h: Html.H<M>) =>
         .children(RetryIcon(h, "size-10 shrink-0"), "Reload Bafle"),
     ),
   );
+
+/**
+ * The page, shown in the app's place when the shell fails: what the mount is
+ * given as its `fallback`.
+ *
+ * NOTE: a root's fallback draws no head and starts no Mount, and the shell's
+ * own head is gone with it. So the document is titled as the page is drawn,
+ * which happens once.
+ */
+export const CrashFallback = <M>(h: Html.H<M>) => {
+  document.title = CRASH_TITLE;
+  return Crash(h);
+};

@@ -12,6 +12,7 @@ import { ACTION_LOOKS, type ActionLook } from "../components/Menu.ts";
 import {
   type DetailKind,
   DetailPage,
+  type DetailResult,
   GONE,
   PAGE_TITLE_CLASS,
   detailTitleOf,
@@ -45,6 +46,10 @@ const KIND: DetailKind = {
   notAvailable: "This song is not available",
   gone: GONE,
 };
+
+/** What the page is called: the song's title once the catalog has told it. */
+export const titleOf = (track: DetailResult<Track>): string =>
+  detailTitleOf(KIND, track, (found) => found.title);
 
 /** The cover beside the rest where the page has the room, above it where it has not. */
 // NOTE: the room is the page's own, not the screen's (`@container` on what
@@ -272,10 +277,7 @@ export const TrackPageNoDeps = Html.component({
       ClickedTryAgain: () => $.emit(TrackPageEvents.RequestedTryAgain()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(
-      props.presence,
-      detailTitleOf(KIND, shownResult(queries.track, props.refusal), (track) => track.title),
-    ),
+    titleOnScreen(props.presence, titleOf(shownResult(queries.track, props.refusal))),
   view: (h) =>
     DetailPage(
       h,

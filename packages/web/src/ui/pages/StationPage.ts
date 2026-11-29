@@ -10,6 +10,7 @@ import {
   DetailHeadPlaceholder,
   type DetailKind,
   DetailPage,
+  type DetailResult,
   GONE,
   PAGE_SECTIONS_CLASS,
   Sections,
@@ -50,6 +51,10 @@ const KIND: DetailKind = {
   notAvailable: "This station is not available",
   gone: GONE,
 };
+
+/** What the page is called: the station's title once the catalog has told it. */
+export const titleOf = (station: DetailResult<Station>): string =>
+  detailTitleOf(KIND, station, (found) => found.title);
 
 /** The page a row's list is on, which tells its menu from the same track's elsewhere. */
 const FROM = "Station";
@@ -97,6 +102,7 @@ const Found = (
       picture: ThingHeadPicture(h, {
         kind: "Station",
         id: station.id,
+        presence: props.presence,
         maybeArtwork: Option.fromNullishOr(station.picture),
       }),
       title: station.title,
@@ -161,10 +167,7 @@ export const StationPageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(StationPageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(
-      props.presence,
-      detailTitleOf(KIND, shownResult(queries.station, props.refusal), (station) => station.title),
-    ),
+    titleOnScreen(props.presence, titleOf(shownResult(queries.station, props.refusal))),
   view: (h) =>
     DetailPage(
       h,
