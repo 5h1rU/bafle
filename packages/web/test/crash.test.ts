@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import { Runtime } from "foldkit";
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "vite-plus/test";
 import { crashView } from "../src/view/crash.ts";
 
 test("a DOM failure before the first page mounts leaves a visible reload button", async () => {

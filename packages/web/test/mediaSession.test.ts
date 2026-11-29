@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
-import { afterEach } from "vitest";
+import { afterEach } from "vite-plus/test";
 import * as Player from "../src/player/index.ts";
 import { mediaKeys } from "../src/player/subscription.ts";
 

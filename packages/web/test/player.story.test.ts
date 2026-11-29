@@ -2,7 +2,7 @@ import type { TrackSummary } from "@bafle/domain/Catalog/Track";
 import { DragAndDrop, Slider } from "@foldkit/ui";
 import * as Option from "effect/Option";
 import { Command, given, message, model, story } from "foldkit/story";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import type { EnginePhase, EngineReport } from "../src/player/audioEngine.ts";
 import * as Player from "../src/player/index.ts";
 import { explicitTrack, fullTrack, silentTrack, track } from "./fixtures.ts";

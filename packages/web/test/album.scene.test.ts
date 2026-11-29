@@ -15,7 +15,7 @@ import {
   selector,
   text,
 } from "foldkit/scene";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { Catalog } from "../src/catalog.ts";
 import {
   FocusAlbumTile,
