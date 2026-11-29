@@ -328,3 +328,39 @@ describe("the connection lost and had again (How it looks and installs, 11)", ()
       }),
     ));
 });
+
+describe("a section chosen whose ask failed (navigation rule 6)", () => {
+  const tryAgainIn = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll<HTMLButtonElement>("#genres-page button")).find(
+      (button) => button.textContent?.includes("Try again") === true,
+    );
+
+  test("takes the screen to say so, asks no more until the listener tries again, and then shows what came", () =>
+    played(
+      "/",
+      {
+        ...homeAnswered,
+        // NOTE: New, asked ahead first, is never answered, so Genres is
+        // asked only when it is chosen.
+        GenreList: [Answer.unavailable, Answer.value(allGenres)],
+      },
+      (app) =>
+        Effect.gen(function* () {
+          yield* app.press("/genres");
+          expect(app.model().route._tag).toBe("Genres");
+          expect(reads(app.catalog).filter((read) => read === "GenreList")).toHaveLength(1);
+          const tryAgain = tryAgainIn(app.container);
+          expect(tryAgain).toBeDefined();
+          yield* app.wait("1 seconds");
+          expect(reads(app.catalog).filter((read) => read === "GenreList")).toHaveLength(1);
+          tryAgain?.click();
+          yield* app.rest;
+          expect(reads(app.catalog).filter((read) => read === "GenreList")).toHaveLength(2);
+          expect(app.model().held["/genres"]).toBe(true);
+          expect(tryAgainIn(app.container)).toBeUndefined();
+          expect(app.container.querySelectorAll("#genres-page [data-genre-tile]")).toHaveLength(
+            allGenres.genres.length,
+          );
+        }),
+    ));
+});

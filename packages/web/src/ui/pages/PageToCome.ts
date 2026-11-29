@@ -7,10 +7,12 @@ import type { Presence } from "../view/layout.ts";
 // A PAGE NOT YET MOVED
 
 // The shell holds every page in its place from the start (navigation rule
-// 9), but only Home is drawn by Effect UI yet: every other page is this,
-// its box with its id and a title, until the step of the move that ports it
-// (`EFFECT_UI_MIGRATION.md`, steps 12 to 14). The shell asks the catalog for
-// it all the same, so that it waits for and keeps it as it will.
+// 9), but only the four sections are drawn by Effect UI yet: every other
+// page is this, its box with its id and a title, until the step of the move
+// that ports it (`EFFECT_UI_MIGRATION.md`, steps 13 and 14). The shell asks
+// the catalog for it all the same, so that it waits for and keeps it as it
+// will. The sections' names stay in the table below, since the shell names
+// every page from it.
 
 /** What each page not yet moved is called while it stands in. */
 const NAMES: Readonly<Record<AppRoute["_tag"], string>> = {

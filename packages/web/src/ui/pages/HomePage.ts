@@ -7,12 +7,12 @@ import { About } from "../components/About.ts";
 import { PAGE_SECTIONS_CLASS, SectionPage, Sections } from "../components/Page.ts";
 import { ShelfPlaceholder } from "../components/Placeholders.ts";
 import { Shelf } from "../components/Shelf.ts";
-import { type TileState, albumTile, artistTile, playlistTile } from "../components/Tile.ts";
+import { albumTile, artistTile, playlistTile } from "../components/Tile.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
 import { HomeFeed } from "../queries/HomeFeed.ts";
-import { AppRoute, addressOf } from "../routes.ts";
+import { AppRoute } from "../routes.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
-import { Presence } from "../view/layout.ts";
+import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./section.ts";
 
 // HOME
 
@@ -29,11 +29,7 @@ const TOP_PLAYLISTS = "Top playlists";
 const TOP_ARTISTS = "Top artists";
 
 const HomePageProps = Schema.Struct({
-  presence: Presence,
-  /** The address of the page a tile chose that is on its way, while it is. */
-  opening: Schema.NullOr(Schema.String),
-  /** The address of the page a tile chose that could not be asked. */
-  failed: Schema.NullOr(Schema.String),
+  ...SECTION_PROPS,
   /** Whether what Home's control opens, who made the app, is open: the shell's to say. */
   aboutOpen: Schema.Boolean,
 });
@@ -66,15 +62,6 @@ const Placeholder = <M>(h: Html.H<M>) =>
       ShelfPlaceholder(h, TOP_ARTISTS, "Round"),
     );
 
-/** Where the page a tile leads to stands, by its address: on its way, failed to be asked, or at rest. */
-const stateOf =
-  (opening: string | null, failed: string | null) =>
-  (route: AppRoute): TileState => {
-    const address = addressOf(route);
-    if (address === opening) return "Opening";
-    return address === failed ? "Failed" : "Resting";
-  };
-
 const onLink = (route: AppRoute): HomePageMessage => HomePageMessage.ClickedLink({ route });
 
 const onTurnOf =
@@ -87,7 +74,7 @@ const Shelves = (
   featured: FeaturedMusic,
   props: typeof HomePageProps.Type,
 ) => {
-  const state = stateOf(props.opening, props.failed);
+  const state = tileStateOf(props.opening, props.failed);
   return Sections(
     h,
     [
@@ -144,7 +131,7 @@ export const HomePageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: HomePageMessage,
   events: HomePageEvents,
-  queries: { home: { query: HomeFeed, args: () => ({}) } },
+  queries: { home: { query: HomeFeed, args: askedUnlessRefused } },
   restore: false,
 }).make({
   init: () => ({}),
@@ -172,7 +159,7 @@ export const HomePageNoDeps = Html.component({
         }),
       },
       {
-        result: h.queries.home,
+        result: shownResult(h.queries.home, h.props.refusal),
         placeholder: () => Placeholder(h),
         content: (featured) => Shelves(h, featured, h.props),
         onTryAgain: HomePageMessage.ClickedTryAgain(),

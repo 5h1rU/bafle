@@ -1,5 +1,14 @@
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
-import { Command, Component, Head, Mount, Router, Subscription, UiSchema } from "@effect/ui";
+import {
+  Command,
+  Component,
+  Head,
+  Mount,
+  Router,
+  Subscription,
+  UiSchema,
+  type View,
+} from "@effect/ui";
 import { Html, HtmlSubscription } from "@effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -18,8 +27,12 @@ import { DockNavigation } from "./components/DockNavigation.ts";
 import { Said, reason } from "./components/Feedback.ts";
 import { Notice, type NoticeOf, type NoticeReason } from "./components/Notice.ts";
 import { pageTitleIdOf } from "./components/Page.ts";
+import { GenresPage } from "./pages/GenresPage.ts";
 import { HomePage } from "./pages/HomePage.ts";
+import { NewPage } from "./pages/NewPage.ts";
 import { PageToCome, pageNameOf } from "./pages/PageToCome.ts";
+import { RadioPage } from "./pages/RadioPage.ts";
+import type { SectionProps } from "./pages/section.ts";
 import { REPLY_TIMEOUT } from "./queries/asking.ts";
 import { CatalogQueries } from "./queries/catalogLayer.ts";
 import { type PageQueries, isMissing, pageEntryOf } from "./queries/pages.ts";
@@ -58,9 +71,10 @@ import { preparePictures } from "./view/pictures.ts";
 // of each page as it asked (`held`, `refused`), which is what the listener
 // did and what decides where the screen goes (navigation rules 1 to 7).
 //
-// NOTE: the pages other than Home are not moved yet. Each stands in its
-// place as `PageToCome`, and is asked for, waited for and kept as it will be
-// once it is (steps 12 to 14 of the move). The player comes in step 15.
+// NOTE: the pages other than the four sections are not moved yet. Each
+// stands in its place as `PageToCome`, and is asked for, waited for and
+// kept as it will be once it is (steps 13 and 14 of the move). The player
+// comes in step 15.
 
 // MODEL
 
@@ -127,6 +141,8 @@ export const AppModel = Schema.Struct({
   navigation: Schema.Literals(["Open", "Minimized"]),
   /** Whether what Home's control opens, who made the app, is open. */
   aboutOpen: Schema.Boolean,
+  /** The id of the row's menu that is open, if one is: one at a time, on the page on screen. */
+  openRowMenu: Schema.NullOr(Schema.String),
 });
 export type AppModel = typeof AppModel.Type;
 
@@ -138,6 +154,8 @@ export const AppMessage = UiSchema.TaggedEnum({
   ClickedShowNavigation: {},
   RequestedOpenAbout: {},
   RequestedCloseAbout: {},
+  RequestedOpenRowMenu: { menuId: Schema.String },
+  RequestedCloseRowMenu: {},
   SucceededOpenPage: { route: AppRoute, forScreen: Schema.Boolean, missing: Schema.Boolean },
   FailedOpenPage: { route: AppRoute, forScreen: Schema.Boolean, error: CatalogError },
   SucceededRefreshPage: { route: AppRoute },
@@ -314,7 +332,8 @@ const focusOn = (
 /**
  * A page takes the screen. The focus follows, unless the screen only moved
  * within the page. A section the listener chose shows the navigation whole:
- * they have just used it. What Home's control opened goes with Home.
+ * they have just used it. What Home's control opened goes with Home, and a
+ * row's menu with its list.
  */
 const showPage =
   (route: AppRoute, entrance: Entrance): Step =>
@@ -327,6 +346,7 @@ const showPage =
     return giving(
       evolve(shown, {
         aboutOpen: false,
+        openRowMenu: null,
         navigation: entrance === "Arriving" && isSection(route) ? "Open" : shown.navigation,
       }),
       ...focusOn(model.route, route, entrance),
@@ -367,9 +387,20 @@ const bringUrlToScreen =
       ? giving(evolve(model, { trail: [...model.trail, abandoned.route] }), pushed(model.route))
       : done(model);
 
-/** Whatever was awaited is given up, and the page on screen is asked again where it stands. */
+/** A page that could not be asked is no longer said to have failed: it is asked again. */
+const forgetLoadError = (model: AppModel, route: AppRoute): AppModel => {
+  if (loadErrorOf(model, route) === undefined) return model;
+  const { [addressOf(route)]: _, ...refused } = model.refused;
+  return evolve(model, { refused });
+};
+
+/**
+ * Whatever was awaited is given up, and the page on screen is asked again
+ * where it stands. A page that could not be asked is on its way again, as it
+ * was before it failed: what it says now is its placeholders.
+ */
 const reload: Step = (model) =>
-  combine(abandon(model), [
+  combine(forgetLoadError(abandon(model), model.route), [
     bringUrlToScreen(model.awaiting),
     (stood) => loadForScreen(stood.route)(stood),
   ]);
@@ -602,6 +633,8 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
     },
     RequestedOpenAbout: () => done(evolve(model, { aboutOpen: true })),
     RequestedCloseAbout: () => done(evolve(model, { aboutOpen: false })),
+    RequestedOpenRowMenu: ({ menuId }) => done(evolve(model, { openRowMenu: menuId })),
+    RequestedCloseRowMenu: () => done(evolve(model, { openRowMenu: null })),
     SucceededOpenPage: ({ route, missing }) => {
       const held = noteHeld(model, route, missing);
       return isAwaited(model, route) ? answerAwaited(route, false)(held) : done(held);
@@ -1166,6 +1199,37 @@ const routeInDocument = (model: AppModel, kind: AppRoute["_tag"]): AppRoute | un
   }
 };
 
+/** What every section says to the shell, heard alike. */
+const SECTION_EVENTS = {
+  RequestedPage: ({ route }: { readonly route: AppRoute }) => AppMessage.ClickedLink({ route }),
+  RequestedTryAgain: () => AppMessage.ClickedTryAgain(),
+};
+
+/**
+ * A section's place, with the section in it while it is on screen or, once
+ * held, kept. It is told how it stands, which of its tiles' pages is on its
+ * way or failed, and why it could not be asked, while it could not.
+ */
+const SectionPlace = <R>(
+  h: Html.H<AppMessage>,
+  model: AppModel,
+  kind: MenuSection,
+  page: (props: SectionProps) => View.Content<AppMessage, R>,
+) => {
+  const presence = presenceOf(model, kind);
+  const route = menuSectionRoute(kind);
+  return PagePlace(h, kind, presence).children(
+    presence === "OnScreen" || isHeld(model, route)
+      ? page({
+          presence,
+          opening: tileOpening(model),
+          failed: model.maybeFailedTile,
+          refusal: loadErrorOf(model, route) ?? null,
+        })
+      : undefined,
+  );
+};
+
 /** A place for a page not yet moved, drawn while it is on screen or, once held, kept. */
 const PlaceToCome = (h: Html.H<AppMessage>, model: AppModel, kind: AppRoute["_tag"]) => {
   const presence = presenceOf(model, kind);
@@ -1190,34 +1254,38 @@ const PlaceToCome = (h: Html.H<AppMessage>, model: AppModel, kind: AppRoute["_ta
  * another changes which place is seen and rebuilds nothing.
  */
 const Pages = (h: Html.H<AppMessage>, model: AppModel) => {
-  const homePresence = presenceOf(model, "Home");
-  const isHomeInDocument = homePresence === "OnScreen" || isHeld(model, AppRoute.Home());
   return [
-    PagePlace(h, "Home", homePresence).children(
-      isHomeInDocument
-        ? HomePage(h, {
-            props: {
-              presence: homePresence,
-              opening: tileOpening(model),
-              failed: model.maybeFailedTile,
-              aboutOpen: model.aboutOpen,
-            },
-            onEmit: {
-              RequestedPage: ({ route }) => AppMessage.ClickedLink({ route }),
-              RequestedTryAgain: () => AppMessage.ClickedTryAgain(),
-              RequestedOpenAbout: () => AppMessage.RequestedOpenAbout(),
-              RequestedCloseAbout: () => AppMessage.RequestedCloseAbout(),
-            },
-          })
-        : undefined,
+    SectionPlace(h, model, "Home", (props) =>
+      HomePage(h, {
+        props: { ...props, aboutOpen: model.aboutOpen },
+        onEmit: {
+          ...SECTION_EVENTS,
+          RequestedOpenAbout: () => AppMessage.RequestedOpenAbout(),
+          RequestedCloseAbout: () => AppMessage.RequestedCloseAbout(),
+        },
+      }),
     ),
-    PlaceToCome(h, model, "New"),
+    SectionPlace(h, model, "New", (props) =>
+      NewPage(h, {
+        props: { ...props, openRowMenu: model.openRowMenu },
+        onEmit: {
+          ...SECTION_EVENTS,
+          RequestedOpenRowMenu: ({ menuId }) => AppMessage.RequestedOpenRowMenu({ menuId }),
+          RequestedCloseRowMenu: () => AppMessage.RequestedCloseRowMenu(),
+          // NOTE: a row's track is played once the player is moved (step
+          // 15), and what its menu offers is followed once the rows' pages
+          // are (step 14).
+          RequestedPlay: () => undefined,
+          ChoseRowAction: () => undefined,
+        },
+      }),
+    ),
     PlaceToCome(h, model, "Search"),
     PlaceToCome(h, model, "Album"),
     PlaceToCome(h, model, "Artist"),
     PlaceToCome(h, model, "Playlist"),
-    PlaceToCome(h, model, "Genres"),
-    PlaceToCome(h, model, "Radio"),
+    SectionPlace(h, model, "Genres", (props) => GenresPage(h, { props, onEmit: SECTION_EVENTS })),
+    SectionPlace(h, model, "Radio", (props) => RadioPage(h, { props, onEmit: SECTION_EVENTS })),
     PlaceToCome(h, model, "Genre"),
     PlaceToCome(h, model, "Station"),
     PagePlace(
@@ -1277,6 +1345,7 @@ export const AppNoDeps = Html.component({
       inputMethod: "Pointer",
       navigation: "Open",
       aboutOpen: false,
+      openRowMenu: null,
     };
     // NOTE: nothing has been on screen yet, so there is no page to hold: the
     // page is shown at once, as placeholders in its shape, and asks for what

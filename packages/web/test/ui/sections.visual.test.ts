@@ -26,6 +26,17 @@ const PORTED: ReadonlyArray<string> = [
   "home-album-failed-desktop",
   "home-stale-phone",
   "home-stale-desktop",
+  "new-phone",
+  "new-desktop",
+  "new-desktop-dark",
+  "new-waiting-phone",
+  "new-waiting-desktop",
+  "genres-phone",
+  "genres-desktop",
+  "genres-waiting-phone",
+  "radio-phone",
+  "radio-desktop",
+  "radio-waiting-desktop",
 ];
 
 type Picture = Readonly<{
@@ -38,73 +49,125 @@ type Picture = Readonly<{
 }>;
 
 const PICTURES: ReadonlyArray<Picture> = [
-  { name: "home-phone", title: "on a phone", scenario: Scenarios.home, screen: "Phone" },
-  { name: "home-desktop", title: "on a desktop", scenario: Scenarios.home, screen: "Desktop" },
+  { name: "home-phone", title: "Home on a phone", scenario: Scenarios.home, screen: "Phone" },
+  { name: "home-desktop", title: "Home on a desktop", scenario: Scenarios.home, screen: "Desktop" },
   {
     name: "home-phone-dark",
-    title: "on the dark page",
+    title: "Home on the dark page",
     scenario: Scenarios.home,
     screen: "Phone",
     scheme: "dark",
   },
   {
     name: "home-waiting-phone",
-    title: "before the catalog has answered",
+    title: "Home before the catalog has answered",
     scenario: Scenarios.homeWaiting,
     screen: "Phone",
   },
   {
     name: "home-failed-phone",
-    title: "when the catalog could not be asked",
+    title: "Home when the catalog could not be asked",
     scenario: Scenarios.homeFailed,
     screen: "Phone",
   },
   {
     name: "home-empty-phone",
-    title: "when the catalog has nothing to recommend",
+    title: "Home when the catalog has nothing to recommend",
     scenario: Scenarios.homeEmpty,
     screen: "Phone",
   },
   {
     name: "home-about-phone",
-    title: "with who made the app open",
+    title: "Home with who made the app open",
     scenario: Scenarios.home,
     screen: "Phone",
     arrange: pressed("About Bafle"),
   },
   {
     name: "home-album-opening-phone",
-    title: "with a tile's page on its way",
+    title: "Home with a tile's page on its way",
     scenario: Scenarios.albumOpening,
     screen: "Phone",
   },
   {
     name: "home-album-failed-phone",
-    title: "with a tile whose page could not be asked",
+    title: "Home with a tile whose page could not be asked",
     scenario: Scenarios.albumFailedFromTile,
     screen: "Phone",
   },
   {
     name: "home-album-failed-desktop",
-    title: "with a tile whose page could not be asked, on a desktop",
+    title: "Home with a tile whose page could not be asked, on a desktop",
     scenario: Scenarios.albumFailedFromTile,
     screen: "Desktop",
   },
   {
     name: "home-stale-phone",
-    title: "showing what it loaded earlier",
+    title: "Home showing what it loaded earlier",
     scenario: Scenarios.homeStale,
     screen: "Phone",
   },
   {
     name: "home-stale-desktop",
-    title: "showing what it loaded earlier, on a desktop",
+    title: "Home showing what it loaded earlier, on a desktop",
     scenario: Scenarios.homeStale,
+    screen: "Desktop",
+  },
+  { name: "new-phone", title: "New on a phone", scenario: Scenarios.newMusic, screen: "Phone" },
+  {
+    name: "new-desktop",
+    title: "New on a desktop",
+    scenario: Scenarios.newMusic,
+    screen: "Desktop",
+  },
+  {
+    name: "new-desktop-dark",
+    title: "New on the dark page, on a desktop",
+    scenario: Scenarios.newMusic,
+    screen: "Desktop",
+    scheme: "dark",
+  },
+  {
+    name: "new-waiting-phone",
+    title: "New before the catalog has answered, on a phone",
+    scenario: Scenarios.newWaiting,
+    screen: "Phone",
+  },
+  {
+    name: "new-waiting-desktop",
+    title: "New before the catalog has answered, on a desktop",
+    scenario: Scenarios.newWaiting,
+    screen: "Desktop",
+  },
+  { name: "genres-phone", title: "Genres on a phone", scenario: Scenarios.genres, screen: "Phone" },
+  {
+    name: "genres-desktop",
+    title: "Genres on a desktop",
+    scenario: Scenarios.genres,
+    screen: "Desktop",
+  },
+  {
+    name: "genres-waiting-phone",
+    title: "Genres before the catalog has answered",
+    scenario: Scenarios.genresWaiting,
+    screen: "Phone",
+  },
+  { name: "radio-phone", title: "Radio on a phone", scenario: Scenarios.radio, screen: "Phone" },
+  {
+    name: "radio-desktop",
+    title: "Radio on a desktop",
+    scenario: Scenarios.radio,
+    screen: "Desktop",
+  },
+  {
+    name: "radio-waiting-desktop",
+    title: "Radio before the catalog has answered",
+    scenario: Scenarios.radioWaiting,
     screen: "Desktop",
   },
 ];
 
-describe("Home, drawn by Effect UI", () => {
+describe("the sections, drawn by Effect UI", () => {
   for (const picture of PICTURES) {
     (PORTED.includes(picture.name) ? test : test.skip)(picture.title, () =>
       appLooksAs(picture.name, {
