@@ -1,7 +1,7 @@
 import { TrackId, type TrackSummary } from "@bafle/domain/Catalog/Track";
 import * as HashMap from "effect/HashMap";
 import * as Option from "effect/Option";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { update } from "../src/main.ts";
 import { Message } from "../src/message.ts";
 import { Awaiting, type Model, trackData } from "../src/model.ts";

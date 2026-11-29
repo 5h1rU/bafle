@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import { playwright } from "@vitest/browser-playwright";
-import { defineConfig, mergeConfig } from "vitest/config";
+import { defineConfig, mergeConfig } from "vite-plus";
+import { playwright } from "vite-plus/test/browser-playwright";
 import app from "./vite.config.ts";
 
 // Every test runs in a real browser, the one the app is drawn in: there is no

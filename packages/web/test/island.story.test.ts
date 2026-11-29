@@ -1,5 +1,5 @@
 import * as Option from "effect/Option";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import * as Marquee from "../src/marquee/index.ts";
 import * as Player from "../src/player/index.ts";
 import { explicitTrack, track } from "./fixtures.ts";

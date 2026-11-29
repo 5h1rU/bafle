@@ -21,28 +21,37 @@ catalog:
   "@foldkit/vite-plugin": ^0.29.1
   "@tailwindcss/vite": ^4.1.18
   # The browser tests draw the app in a real browser. The provider has to be
-  # the very version of vitest, and playwright is pinned so that every
-  # machine draws with the same Chromium: a screenshot is compared pixel by
-  # pixel with one taken earlier.
+  # the very version of the vitest Vite+ bundles, and playwright is pinned so
+  # that every machine draws with the same Chromium: a screenshot is compared
+  # pixel by pixel with one taken earlier.
   "@vitest/browser-playwright": 5.1.1
   alchemy: 2.0.0-beta.87
   clsx: ^2.1.1
   effect: ^4.1.5
   foldkit: ^0.170.0
-  oxlint: ^1.95.0
-  # The formatter is pinned: another release may lay the same code out
-  # another way, and the check in CI would fail on code nobody changed.
-  oxfmt: 0.80.0
   playwright: 1.63.0
   tailwindcss: ^4.1.18
   thumbhash: ^0.1.1
   typescript: ^7.0.2
-  vite: ^8.3.5
+  # Vite+ is the one toolchain: `vp` lints (Oxlint), formats (Oxfmt), tests
+  # (Vitest), builds (Vite) and runs the packages' scripts, each at the
+  # release this version bundles. It is pinned, since the formatter it
+  # bundles is: another release may lay the same code out another way, and
+  # the check in CI would fail on code nobody changed. Vite and Vitest move
+  # with it: `vite` is its core and `vitest` the release it bundles (`vp
+  # toolchain vite-plus-core`, `vp toolchain vitest`), here and in the
+  # overrides below, so that every package runs the one copy of each.
+  vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vite-plus: 1.8.0
   vitest: 5.1.1
+
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8001
+  vitest@*: 5.1.1
 
 patchedDependencies:
   foldkit@0.170.0: patches/foldkit@0.170.0.patch
 
 permissions:
-  '@alchemy.run/domain':
+  "@alchemy.run/domain":
     skills: true

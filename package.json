@@ -4,18 +4,18 @@
   "private": true,
   "description": "A music player that keeps its music provider behind an Effect service.",
   "type": "module",
-  "packageManager": "pnpm@12.18.0",
   "scripts": {
     "dev": "alchemy dev",
     "deploy": "alchemy deploy",
     "destroy": "alchemy destroy",
+    "check": "vp check",
     "typecheck": "tsc -b",
-    "build": "pnpm -r --filter './packages/*' --if-present build",
-    "test": "pnpm -r --filter './packages/*' test",
-    "draw-pictures": "pnpm --filter @bafle/web draw-pictures",
-    "lint": "pnpm -r --filter './packages/*' --if-present lint",
-    "format": "oxfmt packages alchemy.run.ts",
-    "format:check": "oxfmt --check packages alchemy.run.ts"
+    "build": "vp run -r build",
+    "test": "vp run -r test",
+    "draw-pictures": "vp run @bafle/web#draw-pictures",
+    "lint": "vp lint",
+    "format": "vp fmt",
+    "format:check": "vp fmt --check"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",
@@ -34,9 +34,9 @@
     "@foldkit/oxlint-plugin": "catalog:",
     "@foldkit/vite-plugin": "catalog:",
     "foldkit": "catalog:",
-    "oxfmt": "catalog:",
-    "oxlint": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
-  }
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "packageManager": "pnpm@12.18.0"
 }

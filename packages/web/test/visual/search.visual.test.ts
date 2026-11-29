@@ -1,4 +1,4 @@
-import { describe, test } from "vitest";
+import { describe, test } from "vite-plus/test";
 import { looksAs, scrolled } from "./draw.ts";
 import * as Models from "./models.ts";
 

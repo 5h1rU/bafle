@@ -4,7 +4,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import { pipe } from "effect/Function";
 import * as TestClock from "effect/testing/TestClock";
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vite-plus/test";
 import { PICTURE_WAIT, preparePictures } from "../src/command.ts";
 import * as Timing from "../src/timing.ts";
 

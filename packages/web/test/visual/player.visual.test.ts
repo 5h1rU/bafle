@@ -1,5 +1,5 @@
-import { describe, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { describe, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { looksAs, pressed, scrolled } from "./draw.ts";
 import * as Models from "./models.ts";
 

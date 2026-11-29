@@ -11,7 +11,7 @@ import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { AsyncData } from "foldkit";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import type { RowId } from "../src/rows/index.ts";
 import { init, update } from "../src/main.ts";
 import { Message, type PlayOrigin } from "../src/message.ts";

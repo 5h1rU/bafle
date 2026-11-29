@@ -7,8 +7,7 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "lint": "oxlint src test",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:",
@@ -21,6 +20,7 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
+    "vite-plus": "catalog:",
     "vitest": "catalog:"
   }
 }

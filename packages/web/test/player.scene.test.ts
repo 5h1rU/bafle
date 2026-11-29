@@ -17,7 +17,7 @@ import {
 } from "foldkit/scene";
 import { Animation, DragAndDrop, Menu, Slider } from "@foldkit/ui";
 import { Lazy } from "foldkit/test";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import * as Marquee from "../src/marquee/index.ts";
 import { Catalog } from "../src/catalog.ts";
 import {

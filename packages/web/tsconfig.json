@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
   "include": ["src/**/*.ts", "test/**/*.ts", "vite.config.ts", "vitest.config.ts"],
-  "compilerOptions": { "rootDir": ".", "types": ["vite/client"] }
+  "compilerOptions": { "rootDir": ".", "types": ["vite-plus/client"] }
 }

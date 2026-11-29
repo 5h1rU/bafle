@@ -10,6 +10,9 @@
 # "Draw the pictures again" and it draws them, and commits them to the branch
 # it ran on. Bump the image's tag with the catalog's Playwright, and draw the
 # pictures again.
+#
+# Every step is Vite+'s (`vp`, the catalog's `vite-plus`): it sets up Node and
+# the pnpm `packageManager` names, installs, and runs the checks.
 name: CI
 
 on:
@@ -40,42 +43,43 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # `curl` is how setup-vp installs Vite+.
       - name: Make Inter the system's type
         run: |
           apt-get update -qq
-          apt-get install -y -qq fonts-inter
+          apt-get install -y -qq fonts-inter curl
           cp packages/web/test/visual/fonts.conf /etc/fonts/conf.d/99-bafle.conf
           fc-cache -f
           fc-match system-ui
 
-      # The version is the one `packageManager` in package.json names.
-      - uses: pnpm/action-setup@v6
-
-      - uses: actions/setup-node@v7
+      # Installs `vp` at the catalog's `vite-plus` (move the two together),
+      # Node at the version `.node-version` names (`vp env`), and pnpm at the
+      # one `packageManager` in package.json names, then the dependencies, as
+      # the lockfile has them.
+      - uses: voidzero-dev/setup-vp@v1.9.0
         with:
-          node-version: 24
-          cache: pnpm
+          version: 1.8.0
+          node-version-file: .node-version
+          cache: true
 
-      - run: pnpm install --frozen-lockfile
+      # Formatted, linted and typed in one pass (tsrs).
+      - run: vp check
 
-      - run: pnpm format:check
-
-      - run: pnpm lint
-
-      - run: pnpm typecheck
+      # Typed again by TypeScript itself, the compiler the editors use.
+      - run: vp run typecheck
 
       # The app as the deploy builds it. The Workers are bundled by Alchemy
       # as it deploys, which asks for the account; their types are checked
       # above.
-      - run: pnpm build
+      - run: vp run build
 
       - if: ${{ !inputs.draw-pictures }}
-        run: pnpm test
+        run: vp run test
 
       - name: Draw the pictures again
         if: ${{ inputs.draw-pictures }}
         run: |
-          pnpm draw-pictures
+          vp run draw-pictures
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
