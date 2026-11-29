@@ -6,13 +6,11 @@ import "../../src/styles.css";
 
 // TAKING A PICTURE OF WHAT IS DRAWN
 
-// What every driver of the visual tests does round what it draws: the
-// screen's size and the page's colours, the style sheet the app ships, the
+// What the driver of the visual tests (`draw.ts`) does round what it draws:
+// the screen's size and the page's colours, the style sheet the app ships, the
 // pointer put out of the way, the type the page is set in, and the picture
-// taken of the whole screen or of one piece in its frame (`frame.ts`).
-// Nothing here knows which framework drew what is pictured: the Foldkit app's
-// driver (`draw.ts`) and the Effect UI app's (`test/ui`) both take their
-// pictures through it, and are held to the same ones.
+// taken of the whole screen or of one piece in its frame (`frame.ts`). Nothing
+// here knows which framework drew what is pictured.
 
 export const frameDrawn = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));

@@ -1,13 +1,45 @@
-import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import { DragAndDrop, Slider } from "@foldkit/ui";
+import type { Track, TrackSummary } from "@bafle/domain/Catalog/Track";
+import { Component, UiSchema } from "@effect/ui";
+import { BrowserHost, Html } from "@effect/ui/html";
+import { Story } from "@effect/ui/testing";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import { Command, given, message, model, story } from "foldkit/story";
+import * as Schema from "effect/Schema";
+import type * as Scope from "effect/Scope";
+import { TestClock } from "effect/testing";
 import { describe, expect, test } from "vite-plus/test";
 import type { EnginePhase, EngineReport } from "../src/player/audioEngine.ts";
-import * as Player from "../src/player/index.ts";
-import { explicitTrack, fullTrack, silentTrack, track } from "./fixtures.ts";
+import { CHOOSE_TRACK, ISLAND_APPEARS, coverTransitionName } from "../src/components/Artwork.ts";
+import {
+  PlayerProviderMessage as Message,
+  PlayerCommands,
+  PlayerProvider,
+  PlayerProviderEvents,
+  PlayerProviderModel,
+  PlayerProviderProps,
+  playerLogic,
+  trackTransitionOf,
+} from "../src/player/PlayerProvider.ts";
+import {
+  Playback,
+  Seek,
+  type Session,
+  followsSound,
+  lightAfter,
+  statusOf,
+} from "../src/player/session.ts";
+import { MediaAction } from "../src/services/MediaSession.ts";
+import { playableSource } from "../src/view/track.ts";
+import { explicitTrack, fullTrack, silentTrack, track } from "./catalogFixtures.ts";
+import { Answer, type CatalogScript, type Fakes, makeFakes, withHeldClock } from "./layers.ts";
 
-const { Message, Playback, Seek } = Player;
+// THE PLAYER, AS A STORY
+
+// What the player makes of each thing it is asked and told: `PlayerProvider`'s
+// `update`, and then the player mounted with its Commands over a fake engine,
+// under a clock that stands still until it is moved.
+
+type Model = PlayerProviderModel;
 
 /** A third track with something to play, so a queue has a middle. */
 const thirdTrack: TrackSummary = {
@@ -19,38 +51,46 @@ const thirdTrack: TrackSummary = {
 
 const list: ReadonlyArray<TrackSummary> = [track, explicitTrack, thirdTrack];
 
-type Outcome = ReturnType<typeof Player.update>;
+/** What the player does, as a component a Story can be told of: a Story runs no headless component. */
+const Player = Html.component({
+  name: "Player",
+  props: PlayerProviderProps,
+  model: PlayerProviderModel,
+  message: Message,
+  events: PlayerProviderEvents,
+  restore: false,
+}).make({ ...playerLogic, view: (h) => h.div });
 
-/** The Command that takes the island's light to another pace. Its own tests are with the island's. */
-const LIGHT_PACE = Player.Island.ChangeLightPace({ pace: 0 }).name;
+const EMPTY: Model = { lastOrder: 0, session: null, light: "Dark" };
 
-/**
- * What a result asks the runtime to do, as name and args. The light's pace
- * is left out: it follows what the engine says, whatever was asked of it.
- */
-const asked = (outcome: Outcome) =>
-  (outcome.commands ?? [])
-    .filter((command) => command.name !== LIGHT_PACE)
-    .map((command) => [command.name, command.args]);
+/** What one message comes to: the Model after it, what it asks the runtime to do, and what the shell is told. */
+const told = (from: Model, message: Message) => {
+  const s = Story.start(Player, {});
+  s.given(from).send(message);
+  return {
+    model: s.model,
+    asked: s.pending.map(({ command }) => [command.name, command.args] as const),
+    emitted: s.current.emitted,
+  };
+};
 
-/** The light is told to travel, or to come to rest, and that is done. */
-const lightChangesPace = () =>
-  Command.resolve(Player.Island.ChangeLightPace, Player.Island.Message.CompletedChangeLightPace());
+/** The Model after these messages, Commands unrun: an order given and never answered. */
+const after = (from: Model, ...messages: ReadonlyArray<Message>): Model =>
+  messages.reduce((model, message) => told(model, message).model, from);
 
-/** The Model after these Messages, Commands unrun: an order given and never answered. */
-const after = (start: Player.Model, ...messages: ReadonlyArray<Player.Message>): Player.Model =>
-  messages.reduce((current, sent) => Player.update(current, sent).model, start);
+const session = ({ session: held }: Model): Session => {
+  if (held === null) throw new Error("Nothing was played");
+  return held;
+};
 
-const session = (player: Player.Model): Player.Session => Option.getOrThrow(player.maybeSession);
-
-const playback = (player: Player.Model): Player.Playback => session(player).playback;
+const playback = (model: Model): Playback => session(model).playback;
 
 /** The engine's word, in answer to an order. */
 const said = (
   order: number,
   phase: EnginePhase,
   more: Partial<Omit<EngineReport, "order" | "phase">> = {},
-): Player.Message =>
+): Message =>
   Message.UpdatedEngineStatus({
     report: {
       order,
@@ -63,12 +103,11 @@ const said = (
     },
   });
 
-/** The listener tapped a track in a list: the first order given to the engine. */
-const tapped = (trackId: TrackSummary["id"], from: Player.Model = Player.init()): Outcome =>
-  Player.choose(from, { trackId, list });
+/** The listener tapped a track in a list. */
+const tapped = (trackId: TrackSummary["id"]): Message => Message.RequestedTrack({ trackId, list });
 
 /** The first track tapped in the list of three: asked for, and nothing heard from the engine. */
-const acknowledged = tapped(track.id).model;
+const acknowledged = after(EMPTY, tapped(track.id));
 
 /** The same, with the engine saying it sounds, twelve seconds into thirty. */
 const sounding = after(
@@ -82,26 +121,33 @@ const sounding = after(
 
 /** The middle track sounding: one before it in the queue, one after. */
 const soundingMiddle = after(
-  tapped(explicitTrack.id).model,
+  EMPTY,
+  tapped(explicitTrack.id),
   said(1, "Sounding", { maybeDurationSeconds: Option.some(30) }),
 );
 
+const ids = (tracks: ReadonlyArray<TrackSummary>) => tracks.map(({ id }) => id);
+
+const start = (order: number, source: string, positionSeconds = 0) => [
+  "player/StartPlayback",
+  { order, source, positionSeconds },
+];
+
 describe("a tap plays", () => {
   test("the track is the current one at once, the list is the queue, and nothing is claimed of the sound", () => {
-    const outcome = tapped(explicitTrack.id);
-
-    expect(session(outcome.model).current.id).toBe(explicitTrack.id);
-    expect(session(outcome.model).earlier.map((queued) => queued.id)).toEqual([track.id]);
-    expect(session(outcome.model).later.map((queued) => queued.id)).toEqual([thirdTrack.id]);
-    expect(session(outcome.model).cue).toBe("Chosen");
+    const { model, asked, emitted } = told(EMPTY, tapped(explicitTrack.id));
+    expect(session(model).current.id).toBe(explicitTrack.id);
+    expect(ids(session(model).earlier)).toEqual([track.id]);
+    expect(ids(session(model).later)).toEqual([thirdTrack.id]);
+    expect(session(model).cue).toBe("Chosen");
     // Asked for, not sounding: only the engine can say that it sounds.
-    expect(playback(outcome.model)).toEqual(Playback.Acknowledged());
-    expect(outcome.model.lastOrder).toBe(1);
-    expect(asked(outcome)).toEqual([
-      ["StartPlayback", { order: 1, source: "https://audio.test/tr-2.mp3", positionSeconds: 0 }],
+    expect(playback(model)).toEqual(Playback.Acknowledged());
+    expect(model.lastOrder).toBe(1);
+    expect(asked).toEqual([
+      start(1, "https://audio.test/tr-2.mp3"),
       ["WaitBeforeShowingActivity", { order: 1 }],
       [
-        "PublishNowPlaying",
+        "player/PublishNowPlaying",
         {
           title: "Technologic",
           artist: "Daft Punk",
@@ -110,61 +156,57 @@ describe("a tap plays", () => {
         },
       ],
     ]);
-  });
-
-  test("a track with nothing to play cannot be started, and is not queued", () => {
-    const refused = Player.choose(Player.init(), {
-      trackId: silentTrack.id,
-      list: [track, silentTrack],
-    });
-    expect(refused.model).toEqual(Player.init());
-    expect(asked(refused)).toEqual([]);
-
-    const queued = Player.choose(Player.init(), { trackId: track.id, list: [track, silentTrack] });
-    expect(session(queued.model).later).toEqual([]);
+    expect(emitted).toEqual([
+      PlayerProviderEvents.ChangedTrack({ fromTrackId: null, trackId: explicitTrack.id }),
+    ]);
   });
 
   test("the source is read from the catalog's field in one place", () => {
-    expect(Player.playableSource(track)).toEqual(Option.some("https://audio.test/tr-1.mp3"));
-    expect(Player.playableSource(silentTrack)).toEqual(Option.none());
+    expect(playableSource(track)).toEqual(Option.some("https://audio.test/tr-1.mp3"));
+    expect(playableSource(silentTrack)).toEqual(Option.none());
+  });
+
+  test("a track with nothing to play cannot be started, and is not queued", () => {
+    const refused = told(
+      EMPTY,
+      Message.RequestedTrack({ trackId: silentTrack.id, list: [track, silentTrack] }),
+    );
+    expect(refused.model).toEqual(EMPTY);
+    expect(refused.asked).toEqual([]);
+    expect(refused.emitted).toEqual([]);
+
+    const queued = after(
+      EMPTY,
+      Message.RequestedTrack({ trackId: track.id, list: [track, silentTrack] }),
+    );
+    expect(session(queued).later).toEqual([]);
   });
 });
 
 describe("starting", () => {
-  test("a start that sounds within the threshold never shows activity", () =>
-    story(
-      Player.update,
-      given(acknowledged),
-      message(said(1, "Waiting")),
-      // Waiting for the first data is still only a wish to sound.
-      model((player) => expect(playback(player)).toEqual(Playback.Acknowledged())),
-      message(said(1, "Sounding", { maybeDurationSeconds: Option.some(30) })),
-      lightChangesPace(),
-      model((player) => expect(playback(player)).toEqual(Playback.Sounding())),
-      // The timer set at the tap goes off after the sound started: there is nothing left to say.
-      message(Message.CompletedWaitBeforeShowingActivity({ order: 1 })),
-      model((player) => expect(playback(player)).toEqual(Playback.Sounding())),
-    ));
+  test("a start that sounds within the threshold never shows activity", () => {
+    // Waiting for the first data is still only a wish to sound.
+    const waiting = after(acknowledged, said(1, "Waiting"));
+    expect(playback(waiting)).toEqual(Playback.Acknowledged());
+    const sounds = after(waiting, said(1, "Sounding"));
+    expect(playback(sounds)).toEqual(Playback.Sounding());
+    // The timer set at the tap goes off after the sound started: there is nothing left to say.
+    expect(
+      playback(after(sounds, Message.CompletedWaitBeforeShowingActivity({ order: 1 }))),
+    ).toEqual(Playback.Sounding());
+  });
 
-  test("a start that takes longer says so, and then sounds on the engine's word", () =>
-    story(
-      Player.update,
-      given(acknowledged),
-      message(Message.CompletedWaitBeforeShowingActivity({ order: 1 })),
-      model((player) => expect(playback(player)).toEqual(Playback.Starting())),
-      message(said(1, "Waiting")),
-      model((player) => expect(playback(player)).toEqual(Playback.Starting())),
-      message(said(1, "Sounding")),
-      lightChangesPace(),
-      model((player) => expect(playback(player)).toEqual(Playback.Sounding())),
-    ));
+  test("a start that takes longer says so, and then sounds on the engine's word", () => {
+    const slow = after(acknowledged, Message.CompletedWaitBeforeShowingActivity({ order: 1 }));
+    expect(playback(slow)).toEqual(Playback.Starting());
+    expect(playback(after(slow, said(1, "Waiting")))).toEqual(Playback.Starting());
+    expect(playback(after(slow, said(1, "Sounding")))).toEqual(Playback.Sounding());
+  });
 
   test("the engine's promise that it sounds changes nothing: its reports are the word", () => {
-    const answered = Player.update(
-      acknowledged,
-      Message.CompletedStartPlayback({ order: 1, outcome: "Sounding" }),
-    );
-    expect(answered.model).toBe(acknowledged);
+    expect(
+      after(acknowledged, Message.CompletedStartPlayback({ order: 1, outcome: "Sounding" })),
+    ).toEqual(acknowledged);
   });
 
   test("the length is the engine's, not the catalog's", () => {
@@ -177,39 +219,33 @@ describe("starting", () => {
 
 describe("the latest wish wins", () => {
   test("a second tap on the same track while it starts changes nothing", () => {
-    const again = tapped(track.id, acknowledged);
-    expect(again.model).toBe(acknowledged);
-    expect(asked(again)).toEqual([]);
-
-    const slow = after(acknowledged, Message.CompletedWaitBeforeShowingActivity({ order: 1 }));
-    expect(tapped(track.id, slow).model).toBe(slow);
+    const again = told(acknowledged, tapped(track.id));
+    expect(again.model).toEqual(acknowledged);
+    expect(again.asked).toEqual([]);
   });
 
   test("a tap on another track while the first starts replaces it, and the first's reports are dropped", () => {
-    const other = tapped(explicitTrack.id, acknowledged);
+    const other = told(acknowledged, tapped(explicitTrack.id));
     expect(session(other.model).current.id).toBe(explicitTrack.id);
     expect(other.model.lastOrder).toBe(2);
-    expect(asked(other)[0]).toEqual([
-      "StartPlayback",
-      { order: 2, source: "https://audio.test/tr-2.mp3", positionSeconds: 0 },
+    expect(other.asked[0]).toEqual(start(2, "https://audio.test/tr-2.mp3"));
+    expect(other.emitted).toEqual([
+      PlayerProviderEvents.ChangedTrack({ fromTrackId: track.id, trackId: explicitTrack.id }),
     ]);
-
-    // The first track starts sounding in the engine's eyes just before it hears of the second.
-    const late = Player.update(other.model, said(1, "Sounding"));
-    expect(late.model).toBe(other.model);
-    expect(playback(late.model)).toEqual(Playback.Acknowledged());
-    // So do its timer and the system's answer to it.
+    // The first track starts sounding in the engine's eyes just before it
+    // hears of the second; its timer and the system's answer come late too.
     expect(
       after(
         other.model,
+        said(1, "Sounding"),
         Message.CompletedWaitBeforeShowingActivity({ order: 1 }),
         Message.CompletedStartPlayback({ order: 1, outcome: "Refused" }),
       ),
-    ).toBe(other.model);
+    ).toEqual(other.model);
   });
 
   test("a report that says nothing new leaves the Model the very same, to be drawn the very same", () => {
-    const repeated = Player.update(
+    const repeated = after(
       sounding,
       said(1, "Sounding", {
         positionSeconds: 12,
@@ -217,12 +253,67 @@ describe("the latest wish wins", () => {
         bufferedSeconds: 20,
       }),
     );
-    expect(repeated.model).toBe(sounding);
+    expect(repeated).toBe(sounding);
   });
 });
 
-describe("sounding and waiting", () => {
-  test("progress moves the position and nothing else", () => {
+describe("paused by the listener, stopped by the system", () => {
+  test("pause is the listener's wish, and is a new order", () => {
+    const paused = told(sounding, Message.RequestedPause());
+    expect(playback(paused.model)).toEqual(Playback.Paused());
+    expect(paused.model.lastOrder).toBe(2);
+    expect(paused.asked).toEqual([["player/PausePlayback", { order: 2 }]]);
+    expect(playback(after(paused.model, said(2, "Paused")))).toEqual(Playback.Paused());
+  });
+
+  test("play after a pause goes through acknowledged again", () => {
+    const resumed = told(after(sounding, Message.RequestedPause()), Message.RequestedPlay());
+    expect(playback(resumed.model)).toEqual(Playback.Acknowledged());
+    expect(resumed.asked).toEqual([
+      ["player/ResumePlayback", { order: 3 }],
+      ["WaitBeforeShowingActivity", { order: 3 }],
+    ]);
+  });
+
+  test("the system refusing to start the sound is not a pause, and pressing play is the way out", () => {
+    const refused = after(
+      acknowledged,
+      Message.CompletedStartPlayback({ order: 1, outcome: "Refused" }),
+    );
+    expect(playback(refused)).toEqual(Playback.Stopped({ cause: "Refused" }));
+    expect(told(refused, Message.RequestedPlay()).asked[0]).toEqual([
+      "player/ResumePlayback",
+      { order: 2 },
+    ]);
+    // One that arrives for a track already paused changes nothing.
+    const paused = after(acknowledged, Message.RequestedPause());
+    expect(after(paused, Message.CompletedStartPlayback({ order: 1, outcome: "Refused" }))).toEqual(
+      paused,
+    );
+  });
+
+  test("silence the listener did not ask for is the system's: a refusal before sound, an interruption after", () => {
+    expect(playback(after(acknowledged, said(1, "Paused")))).toEqual(
+      Playback.Stopped({ cause: "Refused" }),
+    );
+    const interrupted = after(sounding, said(1, "Paused", { positionSeconds: 14 }));
+    expect(playback(interrupted)).toEqual(Playback.Stopped({ cause: "Interrupted" }));
+    expect(session(interrupted).positionSeconds).toBe(14);
+    // Sound that comes back by the system's hand is sound: the engine says so.
+    expect(playback(after(interrupted, said(1, "Sounding")))).toEqual(Playback.Sounding());
+  });
+
+  test("a stall mid-track is waiting", () => {
+    expect(playback(after(sounding, said(1, "Waiting")))).toEqual(Playback.Waiting());
+  });
+
+  test("a pause while the track starts is a pause, and the start's late word does not undo it", () => {
+    const paused = after(acknowledged, Message.RequestedPause());
+    expect(playback(paused)).toEqual(Playback.Paused());
+    expect(after(paused, said(1, "Sounding"))).toEqual(paused);
+  });
+
+  test("progress moves the position and what is buffered, and nothing else", () => {
     const later = after(
       sounding,
       said(1, "Sounding", {
@@ -231,754 +322,595 @@ describe("sounding and waiting", () => {
         bufferedSeconds: 30,
       }),
     );
-    expect(session(later).positionSeconds).toBe(13);
-    expect(session(later).bufferedSeconds).toBe(30);
-    expect(playback(later)).toEqual(Playback.Sounding());
-  });
-
-  test("a stall mid-track is waiting: not paused, not sounding", () =>
-    story(
-      Player.update,
-      given(sounding),
-      message(said(1, "Waiting", { positionSeconds: 12, maybeDurationSeconds: Option.some(30) })),
-      lightChangesPace(),
-      model((player) => expect(playback(player)).toEqual(Playback.Waiting())),
-      message(said(1, "Sounding", { positionSeconds: 12, maybeDurationSeconds: Option.some(30) })),
-      lightChangesPace(),
-      model((player) => expect(playback(player)).toEqual(Playback.Sounding())),
-    ));
-});
-
-describe("paused by the listener, stopped by the system", () => {
-  test("pause is the listener's wish, and is a new order", () =>
-    story(
-      Player.update,
-      given(sounding),
-      message(Message.ClickedPause()),
-      model((player) => {
-        expect(playback(player)).toEqual(Playback.Paused());
-        expect(player.lastOrder).toBe(2);
-      }),
-      // The light comes to rest with the wish: it does not wait for the engine's word.
-      Command.expectExact(
-        Player.PausePlayback({ order: 2 }),
-        Player.Island.ChangeLightPace({ pace: 0 }),
-      ),
-      Command.resolve(Player.PausePlayback, Message.CompletedPausePlayback()),
-      lightChangesPace(),
-      message(said(2, "Paused", { positionSeconds: 12, maybeDurationSeconds: Option.some(30) })),
-      model((player) => expect(playback(player)).toEqual(Playback.Paused())),
-    ));
-
-  test("play after a pause goes through acknowledged again", () => {
-    const paused = after(sounding, Message.ClickedPause());
-    const resumed = Player.update(paused, Message.ClickedPlay());
-
-    expect(playback(resumed.model)).toEqual(Playback.Acknowledged());
-    expect(asked(resumed)).toEqual([
-      ["ResumePlayback", { order: 3 }],
-      ["WaitBeforeShowingActivity", { order: 3 }],
-    ]);
-    expect(playback(after(resumed.model, said(3, "Sounding")))).toEqual(Playback.Sounding());
-  });
-
-  test("a pause while the track starts is a pause, and the start's late word does not undo it", () => {
-    const paused = after(acknowledged, Message.ClickedPause());
-    expect(playback(paused)).toEqual(Playback.Paused());
-    expect(playback(after(paused, said(1, "Sounding")))).toEqual(Playback.Paused());
-  });
-
-  test("the system refusing to start the sound is not a pause: it is said, with what to do", () =>
-    story(
-      Player.update,
-      given(acknowledged),
-      message(Message.CompletedStartPlayback({ order: 1, outcome: "Refused" })),
-      model((player) => expect(playback(player)).toEqual(Playback.Stopped({ cause: "Refused" }))),
-      // Pressing play is the way out, and it is a wish like any other.
-      message(Message.ClickedPlay()),
-      Command.expectExact(
-        Player.ResumePlayback({ order: 2 }),
-        Player.WaitBeforeShowingActivity({ order: 2 }),
-      ),
-      Command.resolveAll(
-        [Player.ResumePlayback, Message.CompletedResumePlayback({ order: 2, outcome: "Sounding" })],
-        [
-          Player.WaitBeforeShowingActivity,
-          Message.CompletedWaitBeforeShowingActivity({ order: 2 }),
-        ],
-      ),
-      message(said(2, "Sounding")),
-      lightChangesPace(),
-      model((player) => expect(playback(player)).toEqual(Playback.Sounding())),
-    ));
-
-  test("an engine that reports silence where sound was asked for was refused too", () => {
-    expect(playback(after(acknowledged, said(1, "Paused")))).toEqual(
-      Playback.Stopped({ cause: "Refused" }),
-    );
-  });
-
-  test("silence the listener did not ask for, mid-track, is the system's interruption", () => {
-    const interrupted = after(sounding, said(1, "Paused", { positionSeconds: 14 }));
-    expect(playback(interrupted)).toEqual(Playback.Stopped({ cause: "Interrupted" }));
-    expect(session(interrupted).positionSeconds).toBe(14);
-    // Sound that comes back by the system's hand is sound: the engine says so.
-    expect(playback(after(interrupted, said(1, "Sounding")))).toEqual(Playback.Sounding());
-  });
-
-  test("a refusal that arrives for a track already paused changes nothing", () => {
-    const paused = after(acknowledged, Message.ClickedPause());
-    expect(
-      Player.update(paused, Message.CompletedStartPlayback({ order: 1, outcome: "Refused" })).model,
-    ).toBe(paused);
+    expect(later).toEqual({
+      ...sounding,
+      session: { ...session(sounding), positionSeconds: 13, bufferedSeconds: 30 },
+    });
   });
 });
 
 describe("seeking", () => {
-  const dragging = after(
-    sounding,
-    Message.GotSeekSliderMessage({ message: Slider.Message.PressedThumb({ originValue: 12 }) }),
-  );
-  const draggedTo = (value: number) =>
-    Message.GotSeekSliderMessage({ message: Slider.Message.MovedDragPointer({ value }) });
-  const released = Message.GotSeekSliderMessage({ message: Slider.Message.ReleasedDragPointer() });
-
-  test("the slider's range is the engine's length", () => {
-    expect(session(sounding).seekSlider.max).toBe(30);
-    expect(session(acknowledged).seekSlider.dragState._tag).toBe("Idle");
-  });
+  const scrubbed = (positionSeconds: number) => Message.RequestedScrub({ positionSeconds });
+  const sought = (positionSeconds: number) => Message.RequestedSeek({ positionSeconds });
 
   test("dragging moves the wish at once and asks nothing of the engine", () => {
-    const moved = Player.update(dragging, draggedTo(20));
-
-    expect(session(moved.model).seek).toEqual(Seek.Scrubbing({ targetSeconds: 20 }));
-    expect(Player.shownPositionSeconds(session(moved.model))).toBe(20);
-    expect(asked(moved)).toEqual([]);
-    expect(moved.model.lastOrder).toBe(1);
-    // The engine goes on sounding where it was, and says so: the bar stays with the wish.
-    const meanwhile = after(
-      moved.model,
-      said(1, "Sounding", { positionSeconds: 13, maybeDurationSeconds: Option.some(30) }),
-    );
-    expect(session(meanwhile).positionSeconds).toBe(13);
-    expect(Player.shownPositionSeconds(session(meanwhile))).toBe(20);
+    const dragged = told(sounding, scrubbed(22));
+    expect(session(dragged.model).seek).toEqual(Seek.Scrubbing({ targetSeconds: 22 }));
+    expect(dragged.asked).toEqual([]);
+    expect(followsSound(session(dragged.model))).toBe(false);
   });
 
-  test("letting go asks the engine, and the wish stands until the engine is there", () =>
-    story(
-      Player.update,
-      given(after(dragging, draggedTo(20), draggedTo(22))),
-      message(released),
-      model((player) => {
-        expect(session(player).seek).toEqual(Seek.Seeking({ targetSeconds: 22 }));
-        expect(player.lastOrder).toBe(2);
-        // Asked, and nothing heard back: the sound is not claimed to be at the new position.
-        expect(playback(player)).toEqual(Playback.Waiting());
-      }),
-      Command.expectExact(
-        Player.SeekPlayback({ order: 2, positionSeconds: 22 }),
-        Player.Island.ChangeLightPace({ pace: 0 }),
-      ),
-      Command.resolve(Player.SeekPlayback, Message.CompletedSeekPlayback()),
-      lightChangesPace(),
-      // Still on its way: the bar shows where the listener asked to be, and the sound is not claimed there.
-      message(
-        said(2, "Waiting", {
-          positionSeconds: 22,
-          maybeDurationSeconds: Option.some(30),
-          isSeeking: true,
-        }),
-      ),
-      model((player) => {
-        expect(session(player).seek).toEqual(Seek.Seeking({ targetSeconds: 22 }));
-        expect(playback(player)).toEqual(Playback.Waiting());
-      }),
-      message(said(2, "Sounding", { positionSeconds: 22, maybeDurationSeconds: Option.some(30) })),
-      lightChangesPace(),
-      model((player) => {
-        expect(session(player).seek).toEqual(Seek.Settled({}));
-        expect(session(player).positionSeconds).toBe(22);
-        expect(playback(player)).toEqual(Playback.Sounding());
-      }),
-    ));
+  test("letting go asks the engine, and the wish stands until the engine is there", () => {
+    const left = told(after(sounding, scrubbed(22)), sought(22));
+    expect(left.asked).toEqual([["player/SeekPlayback", { order: 2, positionSeconds: 22 }]]);
+    expect(session(left.model).seek).toEqual(Seek.Seeking({ targetSeconds: 22 }));
+    // Sound is not claimed across the order.
+    expect(playback(left.model)).toEqual(Playback.Waiting());
+
+    const onTheWay = after(left.model, said(2, "Waiting", { isSeeking: true }));
+    expect(session(onTheWay).seek).toEqual(Seek.Seeking({ targetSeconds: 22 }));
+    const there = after(onTheWay, said(2, "Sounding", { positionSeconds: 22 }));
+    expect(session(there).seek).toEqual(Seek.Settled());
+    expect(session(there).positionSeconds).toBe(22);
+    expect(followsSound(session(there))).toBe(true);
+  });
+
+  test("a drag given up with Escape asks nothing, and the bar is where the engine has the sound, another bar", () => {
+    const listens = (model: Model) => Story.start(Player, {}).given(model).subscriptions.join();
+    const dragging = after(sounding, scrubbed(25));
+    expect(listens(dragging)).toContain("keydown");
+    const givenUp = told(dragging, Message.PressedEscapeWhileScrubbing());
+    expect(givenUp.asked).toEqual([]);
+    expect(session(givenUp.model)).toEqual({ ...session(sounding), dragsGivenUp: 1 });
+    expect(listens(givenUp.model)).not.toContain("keydown");
+    // Escape with no drag under way is not the player's.
+    expect(after(sounding, Message.PressedEscapeWhileScrubbing())).toBe(sounding);
+  });
 
   test("seeking while paused stays paused", () => {
-    const paused = after(sounding, Message.ClickedPause());
-    const stepped = Player.update(
-      paused,
-      Message.GotSeekSliderMessage({
-        message: Slider.Message.PressedKeyboardNavigation({ direction: "Max", value: 12 }),
-      }),
-    );
-    expect(playback(stepped.model)).toEqual(Playback.Paused());
-    expect(asked(stepped)).toEqual([["SeekPlayback", { order: 3, positionSeconds: 30 }]]);
+    const moved = after(sounding, Message.RequestedPause(), sought(30));
+    expect(playback(moved)).toEqual(Playback.Paused());
   });
 
   test("a seek made before the start was answered shows the start as slow: its timer was for the order before", () => {
-    const early = after(
+    expect(playback(after(acknowledged, sought(1)))).toEqual(Playback.Starting());
+  });
+
+  test("the system's own bar asks the engine at once, for a place within the audio", () => {
+    const movedTo = (positionSeconds: number) =>
+      told(sounding, Message.MovedMediaPosition({ positionSeconds })).asked;
+    expect(movedTo(21.5)).toEqual([["player/SeekPlayback", { order: 2, positionSeconds: 21.5 }]]);
+    expect(movedTo(45)).toEqual([["player/SeekPlayback", { order: 2, positionSeconds: 30 }]]);
+    expect(movedTo(-3)).toEqual([["player/SeekPlayback", { order: 2, positionSeconds: 0 }]]);
+    // Before the engine has read a length there is nothing to move within.
+    expect(after(acknowledged, Message.MovedMediaPosition({ positionSeconds: 5 }))).toEqual(
       acknowledged,
-      said(1, "Waiting", { maybeDurationSeconds: Option.some(30) }),
     );
-    const stepped = Player.update(
-      early,
-      Message.GotSeekSliderMessage({
-        message: Slider.Message.PressedKeyboardNavigation({ direction: "StepIncrement", value: 0 }),
-      }),
-    );
-    expect(playback(stepped.model)).toEqual(Playback.Starting());
-    // The first order's timer goes off for an order that is no longer the latest.
-    expect(
-      Player.update(stepped.model, Message.CompletedWaitBeforeShowingActivity({ order: 1 })).model,
-    ).toBe(stepped.model);
-  });
-
-  test("a key on the slider asks the engine at once", () => {
-    const stepped = Player.update(
-      sounding,
-      Message.GotSeekSliderMessage({
-        message: Slider.Message.PressedKeyboardNavigation({
-          direction: "StepIncrement",
-          value: 12,
-        }),
-      }),
-    );
-    expect(session(stepped.model).seek).toEqual(Seek.Seeking({ targetSeconds: 13 }));
-    expect(asked(stepped)).toEqual([["SeekPlayback", { order: 2, positionSeconds: 13 }]]);
-  });
-
-  test("the system's own bar moved asks the engine at once, as a key on the player's does", () => {
-    const moved = Player.update(sounding, Message.MovedMediaPosition({ positionSeconds: 21.5 }));
-    expect(session(moved.model).seek).toEqual(Seek.Seeking({ targetSeconds: 21.5 }));
-    expect(asked(moved)).toEqual([["SeekPlayback", { order: 2, positionSeconds: 21.5 }]]);
-  });
-
-  test("the system's bar moved past either end of the audio asks for that end", () => {
-    const past = Player.update(sounding, Message.MovedMediaPosition({ positionSeconds: 45 }));
-    expect(asked(past)).toEqual([["SeekPlayback", { order: 2, positionSeconds: 30 }]]);
-
-    const before = Player.update(sounding, Message.MovedMediaPosition({ positionSeconds: -3 }));
-    expect(asked(before)).toEqual([["SeekPlayback", { order: 2, positionSeconds: 0 }]]);
-  });
-
-  test("the system's bar moved before the engine has read a length asks nothing", () => {
-    const moved = Player.update(acknowledged, Message.MovedMediaPosition({ positionSeconds: 5 }));
-    expect(moved.model).toBe(acknowledged);
-    expect(asked(moved)).toEqual([]);
-  });
-
-  // The bar is sent to where the engine says the sound is, and while it follows the sound the
-  // engine is asked for that place several times a second.
-  const at = (positionSeconds: number) => ({
-    positionSeconds,
-    maybeDurationSeconds: Option.some(30),
-    bufferedSeconds: 20,
-  });
-
-  test("each place the engine says is taken to the fraction, whenever it is said", () => {
-    const first = after(sounding, said(1, "Sounding", at(12.31)));
-    expect(session(first).positionSeconds).toBe(12.31);
-    expect(session(after(first, said(1, "Sounding", at(12.56)))).positionSeconds).toBe(12.56);
-    // Said again with nothing changed, it changes nothing.
-    expect(after(first, said(1, "Sounding", at(12.31)))).toBe(first);
-  });
-
-  test("the bar follows the sound while there is sound and it stands where the engine is", () => {
-    expect(Player.followsSound(sounding)).toBe(true);
-    expect(Player.followsSound(after(sounding, said(1, "Sounding", at(13.1))))).toBe(true);
-    // A wish for sound is not sound.
-    expect(Player.followsSound(acknowledged)).toBe(false);
-    // Sound that ran out of data, or was paused, is not followed until it sounds again.
-    const stalled = after(sounding, said(1, "Waiting", at(13.6)));
-    expect(Player.followsSound(stalled)).toBe(false);
-    expect(Player.followsSound(after(stalled, said(1, "Sounding", at(13.6))))).toBe(true);
-    expect(Player.followsSound(after(sounding, Message.ClickedPause()))).toBe(false);
-  });
-
-  test("a bar that stands where the listener wants to be does not follow the sound", () => {
-    expect(Player.followsSound(after(dragging, draggedTo(25)))).toBe(false);
-    const key = Message.GotSeekSliderMessage({
-      message: Slider.Message.PressedKeyboardNavigation({ direction: "StepIncrement", value: 13 }),
-    });
-    const asked = after(sounding, key);
-    expect(Player.followsSound(asked)).toBe(false);
-    // The engine says it is there: the bar is the sound's again, from that place.
-    const jumped = after(asked, said(2, "Sounding", at(13.02)));
-    expect(session(jumped).seek).toEqual(Seek.Settled({}));
-    expect(session(jumped).positionSeconds).toBe(13.02);
-    expect(Player.followsSound(jumped)).toBe(true);
-  });
-
-  test("a drag given up with Escape asks nothing and leaves the position where the engine has it", () => {
-    const cancelled = Player.update(
-      after(dragging, draggedTo(25)),
-      Message.GotSeekSliderMessage({ message: Slider.Message.CancelledDrag() }),
-    );
-    expect(session(cancelled.model).seek).toEqual(Seek.Settled({}));
-    expect(asked(cancelled)).toEqual([]);
-    expect(Player.shownPositionSeconds(session(cancelled.model))).toBe(12);
   });
 });
 
 describe("a source that cannot be loaded", () => {
-  const recovering = Player.update(sounding, said(1, "Failed", { positionSeconds: 12 }));
-  const refreshed = { ...fullTrack, previewUrl: "https://audio.test/tr-1-fresh.mp3" };
+  const recovering = after(sounding, said(1, "Failed", { positionSeconds: 12 }));
+  const refreshed: Track = { ...fullTrack, previewUrl: "https://audio.test/tr-1-fresh.mp3" };
+  const answered = (fresh: Track, order = 1) =>
+    Message.SucceededRefreshSource({ order, track: fresh });
 
-  test("the catalog is asked for the track again, once, and the fresh source is tried from where it stopped", () =>
-    story(
-      Player.update,
-      given(sounding),
-      message(said(1, "Failed", { positionSeconds: 12 })),
-      model((player) => {
-        expect(playback(player)).toEqual(Playback.Recovering());
-        expect(session(player).current.id).toBe(track.id);
-      }),
-      Command.expectExact(
-        Player.RefreshSource({ order: 1, trackId: track.id }),
-        Player.Island.ChangeLightPace({ pace: 0 }),
-      ),
-      lightChangesPace(),
-      Command.resolve(
-        Player.RefreshSource,
-        Message.SucceededRefreshSource({ order: 1, track: refreshed }),
-      ),
-      model((player) => {
-        expect(playback(player)).toEqual(Playback.Starting());
-        expect(session(player).sourceRefresh).toBe("Tried");
-        expect(Player.playableSource(session(player).current)).toEqual(
-          Option.some("https://audio.test/tr-1-fresh.mp3"),
-        );
-      }),
-      Command.expectHas(
-        Player.StartPlayback({
-          order: 2,
-          source: "https://audio.test/tr-1-fresh.mp3",
-          positionSeconds: 12,
-        }),
-      ),
-      Command.resolveAll(
-        [Player.StartPlayback, Message.CompletedStartPlayback({ order: 2, outcome: "Sounding" })],
-        [
-          Player.WaitBeforeShowingActivity,
-          Message.CompletedWaitBeforeShowingActivity({ order: 2 }),
-        ],
-        [Player.PublishNowPlaying, Message.CompletedPublishNowPlaying()],
-      ),
-      message(said(2, "Sounding", { positionSeconds: 12 })),
-      lightChangesPace(),
-      model((player) => {
-        expect(playback(player)).toEqual(Playback.Sounding());
-        // A source that sounds is a good one: a later failure may ask the catalog again.
-        expect(session(player).sourceRefresh).toBe("Untried");
-      }),
-    ));
+  test("the catalog is asked again, once, and the fresh source is tried from where it stopped", () => {
+    const failed = told(sounding, said(1, "Failed", { positionSeconds: 12 }));
+    expect(playback(failed.model)).toEqual(Playback.Recovering());
+    expect(failed.asked).toEqual([["player/RefreshSource", { order: 1, trackId: track.id }]]);
 
-  test("a fresh source that fails too is a failure, stated, and the queue stays where it is", () => {
-    const retried = after(
-      recovering.model,
-      Message.SucceededRefreshSource({ order: 1, track: refreshed }),
+    const retried = told(failed.model, answered(refreshed));
+    expect(playback(retried.model)).toEqual(Playback.Starting());
+    expect(session(retried.model).sourceRefresh).toBe("Tried");
+    expect(playableSource(session(retried.model).current)).toEqual(
+      Option.some("https://audio.test/tr-1-fresh.mp3"),
     );
-    const failed = Player.update(retried, said(2, "Failed"));
+    expect(retried.asked[0]).toEqual(start(2, "https://audio.test/tr-1-fresh.mp3", 12));
+    // The same track, so nothing else has become the current one.
+    expect(retried.emitted).toEqual([]);
 
-    expect(playback(failed.model)).toEqual(Playback.Failed());
-    expect(asked(failed)).toEqual([]);
-    // Not skipped past: the track that failed is still the current one, with the next still waiting.
-    expect(session(failed.model).current.id).toBe(track.id);
-    expect(session(failed.model).later.map((queued) => queued.id)).toEqual([
-      explicitTrack.id,
-      thirdTrack.id,
-    ]);
-    expect(Player.currentTrackStatus(failed.model)).toBe("Failed");
+    // A source that sounds is a good one: a later failure may ask the catalog again.
+    expect(session(after(retried.model, said(2, "Sounding"))).sourceRefresh).toBe("Untried");
+
+    // One that fails too is a failure, and the queue stays where it is.
+    const again = told(retried.model, said(2, "Failed"));
+    expect(playback(again.model)).toEqual(Playback.Failed());
+    expect(again.asked).toEqual([]);
+    expect(session(again.model).current.id).toBe(track.id);
+    expect(ids(session(again.model).later)).toEqual([explicitTrack.id, thirdTrack.id]);
   });
 
   test("a catalog that cannot answer, or answers with nothing to play, is a failure", () => {
-    expect(playback(after(recovering.model, Message.FailedRefreshSource({ order: 1 })))).toEqual(
+    expect(playback(after(recovering, Message.FailedRefreshSource({ order: 1 })))).toEqual(
       Playback.Failed(),
     );
-    expect(
-      playback(
-        after(
-          recovering.model,
-          Message.SucceededRefreshSource({ order: 1, track: { ...fullTrack, previewUrl: null } }),
-        ),
-      ),
-    ).toEqual(Playback.Failed());
+    expect(playback(after(recovering, answered({ ...fullTrack, previewUrl: null })))).toEqual(
+      Playback.Failed(),
+    );
   });
 
   test("the catalog's answer is dropped when the listener has moved on", () => {
-    const movedOn = after(recovering.model, Message.ClickedNext());
-    const late = Player.update(
-      movedOn,
-      Message.SucceededRefreshSource({ order: 1, track: refreshed }),
-    );
-    expect(late.model).toBe(movedOn);
-    expect(asked(late)).toEqual([]);
+    const movedOn = after(recovering, Message.RequestedNext());
+    expect(after(movedOn, answered(refreshed))).toEqual(movedOn);
   });
 
   test("while the catalog is asked, what the engine says of the dead source changes nothing", () => {
-    expect(Player.update(recovering.model, said(1, "Paused")).model).toBe(recovering.model);
-    expect(Player.update(recovering.model, said(1, "Failed")).model).toBe(recovering.model);
+    expect(after(recovering, said(1, "Paused"), said(1, "Failed"))).toEqual(recovering);
   });
 
-  test("Try again starts the track over, with the catalog still to ask", () => {
-    const failed = after(recovering.model, Message.FailedRefreshSource({ order: 1 }));
-    const again = Player.update(failed, Message.ClickedTryAgain());
-
-    expect(playback(again.model)).toEqual(Playback.Acknowledged());
-    expect(session(again.model).sourceRefresh).toBe("Untried");
-    expect(asked(again)[0]).toEqual([
-      "StartPlayback",
-      { order: 2, source: "https://audio.test/tr-1.mp3", positionSeconds: 0 },
-    ]);
-  });
-});
-
-describe("what must not strand the player while a source is replaced", () => {
-  const recovering = Player.update(sounding, said(1, "Failed", { positionSeconds: 12 })).model;
-  const refreshed = { ...fullTrack, previewUrl: "https://audio.test/tr-1-fresh.mp3" };
-  const seekByKey = Message.GotSeekSliderMessage({
-    message: Slider.Message.PressedKeyboardNavigation({ direction: "StepIncrement", value: 12 }),
-  });
-
-  test("moving the progress bar while the catalog is asked gives the engine no order", () => {
-    const moved = Player.update(recovering, seekByKey);
-
+  test("the bar moved while the catalog is asked gives no order, and the fresh source starts from there", () => {
+    const moved = told(recovering, Message.RequestedSeek({ positionSeconds: 13 }));
     // No order: the catalog's answer was made for the latest one, and still has to count.
     expect(moved.model.lastOrder).toBe(recovering.lastOrder);
-    expect(asked(moved)).toEqual([]);
-    expect(playback(moved.model)).toEqual(Playback.Recovering());
-    // The wish is kept as the place to start from.
-    expect(session(moved.model).positionSeconds).toBe(13);
-    expect(session(moved.model).seek).toEqual(Seek.Settled({}));
+    expect(moved.asked).toEqual([]);
+    expect(told(moved.model, answered(refreshed)).asked[0]).toEqual(
+      start(2, "https://audio.test/tr-1-fresh.mp3", 13),
+    );
   });
 
-  test("the catalog's answer still counts after it, and the fresh source starts from where the bar was put", () => {
-    const moved = Player.update(recovering, seekByKey).model;
-    const answered = Player.update(
-      moved,
-      Message.SucceededRefreshSource({ order: 1, track: refreshed }),
-    );
+  test("Try again starts the track over, or asks the catalog when it is held with no source", () => {
+    const failed = after(recovering, Message.FailedRefreshSource({ order: 1 }));
+    const over = told(failed, Message.RequestedRetry());
+    expect(session(over.model).sourceRefresh).toBe("Untried");
+    expect(over.asked[0]).toEqual(start(2, "https://audio.test/tr-1.mp3"));
 
-    expect(playback(answered.model)).toEqual(Playback.Starting());
-    expect(asked(answered)[0]).toEqual([
-      "StartPlayback",
-      { order: 2, source: "https://audio.test/tr-1-fresh.mp3", positionSeconds: 13 },
-    ]);
-  });
-
-  test("Try again on a track the catalog answered without a source asks the catalog again", () => {
-    // The catalog answered with nothing to play, and that answer is the track as it is held now.
-    const empty = after(
-      recovering,
-      Message.SucceededRefreshSource({ order: 1, track: { ...fullTrack, previewUrl: null } }),
-    );
-    expect(playback(empty)).toEqual(Playback.Failed());
-
-    const again = Player.update(empty, Message.ClickedTryAgain());
-    // Not failed on the spot with nobody asked: the catalog may have a source by now.
-    expect(playback(again.model)).toEqual(Playback.Recovering());
-    expect(asked(again)).toEqual([["RefreshSource", { order: 2, trackId: track.id }]]);
-
-    // With a source, it starts; without one again, it is a failure, said once more.
-    const started = Player.update(
-      again.model,
-      Message.SucceededRefreshSource({ order: 2, track: refreshed }),
-    );
-    expect(playback(started.model)).toEqual(Playback.Starting());
-    const stillEmpty = Player.update(
-      again.model,
-      Message.SucceededRefreshSource({ order: 2, track: { ...fullTrack, previewUrl: null } }),
-    );
-    expect(playback(stillEmpty.model)).toEqual(Playback.Failed());
-    expect(asked(stillEmpty)).toEqual([]);
+    const empty = after(recovering, answered({ ...fullTrack, previewUrl: null }));
+    const asks = told(empty, Message.RequestedRetry());
+    expect(playback(asks.model)).toEqual(Playback.Recovering());
+    expect(asks.asked).toEqual([["player/RefreshSource", { order: 2, trackId: track.id }]]);
+    expect(playback(after(asks.model, answered(refreshed, 2)))).toEqual(Playback.Starting());
   });
 });
 
 describe("the queue", () => {
-  test("choosing a later song starts it once and keeps its place for Previous and Next", () => {
-    const open = after(sounding, Message.ClickedQueue());
-    const jump = Player.update(
-      open,
-      Message.GotQueueMessage({
-        message: Player.Queue.Message.ClickedItem({ index: 1, trackId: thirdTrack.id }),
-      }),
-    );
-    expect(asked(jump)[0]).toEqual([
-      "StartPlayback",
-      {
-        order: 2,
-        source: thirdTrack.previewUrl,
-        positionSeconds: 0,
-      },
-    ]);
-    expect(session(jump.model)).toMatchObject({
-      earlier: [track, explicitTrack],
-      current: thirdTrack,
-      later: [],
-      pane: "Queue",
-    });
-    expect(session(after(jump.model, Message.ClickedPrevious())).current.id).toBe(explicitTrack.id);
-  });
-
-  test("a song of the queue carried to another place: the order changes, and nothing sounds differently", () => {
-    const drag = (dragMessage: DragAndDrop.Message) =>
-      Message.GotQueueMessage({
-        message: Player.Queue.Message.GotDragMessage({ message: dragMessage }),
-      });
-    const put = (index: number) => Option.some({ containerId: Player.Queue.CONTAINER_ID, index });
-    const open = after(sounding, Message.ClickedQueue());
-    expect(session(open).later).toEqual([explicitTrack, thirdTrack]);
-
-    // Taken up by its handle and carried over the row above: it is put before that row.
-    const carriedUp = after(
-      open,
-      drag(
-        DragAndDrop.Message.PressedDraggable({
-          itemId: `${thirdTrack.id}/0`,
-          containerId: Player.Queue.CONTAINER_ID,
-          index: 1,
-          screenX: 0,
-          screenY: 100,
-        }),
-      ),
-      drag(
-        DragAndDrop.Message.MovedPointer({
-          screenX: 0,
-          screenY: 40,
-          clientX: 0,
-          clientY: 40,
-          maybeDropTarget: put(0),
-        }),
-      ),
-    );
-    const droppedUp = Player.update(carriedUp, drag(DragAndDrop.Message.ReleasedPointer()));
-    expect(asked(droppedUp)).toEqual([]);
-    expect(session(droppedUp.model)).toEqual({
-      ...session(open),
-      later: [thirdTrack, explicitTrack],
-    });
-
-    // Carried down past the last row: the place is counted among all the rows, itself among them.
-    const carriedDown = after(
-      droppedUp.model,
-      drag(
-        DragAndDrop.Message.PressedDraggable({
-          itemId: `${thirdTrack.id}/0`,
-          containerId: Player.Queue.CONTAINER_ID,
-          index: 0,
-          screenX: 0,
-          screenY: 40,
-        }),
-      ),
-      drag(
-        DragAndDrop.Message.MovedPointer({
-          screenX: 0,
-          screenY: 160,
-          clientX: 0,
-          clientY: 160,
-          maybeDropTarget: put(2),
-        }),
-      ),
-      drag(DragAndDrop.Message.ReleasedPointer()),
-    );
-    expect(session(carriedDown).later).toEqual([explicitTrack, thirdTrack]);
-
-    // Let go where there is nowhere to put it: the queue is as it was.
-    const letGo = after(
-      carriedDown,
-      drag(
-        DragAndDrop.Message.PressedDraggable({
-          itemId: `${explicitTrack.id}/0`,
-          containerId: Player.Queue.CONTAINER_ID,
-          index: 0,
-          screenX: 0,
-          screenY: 40,
-        }),
-      ),
-      drag(
-        DragAndDrop.Message.MovedPointer({
-          screenX: 0,
-          screenY: 400,
-          clientX: 0,
-          clientY: 400,
-          maybeDropTarget: Option.none(),
-        }),
-      ),
-      drag(DragAndDrop.Message.ReleasedPointer()),
-    );
-    expect(session(letGo).later).toEqual([explicitTrack, thirdTrack]);
-    expect(session(after(letGo, Message.ClickedNext())).current.id).toBe(explicitTrack.id);
-  });
-
-  test("a song of the queue moved with the keys: its place is counted among the others", () => {
-    const drag = (dragMessage: DragAndDrop.Message) =>
-      Message.GotQueueMessage({
-        message: Player.Queue.Message.GotDragMessage({ message: dragMessage }),
-      });
-    const open = after(sounding, Message.ClickedQueue());
-    const moved = after(
-      open,
-      drag(
-        DragAndDrop.Message.ActivatedKeyboardDrag({
-          itemId: `${explicitTrack.id}/0`,
-          containerId: Player.Queue.CONTAINER_ID,
-          index: 0,
-        }),
-      ),
-      drag(
-        DragAndDrop.Message.CompletedResolveKeyboardMove({
-          targetContainerId: Player.Queue.CONTAINER_ID,
-          targetIndex: 1,
-        }),
-      ),
-      drag(DragAndDrop.Message.ConfirmedKeyboardDrop()),
-    );
-    expect(session(moved).later).toEqual([thirdTrack, explicitTrack]);
-  });
-
-  test("at the end of a track the next one starts by itself, from acknowledged", () => {
-    const followed = Player.update(soundingMiddle, said(1, "Ended", { positionSeconds: 30 }));
-
+  test("at the end of a track the next one starts by itself, and the shell is told", () => {
+    const followed = told(soundingMiddle, said(1, "Ended", { positionSeconds: 30 }));
     expect(session(followed.model).current.id).toBe(thirdTrack.id);
-    expect(session(followed.model).earlier.map((queued) => queued.id)).toEqual([
-      track.id,
-      explicitTrack.id,
-    ]);
+    expect(ids(session(followed.model).earlier)).toEqual([track.id, explicitTrack.id]);
     expect(session(followed.model).cue).toBe("Followed");
     expect(playback(followed.model)).toEqual(Playback.Acknowledged());
-    expect(session(followed.model).positionSeconds).toBe(0);
     expect(session(followed.model).maybeDurationSeconds).toEqual(Option.none());
-    expect(asked(followed)[0]).toEqual([
-      "StartPlayback",
-      { order: 2, source: "https://audio.test/tr-3.mp3", positionSeconds: 0 },
+    expect(followed.asked[0]).toEqual(start(2, "https://audio.test/tr-3.mp3"));
+    expect(followed.emitted).toEqual([
+      PlayerProviderEvents.ChangedTrack({
+        fromTrackId: explicitTrack.id,
+        trackId: thirdTrack.id,
+      }),
     ]);
     // The engine says the old track ended once more: it is no longer the one asked about.
-    expect(Player.update(followed.model, said(1, "Ended")).model).toBe(followed.model);
+    expect(after(followed.model, said(1, "Ended"))).toEqual(followed.model);
   });
 
   test("at the end of the queue it stops on the last track, rewound, ready to play again", () => {
-    const last = after(tapped(thirdTrack.id).model, said(1, "Sounding", { positionSeconds: 29 }));
-    const stopped = Player.update(last, said(1, "Ended", { positionSeconds: 30 }));
-
-    expect(session(stopped.model).current.id).toBe(thirdTrack.id);
+    const last = after(EMPTY, tapped(thirdTrack.id), said(1, "Sounding", { positionSeconds: 29 }));
+    const stopped = told(last, said(1, "Ended", { positionSeconds: 30 }));
     expect(playback(stopped.model)).toEqual(Playback.Paused());
     expect(session(stopped.model).positionSeconds).toBe(0);
-    expect(asked(stopped)).toEqual([["SeekPlayback", { order: 2, positionSeconds: 0 }]]);
-
-    const again = Player.update(stopped.model, Message.ClickedPlay());
-    expect(asked(again)[0]).toEqual(["ResumePlayback", { order: 3 }]);
+    expect(stopped.asked).toEqual([["player/SeekPlayback", { order: 2, positionSeconds: 0 }]]);
+    expect(told(stopped.model, Message.RequestedPlay()).asked[0]).toEqual([
+      "player/ResumePlayback",
+      { order: 3 },
+    ]);
   });
 
   test("Next goes to the next track, and does nothing after the last", () => {
-    const next = Player.update(soundingMiddle, Message.ClickedNext());
-    expect(session(next.model).current.id).toBe(thirdTrack.id);
-    expect(session(next.model).cue).toBe("Chosen");
-    expect(playback(next.model)).toEqual(Playback.Acknowledged());
-
-    const atEnd = Player.update(next.model, Message.ClickedNext());
-    expect(atEnd.model).toBe(next.model);
-    expect(asked(atEnd)).toEqual([]);
+    const next = after(soundingMiddle, Message.RequestedNext());
+    expect(session(next).current.id).toBe(thirdTrack.id);
+    expect(session(next).cue).toBe("Chosen");
+    expect(after(next, Message.RequestedNext())).toBe(next);
   });
 
-  test("Previous, in the first seconds, goes to the track before", () => {
-    const early = after(
-      soundingMiddle,
-      said(1, "Sounding", { positionSeconds: 3, maybeDurationSeconds: Option.some(30) }),
-    );
-    const previous = Player.update(early, Message.ClickedPrevious());
+  test("Previous goes to the track before in the first seconds, and to this one's start further in", () => {
+    const at = (positionSeconds: number) =>
+      after(
+        soundingMiddle,
+        said(1, "Sounding", { positionSeconds, maybeDurationSeconds: Option.some(30) }),
+      );
+    const before = after(at(3), Message.RequestedPrevious());
+    expect(session(before).current.id).toBe(track.id);
+    expect(ids(session(before).later)).toEqual([explicitTrack.id, thirdTrack.id]);
 
-    expect(Player.RESTART_AFTER_SECONDS).toBe(3);
-    expect(session(previous.model).current.id).toBe(track.id);
-    expect(session(previous.model).later.map((queued) => queued.id)).toEqual([
-      explicitTrack.id,
-      thirdTrack.id,
-    ]);
-    expect(playback(previous.model)).toEqual(Playback.Acknowledged());
-  });
-
-  test("Previous, further in, goes back to the start of the same track", () => {
-    const further = after(
-      soundingMiddle,
-      said(1, "Sounding", { positionSeconds: 4, maybeDurationSeconds: Option.some(30) }),
-    );
-    const restarted = Player.update(further, Message.ClickedPrevious());
-
+    const restarted = told(at(4), Message.RequestedPrevious());
     expect(session(restarted.model).current.id).toBe(explicitTrack.id);
-    expect(session(restarted.model).seek).toEqual(Seek.Seeking({ targetSeconds: 0 }));
-    // A new order: sound is not claimed again until the engine says so in answer to it.
-    expect(playback(restarted.model)).toEqual(Playback.Waiting());
-    expect(playback(after(restarted.model, said(2, "Sounding")))).toEqual(Playback.Sounding());
-    expect(asked(restarted)).toEqual([["SeekPlayback", { order: 2, positionSeconds: 0 }]]);
+    expect(restarted.asked).toEqual([["player/SeekPlayback", { order: 2, positionSeconds: 0 }]]);
   });
 
-  test("Previous on the first track goes back to its start", () => {
-    const restarted = Player.update(sounding, Message.ClickedPrevious());
-    expect(session(restarted.model).current.id).toBe(track.id);
-    expect(asked(restarted)).toEqual([["SeekPlayback", { order: 2, positionSeconds: 0 }]]);
-  });
-
-  test("Previous on a first track that has not sounded yet has nowhere to go back to", () => {
-    const unchanged = Player.update(acknowledged, Message.ClickedPrevious());
-    expect(unchanged.model).toBe(acknowledged);
-    expect(asked(unchanged)).toEqual([]);
-  });
-
-  test("Previous on a track the system stopped starts it again", () => {
+  test("Previous on the first track: back to its start, nowhere before it has sounded, over once stopped", () => {
+    expect(told(sounding, Message.RequestedPrevious()).asked).toEqual([
+      ["player/SeekPlayback", { order: 2, positionSeconds: 0 }],
+    ]);
+    expect(after(acknowledged, Message.RequestedPrevious())).toBe(acknowledged);
     const stopped = after(acknowledged, said(1, "Paused"));
-    const again = Player.update(stopped, Message.ClickedPrevious());
-    expect(playback(again.model)).toEqual(Playback.Acknowledged());
-    expect(asked(again)[0]?.[0]).toBe("StartPlayback");
+    expect(told(stopped, Message.RequestedPrevious()).asked[0]?.[0]).toBe("player/StartPlayback");
+  });
+
+  test("a track queued next, or last, changes what comes and nothing that sounds, and is held once", () => {
+    const outsider: TrackSummary = { ...thirdTrack, id: fullTrack.id };
+    const next = told(
+      soundingMiddle,
+      Message.RequestedEnqueue({ track: thirdTrack, place: "Next" }),
+    );
+    expect(next.asked).toEqual([]);
+    expect(next.emitted).toEqual([]);
+    expect(ids(session(next.model).later)).toEqual([thirdTrack.id]);
+
+    const queue = (from: Model, queued: TrackSummary, place: "Next" | "Last") =>
+      ids(session(after(from, Message.RequestedEnqueue({ track: queued, place }))).later);
+    expect(queue(sounding, thirdTrack, "Next")).toEqual([thirdTrack.id, explicitTrack.id]);
+    expect(queue(sounding, explicitTrack, "Last")).toEqual([thirdTrack.id, explicitTrack.id]);
+    expect(queue(soundingMiddle, { ...outsider }, "Last")).toEqual([thirdTrack.id, outsider.id]);
+  });
+
+  test("the current track, one with nothing to play, and anything before a first track are not queued", () => {
+    const queueing = (queued: TrackSummary) =>
+      Message.RequestedEnqueue({ track: queued, place: "Next" });
+    expect(after(sounding, queueing(track), queueing(silentTrack))).toBe(sounding);
+    expect(after(EMPTY, queueing(explicitTrack))).toEqual(EMPTY);
+  });
+
+  test("a song of the queue chosen starts once and keeps its place for Previous", () => {
+    const jump = told(sounding, Message.RequestedQueueTrack({ index: 1, trackId: thirdTrack.id }));
+    expect(jump.asked[0]).toEqual(start(2, "https://audio.test/tr-3.mp3"));
+    expect(ids(session(jump.model).earlier)).toEqual([track.id, explicitTrack.id]);
+    expect(session(jump.model).later).toEqual([]);
+    // The song is no longer where it was pressed.
+    expect(after(sounding, Message.RequestedQueueTrack({ index: 0, trackId: thirdTrack.id }))).toBe(
+      sounding,
+    );
+  });
+
+  test("a song of the queue put down elsewhere changes the order, and nothing sounds differently", () => {
+    const moved = told(sounding, Message.RequestedMoveInQueue({ from: 0, to: 1 }));
+    expect(ids(session(moved.model).later)).toEqual([thirdTrack.id, explicitTrack.id]);
+    expect(moved.asked).toEqual([]);
+    expect(after(sounding, Message.RequestedMoveInQueue({ from: 1, to: 1 }))).toBe(sounding);
+    expect(after(sounding, Message.RequestedMoveInQueue({ from: 5, to: 0 }))).toBe(sounding);
   });
 });
 
 describe("the current track's own controls", () => {
   test("tapping its row, or its page's control, stops the sound and brings it back", () => {
-    const paused = tapped(track.id, sounding);
-    expect(playback(paused.model)).toEqual(Playback.Paused());
-    expect(asked(paused)).toEqual([["PausePlayback", { order: 2 }]]);
-    // The queue is the one it was played from, untouched.
+    const paused = told(sounding, tapped(track.id));
+    expect(paused.asked).toEqual([["player/PausePlayback", { order: 2 }]]);
     expect(session(paused.model).later).toEqual(session(sounding).later);
-
-    const resumed = tapped(track.id, paused.model);
-    expect(playback(resumed.model)).toEqual(Playback.Acknowledged());
-    expect(asked(resumed)[0]).toEqual(["ResumePlayback", { order: 3 }]);
+    expect(told(paused.model, tapped(track.id)).asked[0]).toEqual([
+      "player/ResumePlayback",
+      { order: 3 },
+    ]);
   });
 
   test("what a row shows of the player is read from the player, in plain words", () => {
-    expect(Player.trackStatus(Player.init(), track.id)).toBe("Elsewhere");
-    expect(Player.trackStatus(acknowledged, track.id)).toBe("Chosen");
-    expect(Player.trackStatus(acknowledged, explicitTrack.id)).toBe("Elsewhere");
-    expect(Player.trackStatus(sounding, track.id)).toBe("Sounding");
-    expect(Player.trackStatus(after(sounding, Message.ClickedPause()), track.id)).toBe("Paused");
-    expect(Player.trackStatus(after(sounding, said(1, "Waiting")), track.id)).toBe("Waiting");
+    expect(statusOf(playback(acknowledged))).toBe("Chosen");
+    expect(statusOf(playback(sounding))).toBe("Sounding");
+    expect(statusOf(Playback.Recovering())).toBe("Starting");
   });
 
   test("the keys of a headset or a lock screen do what the island's controls do", () => {
-    const paused = after(sounding, Message.ClickedPause());
-    const pairs: ReadonlyArray<readonly [Player.Model, Player.Message, Player.Message]> = [
-      [sounding, Message.PressedMediaKey({ key: "Pause" }), Message.ClickedPause()],
-      [paused, Message.PressedMediaKey({ key: "Play" }), Message.ClickedPlay()],
-      [soundingMiddle, Message.PressedMediaKey({ key: "Next" }), Message.ClickedNext()],
-      [soundingMiddle, Message.PressedMediaKey({ key: "Previous" }), Message.ClickedPrevious()],
-    ];
-
-    pairs.forEach(([start, key, click]) => {
-      const byKey = Player.update(start, key);
-      const byClick = Player.update(start, click);
-      expect(Player.maybeChosenTrackId(start, byKey.model)).toEqual(Option.none());
-      const expectedSession = session(byClick.model);
-      const changedTrack = session(start).current.id !== expectedSession.current.id;
+    const paused = after(sounding, Message.RequestedPause());
+    const pairs: ReadonlyArray<readonly [Model, "Pause" | "Play" | "Next" | "Previous", Message]> =
+      [
+        [sounding, "Pause", Message.RequestedPause()],
+        [paused, "Play", Message.RequestedPlay()],
+        [soundingMiddle, "Next", Message.RequestedNext()],
+        [soundingMiddle, "Previous", Message.RequestedPrevious()],
+      ];
+    for (const [from, key, click] of pairs) {
+      const byKey = told(from, Message.PressedMediaKey({ key }));
+      const byClick = told(from, click);
+      const changedTrack = session(from).current.id !== session(byClick.model).current.id;
       expect(session(byKey.model)).toEqual({
-        ...expectedSession,
-        cue: changedTrack ? "Remote" : expectedSession.cue,
+        ...session(byClick.model),
+        cue: changedTrack ? "Remote" : session(byClick.model).cue,
       });
-      expect(byKey.model).not.toBe(start);
-      expect(asked(byKey)).toEqual(asked(byClick));
-    });
+      expect(byKey.asked).toEqual(byClick.asked);
+    }
   });
 
   test("before anything is played there is nothing to control", () => {
-    const empty = Player.init();
-    expect(Player.update(empty, Message.ClickedPlay()).model).toBe(empty);
-    expect(Player.update(empty, said(0, "Idle")).model).toBe(empty);
+    expect(after(EMPTY, Message.RequestedPlay(), said(0, "Idle"))).toEqual(EMPTY);
   });
+});
+
+describe("the island's light", () => {
+  test("only the engine's word that there is sound sets it going, and silence puts it to rest", () => {
+    expect(EMPTY.light).toBe("Dark");
+    expect(acknowledged.light).toBe("Dark");
+    expect(sounding.light).toBe("Travelling");
+    expect(after(sounding, Message.RequestedPause()).light).toBe("Resting");
+    expect(after(sounding, said(1, "Waiting")).light).toBe("Resting");
+    // Going on to another track does not halt it.
+    expect(after(sounding, Message.RequestedNext()).light).toBe("Travelling");
+    // A light that never travelled stays dark.
+    expect(lightAfter("Dark", Playback.Stopped({ cause: "Refused" }))).toBe("Dark");
+    expect(lightAfter("Resting", Playback.Starting())).toBe("Resting");
+  });
+});
+
+describe("the view transition a track put in the player is drawn with", () => {
+  test("the first brings the island with its cover, and any later one only its cover", () => {
+    expect(trackTransitionOf(EMPTY, acknowledged, { inputMethod: "Pointer" })).toEqual([
+      CHOOSE_TRACK,
+      coverTransitionName(track.id),
+      ISLAND_APPEARS,
+    ]);
+    const next = after(sounding, Message.RequestedNext());
+    expect(trackTransitionOf(sounding, next, { inputMethod: "Pointer" })).toEqual([
+      CHOOSE_TRACK,
+      coverTransitionName(explicitTrack.id),
+    ]);
+  });
+
+  test("none for the keys, for a track that followed or that a headset asked for, or for the same track", () => {
+    expect(trackTransitionOf(EMPTY, acknowledged, { inputMethod: "Keyboard" })).toBeUndefined();
+    const followed = after(soundingMiddle, said(1, "Ended"));
+    expect(trackTransitionOf(soundingMiddle, followed, { inputMethod: "Pointer" })).toBeUndefined();
+    const remote = after(soundingMiddle, Message.PressedMediaKey({ key: "Next" }));
+    expect(trackTransitionOf(soundingMiddle, remote, { inputMethod: "Pointer" })).toBeUndefined();
+    expect(trackTransitionOf(acknowledged, sounding, { inputMethod: "Pointer" })).toBeUndefined();
+  });
+
+  test("none of the player's while it is expanded, or expands on the track chosen: the shell draws those", () => {
+    const next = after(sounding, Message.RequestedNext());
+    expect(trackTransitionOf(sounding, next, { pageTrackId: track.id })).toBeUndefined();
+    expect(trackTransitionOf(EMPTY, acknowledged, { pageTrackId: track.id })).toBeUndefined();
+    expect(trackTransitionOf(EMPTY, acknowledged, { pageTrackId: thirdTrack.id })).toBeDefined();
+  });
+});
+
+describe("what is listened to", () => {
+  const listening = (model: Model, props: PlayerProviderProps = {}) => {
+    const s = Story.start(Player, props);
+    return s.given(model).subscriptions;
+  };
+
+  test("the engine and the system's controls from the first track on, and nothing before it", () => {
+    expect(listening(EMPTY)).toEqual([]);
+    expect(listening(acknowledged)).toEqual(["engineReports", "mediaKeys"]);
+  });
+
+  test("the sound's place only while a bar is drawn and follows the sound (playback rule 2)", () => {
+    const compact = { screen: "Compact" } as const;
+    const desktop = { screen: "Desktop" } as const;
+    expect(listening(sounding, compact)).not.toContain("soundPlace");
+    expect(listening(sounding, desktop)).toContain("soundPlace");
+    // Expanded, on the page of the track it holds and on no other.
+    expect(listening(sounding, { ...compact, pageTrackId: track.id })).toContain("soundPlace");
+    expect(listening(sounding, { ...compact, pageTrackId: thirdTrack.id })).not.toContain(
+      "soundPlace",
+    );
+    expect(listening(acknowledged, desktop)).not.toContain("soundPlace");
+    expect(
+      listening(after(sounding, Message.RequestedScrub({ positionSeconds: 3 })), desktop),
+    ).not.toContain("soundPlace");
+    expect(listening(after(sounding, Message.RequestedPause()), desktop)).not.toContain(
+      "soundPlace",
+    );
+  });
+});
+
+// THE PLAYER OVER A FAKE ENGINE
+
+const AskerMessage = UiSchema.TaggedEnum({ Pressed: { trackId: Schema.String } });
+
+/** Something drawn in the player that asks it for a track, as a row's page does, and says what it shares. */
+const Asker = Html.component({
+  name: "Asker",
+  model: Schema.Struct({}),
+  message: AskerMessage,
+  reads: { player: PlayerProvider },
+}).make({
+  init: () => ({}),
+  update: ($, { trackId }) =>
+    $.send(
+      PlayerProvider,
+      Message.RequestedTrack({
+        trackId: list.find(({ id }) => id === trackId)?.id ?? track.id,
+        list,
+      }),
+    ),
+  view: (h) =>
+    h.div.children(
+      h.output.children(
+        `${h.reads.player.playingTrackId ?? "nothing"} ${h.reads.player.playingStatus}`,
+      ),
+      list.map(({ id }) =>
+        h.button
+          .key(id)
+          .attr("id", `asker-${id}`)
+          .on("click", AskerMessage.Pressed({ trackId: id })),
+      ),
+    ),
+});
+
+const OwnerMessage = UiSchema.TaggedEnum({ ChangedTrack: { trackId: Schema.String } });
+
+/** An owner of the player on a desktop's screen, as the shell is, with the player's Commands. */
+const Owner = Html.component({
+  name: "Owner",
+  model: Schema.Struct({ heard: Schema.Array(Schema.String) }),
+  message: OwnerMessage,
+  restore: false,
+})
+  .make({
+    init: () => ({ heard: [] }),
+    update: ($, { trackId }) => $.evolve({ heard: (heard) => [...heard, trackId] }),
+    view: (h) =>
+      PlayerProvider(h, {
+        props: { screen: "Desktop", inputMethod: "Pointer" },
+        onEmit: { ChangedTrack: ({ trackId }) => OwnerMessage.ChangedTrack({ trackId }) },
+        view: () => Asker(h, {}),
+      }),
+  })
+  .pipe(Component.provide(PlayerCommands));
+
+type Mounted = Readonly<{
+  fakes: Fakes;
+  heard: () => ReadonlyArray<string>;
+  /** Presses the control that asks for a track, and says how many orders the engine had taken as the press ended. */
+  press: (trackId: string) => Effect.Effect<number>;
+  /** What the player shares with whatever is drawn in it, as it was last drawn. */
+  shared: () => string;
+  wait: (milliseconds: number) => Effect.Effect<void>;
+  rest: Effect.Effect<void>;
+}>;
+
+/** Real time, for what goes by it: the document and promises. */
+const settle: Effect.Effect<void> = Effect.promise(
+  () => new Promise((resolve) => setTimeout(resolve, 60)),
+);
+
+const mounted = (
+  script: CatalogScript,
+  then: (player: Mounted) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
+): Promise<void> => {
+  const fakes = makeFakes(script);
+  return Effect.gen(function* () {
+    const container = document.createElement("div");
+    document.body.append(container);
+    yield* Effect.addFinalizer(() => Effect.sync(() => container.remove()));
+    const root = yield* BrowserHost.mountEffect(Owner, {}, container, { head: false });
+    yield* settle;
+    yield* then({
+      fakes,
+      heard: () => root.model()?.heard ?? [],
+      press: (trackId) =>
+        Effect.promise(async () => {
+          const asker = container.querySelector(`#asker-${CSS.escape(trackId)}`);
+          if (!(asker instanceof HTMLElement)) throw new Error(`Nothing asks for ${trackId}`);
+          asker.click();
+          // A microtask later, which is still the press's own task.
+          await Promise.resolve();
+          return fakes.engine.orders.length;
+        }).pipe(Effect.tap(() => settle)),
+      shared: () => container.querySelector("output")?.textContent ?? "",
+      wait: (milliseconds) => Effect.andThen(TestClock.adjust(milliseconds), settle),
+      rest: settle,
+    });
+  }).pipe(Effect.scoped, Effect.provide(fakes.layer), withHeldClock, Effect.runPromise);
+};
+
+describe("the player over a fake engine", () => {
+  test("gives each order a number, says the sound only on the engine's word, and tells the shell of the track", () =>
+    mounted({}, ({ fakes, heard, press, rest, shared }) =>
+      Effect.gen(function* () {
+        const { engine } = fakes;
+        expect(shared()).toBe("nothing Elsewhere");
+        yield* press(track.id);
+        expect(engine.orders).toEqual([
+          { _tag: "Start", order: 1, source: track.previewUrl, positionSeconds: 0 },
+        ]);
+        expect(heard()).toEqual([track.id]);
+        expect(shared()).toBe(`${track.id} Chosen`);
+
+        engine.say({ phase: "Sounding", maybeDurationSeconds: Option.some(30) });
+        yield* rest;
+        expect(shared()).toBe(`${track.id} Sounding`);
+
+        yield* press(explicitTrack.id);
+        expect(engine.orders.at(-1)).toMatchObject({ _tag: "Start", order: 2 });
+        // What the engine says of the first order is of a wish the listener no longer has.
+        engine.say({ order: 1, phase: "Failed" });
+        yield* rest;
+        expect(shared()).toBe(`${explicitTrack.id} Chosen`);
+        expect(heard()).toEqual([track.id, explicitTrack.id]);
+        expect(fakes.mediaSession.published.map(({ title }) => title)).toEqual([
+          track.title,
+          explicitTrack.title,
+        ]);
+      }),
+    ));
+
+  test("shows activity once a start has taken 400 ms, and not before (playback rule 6)", () =>
+    mounted({}, ({ press, shared, wait }) =>
+      Effect.gen(function* () {
+        yield* press(track.id);
+        yield* wait(399);
+        expect(shared()).toBe(`${track.id} Chosen`);
+        yield* wait(1);
+        expect(shared()).toBe(`${track.id} Starting`);
+      }),
+    ));
+
+  test("asks the catalog once for a source that failed, anew, and says so if the fresh one fails (playback rule 7)", () =>
+    mounted(
+      {
+        TrackDetail: [
+          Answer.value({ ...fullTrack, previewUrl: "https://audio.test/fresh-1.mp3" }),
+          Answer.value({ ...fullTrack, previewUrl: "https://audio.test/fresh-2.mp3" }),
+        ],
+      },
+      ({ fakes, press, rest, shared }) =>
+        Effect.gen(function* () {
+          const { catalog, engine } = fakes;
+          yield* press(track.id);
+          engine.say({ phase: "Sounding", positionSeconds: 12 });
+          engine.say({ phase: "Failed", positionSeconds: 12 });
+          yield* rest;
+          expect(catalog.calls.map(({ read }) => read)).toEqual(["TrackDetail"]);
+          expect(engine.orders.at(-1)).toEqual({
+            _tag: "Start",
+            order: 2,
+            source: "https://audio.test/fresh-1.mp3",
+            positionSeconds: 12,
+          });
+
+          engine.say({ phase: "Failed" });
+          yield* rest;
+          expect(shared()).toBe(`${track.id} Failed`);
+          expect(catalog.calls).toHaveLength(1);
+          expect(engine.orders).toHaveLength(2);
+
+          // Tapped again it starts over, and should that source fail the
+          // catalog is asked again, and not its first answer taken twice.
+          yield* press(track.id);
+          engine.say({ phase: "Failed" });
+          yield* rest;
+          expect(catalog.calls).toHaveLength(2);
+          expect(engine.orders.at(-1)).toMatchObject({ source: "https://audio.test/fresh-2.mp3" });
+        }),
+    ));
+
+  test("a catalog that does not answer within ten seconds is a failure", () =>
+    mounted({ TrackDetail: [Answer.unanswered] }, ({ fakes, press, rest, shared, wait }) =>
+      Effect.gen(function* () {
+        yield* press(track.id);
+        fakes.engine.say({ phase: "Failed" });
+        yield* rest;
+        expect(shared()).toBe(`${track.id} Starting`);
+        yield* wait(10_000);
+        expect(shared()).toBe(`${track.id} Failed`);
+      }),
+    ));
+
+  test("the system's controls do what the player's do (playback rule 14)", () =>
+    mounted({}, ({ fakes, press, rest }) =>
+      Effect.gen(function* () {
+        const { engine, mediaSession } = fakes;
+        expect(mediaSession.isListening()).toBe(false);
+        yield* press(track.id);
+        engine.say({ phase: "Sounding", maybeDurationSeconds: Option.some(30) });
+        yield* rest;
+        expect(mediaSession.isListening()).toBe(true);
+        mediaSession.use(MediaAction.movedTo(21));
+        yield* rest;
+        expect(engine.orders.at(-1)).toEqual({ _tag: "Seek", order: 2, positionSeconds: 21 });
+        mediaSession.use(MediaAction.pressed("Pause"));
+        yield* rest;
+        expect(engine.orders.at(-1)).toEqual({ _tag: "Pause", order: 3 });
+        mediaSession.use(MediaAction.pressed("Next"));
+        yield* rest;
+        expect(engine.orders.at(-1)).toMatchObject({
+          _tag: "Start",
+          source: explicitTrack.previewUrl,
+        });
+      }),
+    ));
+
+  test("starts the sound in the press's own task (playback rule 5)", () =>
+    mounted({}, ({ press }) =>
+      Effect.gen(function* () {
+        expect(yield* press(track.id)).toBe(1);
+      }),
+    ));
 });

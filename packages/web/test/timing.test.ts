@@ -5,7 +5,7 @@ import * as Fiber from "effect/Fiber";
 import { pipe } from "effect/Function";
 import * as TestClock from "effect/testing/TestClock";
 import { afterEach, beforeEach, vi } from "vite-plus/test";
-import { PICTURE_WAIT, preparePictures } from "../src/command.ts";
+import { PICTURE_WAIT, preparePictures } from "../src/view/pictures.ts";
 import * as Timing from "../src/timing.ts";
 
 // What the listener waits through is written to the browser's User Timing by the Tracer the app

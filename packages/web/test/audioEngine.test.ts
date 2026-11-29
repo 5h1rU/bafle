@@ -1,27 +1,16 @@
-import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { expect, it } from "@effect/vitest";
-import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
-import * as TestClock from "effect/testing/TestClock";
-import { REPLY_TIMEOUT } from "../src/catalog.ts";
 import { AudioEngine, type EngineReport } from "../src/player/audioEngine.ts";
 import * as HtmlAudioEngine from "../src/player/htmlAudioEngine.ts";
-import * as Player from "../src/player/index.ts";
-import { SOUND_PLACE_EVERY } from "../src/player/subscription.ts";
 import { userEvent } from "vite-plus/test/browser";
-import { track } from "./fixtures.ts";
 
-const { Message } = Player;
-
-// The stories give the player the engine's reports as Messages and never run an order. These run
-// both sides of that seam: the engine over a media element, which has to report what is true
-// whatever order the element's events arrive in, and the Commands, which have to reach the
-// engine at once and bring back what it said.
+// The player's tests give it the engine's reports by hand, over a fake engine. These run the
+// engine itself, over a media element: it has to report what is true whatever order the
+// element's events arrive in. What the player's Commands ask of an engine, and how often it is
+// asked where the sound is, is in `player.story.test.ts` and `player.play.test.ts`.
 
 /** What a media element lets the engine read, settable from a test. */
 type Stub = {
@@ -245,47 +234,6 @@ it.effect(
     }),
 );
 
-// THE SOUND'S PLACE, ASKED AT AN EVEN PACE
-
-it.effect(
-  "while it is listened to the engine is asked where the sound is at once and four times a second, and says nothing when nothing is new",
-  () =>
-    Effect.gen(function* () {
-      const { element, stub, fire } = stubElement();
-      const engine = HtmlAudioEngine.make(element);
-      yield* engine.start({ order: 1, source: "https://audio.test/a.mp3", positionSeconds: 0 });
-      stub.readyState = 4;
-      fire("playing");
-      stub.currentTime = 12.31;
-
-      const heard: Array<Player.Message> = [];
-      const following = yield* Effect.forkChild(
-        Stream.runForEach(Player.soundPlaces, (message) =>
-          Effect.sync(() => heard.push(message)),
-        ).pipe(Effect.provideService(AudioEngine, engine)),
-      );
-      yield* Effect.yieldNow;
-
-      // The clock is read each time it is asked: it stood still for the third.
-      for (const time of [12.56, 12.56, 12.81]) {
-        stub.currentTime = time;
-        yield* TestClock.adjust(SOUND_PLACE_EVERY);
-      }
-
-      expect(
-        heard.map((message) =>
-          message._tag === "UpdatedEngineStatus" ? message.report.positionSeconds : message._tag,
-        ),
-      ).toEqual([12.31, 12.56, 12.81]);
-
-      // No longer listened to, it asks no more.
-      yield* Fiber.interrupt(following);
-      stub.currentTime = 13.06;
-      yield* TestClock.adjust(SOUND_PLACE_EVERY);
-      expect(heard).toHaveLength(3);
-    }),
-);
-
 it.effect("audio held to its end, and sound that has ended, are the audio's whole length", () =>
   Effect.gen(function* () {
     const { element, stub, fire } = stubElement();
@@ -370,89 +318,6 @@ it.effect("a start from a position puts the element there before it sounds", () 
     yield* engine.start({ order: 1, source: "https://audio.test/a.mp3", positionSeconds: 12 });
     expect(stub.currentTime).toBe(12);
   }),
-);
-
-// COMMANDS
-
-/** An engine that does nothing and remembers what it was asked. */
-const recordingEngine = (outcome: "Sounding" | "Refused" = "Sounding") => {
-  const orders: Array<ReadonlyArray<unknown>> = [];
-  const layer = Layer.succeed(AudioEngine, {
-    start: (order) => Effect.sync(() => (orders.push(["start", order]), outcome)),
-    resume: (order) => Effect.sync(() => (orders.push(["resume", order]), outcome)),
-    pause: (order) => Effect.sync(() => void orders.push(["pause", order])),
-    seek: (order, positionSeconds) =>
-      Effect.sync(() => void orders.push(["seek", order, positionSeconds])),
-    reports: Stream.never,
-    now: Effect.never,
-    unlock: () => {},
-  });
-  return { orders, layer };
-};
-
-it.effect(
-  "each order reaches the engine with its number, and brings back what the engine said",
-  () => {
-    const engine = recordingEngine("Refused");
-
-    return Effect.gen(function* () {
-      expect(
-        yield* Player.StartPlayback({
-          order: 4,
-          source: "https://audio.test/a.mp3",
-          positionSeconds: 0,
-        }).effect,
-      ).toEqual(Message.CompletedStartPlayback({ order: 4, outcome: "Refused" }));
-      expect(yield* Player.ResumePlayback({ order: 5 }).effect).toEqual(
-        Message.CompletedResumePlayback({ order: 5, outcome: "Refused" }),
-      );
-      expect(yield* Player.PausePlayback({ order: 6 }).effect).toEqual(
-        Message.CompletedPausePlayback(),
-      );
-      expect(yield* Player.SeekPlayback({ order: 7, positionSeconds: 21 }).effect).toEqual(
-        Message.CompletedSeekPlayback(),
-      );
-      expect(engine.orders).toEqual([
-        ["start", { order: 4, source: "https://audio.test/a.mp3", positionSeconds: 0 }],
-        ["resume", 5],
-        ["pause", 6],
-        ["seek", 7, 21],
-      ]);
-    }).pipe(Effect.provide(engine.layer));
-  },
-);
-
-it.effect("activity is shown after 400 ms of waiting, and not a moment sooner", () =>
-  Effect.gen(function* () {
-    expect(Duration.toMillis(Player.SHOW_ACTIVITY_AFTER)).toBe(400);
-
-    const waiting = yield* Effect.forkChild(Player.WaitBeforeShowingActivity({ order: 3 }).effect);
-    yield* TestClock.adjust(Duration.millis(399));
-    expect(waiting.pollUnsafe()).toBeUndefined();
-
-    yield* TestClock.adjust(Duration.millis(1));
-    expect(yield* Fiber.join(waiting)).toEqual(
-      Message.CompletedWaitBeforeShowingActivity({ order: 3 }),
-    );
-  }),
-);
-
-it.effect(
-  "asking the catalog for a fresh source gives up like any other query, as a failure",
-  () => {
-    const hung = ListenerApi.layerClientHttp("https://bafle.test/api").pipe(
-      Layer.provide(FetchHttpClient.layer),
-      Layer.provide(Layer.succeed(FetchHttpClient.Fetch, () => new Promise<Response>(() => {}))),
-    );
-
-    return Effect.gen(function* () {
-      const asking = yield* Effect.forkChild(
-        Player.RefreshSource({ order: 2, trackId: track.id }).effect,
-      );
-      yield* TestClock.adjust(REPLY_TIMEOUT);
-      expect(yield* Fiber.join(asking)).toEqual(Message.FailedRefreshSource({ order: 2 }));
-    }).pipe(Effect.provide(hung));
-  },
 );
 
 it.effect(
@@ -650,7 +515,8 @@ it.live(
       const engine = HtmlAudioEngine.make(element);
       const heard = yield* listening(engine);
 
-      // A trusted press, with unlock in its own task, as the Effect UI app's shell Mount calls it.
+      // A trusted press, with unlock in its own task, as the shell's Mount
+      // calls it.
       const button = document.createElement("button");
       button.textContent = "Press";
       document.body.append(button);

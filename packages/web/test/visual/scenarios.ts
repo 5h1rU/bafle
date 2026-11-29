@@ -12,7 +12,6 @@ import type {
 } from "@bafle/domain/Catalog/MusicCatalog.external";
 import type { Track, TrackId, TrackSummary } from "@bafle/domain/Catalog/Track";
 import type { EnginePhase } from "../../src/player/audioEngine.ts";
-import type { PlayOrigin } from "../../src/playOrigin.ts";
 import {
   allGenres,
   allStations,
@@ -37,15 +36,14 @@ import {
 // Each scenario is what happens to the app before its picture is taken: the
 // address it is opened at, how the catalog answers what it is asked, and what
 // the listener and the engine do then, one after the other. It is plain data
-// and names no framework: each app's driver (`draw.ts`, and the Effect UI
-// app's) plays it to that app with a catalog and an engine of its own, and
-// both reach the state the picture is of.
+// and names no framework: the driver (`draw.ts`) plays it to the app with a
+// catalog and an engine of its own.
 
 /**
  * How the catalog answers one time a query is asked: with a value, that it
  * does not have the thing (a query of one thing only), with its own refusal,
  * or not at all, so that whatever asked is still waiting. The shape is the
- * one the Effect UI app's fake catalog takes (`Answer` in `test/ui/layers.ts`).
+ * one the tests' fake catalog takes (`Answer` in `test/layers.ts`).
  */
 export type Answer<A> =
   | Readonly<{ _tag: "Value"; value: A }>
@@ -90,6 +88,17 @@ export type EngineSaid = Readonly<{
   durationSeconds: number;
   bufferedSeconds: number;
 }>;
+
+/** The page a track is played from: its list there is what plays after it. */
+export type PlayOrigin =
+  | "New"
+  | "Search"
+  | "Track"
+  | "Album"
+  | "Artist"
+  | "Playlist"
+  | "Genre"
+  | "Station";
 
 /** What a listener can do from a row's menu, and from the expanded player's. */
 export type RowAction = "PlayNext" | "AddToQueue" | "OpenAlbum" | "OpenSong";

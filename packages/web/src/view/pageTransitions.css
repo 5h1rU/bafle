@@ -8,7 +8,7 @@
 
 /* NOTE: a picture that can travel carries its name in its style, and the
    name holds only while the transition that carries it is under way: outside
-   a flight no picture has one (`artworkFlightRules` in view/artwork.ts). */
+   a flight no picture has one (`makeFlightRule` in viewTransitions.ts). */
 :where(.catalog-art) {
   view-transition-name: none !important;
 }

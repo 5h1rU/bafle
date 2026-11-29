@@ -1,271 +1,269 @@
-import { describe, expect, test } from "vite-plus/test";
-import {
-  contentStyles,
-  endMarkStyles,
-  followsSwipeStyles,
-  overlayStyles,
-  scrollerStyles,
-  sheetStyles,
-  stageStyles,
-  startMarkStyles,
-  stopStyles,
-  stopsStyles,
-  swipeOf,
-  timelineName,
-} from "../src/sheet/geometry.ts";
-import * as Sheet from "../src/sheet/index.ts";
+import { describe as effectDescribe, it } from "@effect/vitest";
+import { UiSchema } from "@effect/ui";
+import { BrowserHost, Html } from "@effect/ui/html";
+import { HtmlScene } from "@effect/ui/html/testing";
+import { Locator, Story } from "@effect/ui/testing";
+import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
+import * as Schema from "effect/Schema";
+import * as Scope from "effect/Scope";
+import { afterEach, describe, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { FollowSheet, Reach, Sheet, SheetEvents, type SheetProps } from "../src/kit/Sheet.ts";
 
-const { Message, OutMessage } = Sheet;
+import "../src/styles.css";
 
-describe("how a sheet is swiped", () => {
-  test("one that leaves by the foot or the right is whole a screen into the scroll, and gone at its start", () => {
-    (["Bottom", "Right"] as const).forEach((edge) => {
-      const swipe = swipeOf(edge);
-      expect(swipe.leavesByEnd).toBe(true);
-      expect(swipe.wholeAt).toBe(1);
-      expect(swipe.goneAt).toBe(0);
-      // The box starts where its place does: the place sees its first screen.
-      expect(swipe.boxStartsAt).toBe(0);
-    });
+// THE SHEET
+
+// The `Sheet`: what it keeps and tells, as a story of its parts and a scene of
+// the whole of it, and then what its Mount does, in the real document. Its
+// geometry has tests of its own (`sheetGeometry.test.ts`).
+
+const PLAYER: SheetProps = { id: "player", initialEntrance: "AtRest" };
+
+const follows = (leaving = false) => FollowSheet({ edge: "Bottom", entrance: "AtRest", leaving });
+
+/** A sheet drawn with nothing on it but its close control. */
+const scene = (props: SheetProps) =>
+  HtmlScene.make(Sheet, props, {
+    elements: Html,
+    view: (sheet, h) =>
+      sheet
+        .overlay(h.div)
+        .children(
+          sheet.backdrop(h.div),
+          sheet
+            .scroller(h.div)
+            .children(
+              sheet.startMark(h.div),
+              sheet
+                .stage(h.div)
+                .children(
+                  sheet
+                    .sheet(h.section)
+                    .children(
+                      sheet.closeControl(h.button).children("Close"),
+                      sheet.content(h.div).children(sheet.isWhole ? "Whole" : "Short of whole"),
+                    ),
+                ),
+              sheet.endMark(h.div),
+            ),
+        ),
   });
 
-  test("one that leaves by the top or the left is whole where the scroll starts, so its box is set a screen back", () => {
-    (["Top", "Left"] as const).forEach((edge) => {
-      const swipe = swipeOf(edge);
-      expect(swipe.leavesByEnd).toBe(false);
-      expect(swipe.wholeAt).toBe(0);
-      expect(swipe.goneAt).toBe(1);
-      expect(swipe.boxStartsAt).toBe(-1);
-    });
-  });
+const overlay = Locator.attr("data-sheet-overlay", "");
+const closeControl = Locator.tag("button");
 
-  test("the foot and the top are swiped down the page, the sides across it", () => {
-    expect(swipeOf("Bottom").axis).toBe("y");
-    expect(swipeOf("Top").axis).toBe("y");
-    expect(swipeOf("Left").axis).toBe("x");
-    expect(swipeOf("Right").axis).toBe("x");
-  });
-});
+describe("a sheet, as a story", () => {
+  const partsOf = (reach: Reach) =>
+    Story.parts(Sheet, { model: { reach, dismissedByKeyboard: false }, props: PLAYER });
 
-describe("the box a sheet is swiped in", () => {
-  const bottom = swipeOf("Bottom");
-
-  test("the piece the sheet is drawn in is the measure of a screen, and clips what is beyond it", () => {
-    expect(overlayStyles("player")).toMatchObject({
-      containerType: "size",
-      overflow: "clip",
-      // Where the timeline is made known, for the backdrop beside the sheet.
-      timelineScope: "--sheet-player",
-    });
-  });
-
-  test("the box is two screens along the swipe and one across, and snaps along it", () => {
-    expect(scrollerStyles(bottom)).toMatchObject({
-      top: "0cqh",
-      height: "200cqh",
-      width: "100cqw",
-      overflowY: "auto",
-      overflowX: "hidden",
-      scrollSnapType: "y mandatory",
-      overscrollBehaviorY: "contain",
-    });
-    expect(scrollerStyles(swipeOf("Left"))).toMatchObject({
-      left: "-100cqw",
-      width: "200cqw",
-      height: "100cqh",
-      overflowX: "auto",
-      scrollSnapType: "x mandatory",
-    });
-  });
-
-  test("its content is three screens: a mark at the start, the stage a screen in, a mark at the end", () => {
-    // So the box can scroll by exactly one screen, and its two ends are the sheet's two places.
-    expect(startMarkStyles(bottom)).toMatchObject({
-      top: "0cqh",
-      height: "100cqh",
-      scrollSnapAlign: "start",
-    });
-    expect(stageStyles("Bottom")).toMatchObject({
-      top: "100cqh",
-      height: "100cqh",
-      width: "100cqw",
-    });
-    expect(endMarkStyles(bottom)).toMatchObject({
-      top: "200cqh",
-      height: "100cqh",
-      scrollSnapAlign: "end",
-    });
-  });
-
-  test("the sheet stands at its edge of the stage", () => {
-    expect(stageStyles("Bottom")).toMatchObject({
-      flexDirection: "column",
-      justifyContent: "flex-end",
-    });
-    expect(stageStyles("Top")).toMatchObject({
-      flexDirection: "column",
-      justifyContent: "flex-start",
-    });
-    expect(stageStyles("Left")).toMatchObject({
-      flexDirection: "row",
-      justifyContent: "flex-start",
-    });
-    expect(stageStyles("Right")).toMatchObject({
-      flexDirection: "row",
-      justifyContent: "flex-end",
-    });
-  });
-
-  test("a sheet that continues past its edge is a screen longer there, and set back by as much", () => {
-    expect(sheetStyles("Bottom", true)).toEqual({
-      position: "relative",
-      paddingBottom: "100cqh",
-      marginBottom: "-100cqh",
-    });
-    expect(sheetStyles("Left", true)).toMatchObject({
-      paddingLeft: "100cqw",
-      marginLeft: "-100cqw",
-    });
-    expect(sheetStyles("Bottom", false)).toEqual({ position: "relative" });
-  });
-
-  test("the timeline follows what is in the sheet, and looks only at the screen that is seen", () => {
-    expect(contentStyles("player", bottom)).toMatchObject({
-      viewTimelineName: timelineName("player"),
-      viewTimelineAxis: "y",
-      // The far screen of the box is left out.
-      viewTimelineInset: "0px 100cqh",
-    });
-    expect(contentStyles("player", swipeOf("Top")).viewTimelineInset).toBe("100cqh 0px");
+  test("says how much of it is on screen, and that it is whole only when all of it is", () => {
+    expect(partsOf("Whole")).toMatchObject({ reach: "Whole", isWhole: true });
+    expect(partsOf("Partly")).toMatchObject({ reach: "Partly", isWhole: false });
+    expect(partsOf("Gone")).toMatchObject({ reach: "Gone", isWhole: false });
   });
 });
 
-describe("a sheet's stops", () => {
-  test("a stop is a mark in the sheet, as far in as the sheet is then seen, that snaps a screen from the start of the box", () => {
-    expect(stopStyles("280px", swipeOf("Bottom"))).toMatchObject({
-      top: "280px",
-      scrollMarginTop: "100cqh",
-      scrollSnapAlign: "start",
-    });
-    expect(stopStyles("50%", swipeOf("Top"))).toMatchObject({
-      bottom: "50%",
-      scrollMarginBottom: "100cqh",
-      scrollSnapAlign: "end",
-    });
-    expect(stopStyles("20rem", swipeOf("Right"))).toMatchObject({
-      left: "20rem",
-      scrollMarginLeft: "100cqw",
-    });
-  });
+effectDescribe("a sheet, as a scene", () => {
+  it.effect("stands at the foot unless told otherwise, and slides in", () =>
+    Effect.gen(function* () {
+      const s = yield* scene({ id: "cart" });
+      s.expect(overlay)
+        .toHaveAttributes({ id: "cart", "data-edge": "Bottom", "data-reach": "Gone" })
+        .expectMount(FollowSheet({ edge: "Bottom", entrance: "Slides", leaving: false }));
+    }),
+  );
 
-  test("they are placed in the sheet as it is seen, without the length it has past its edge", () => {
-    expect(stopsStyles("Bottom", true)).toMatchObject({ inset: "0", bottom: "100cqh" });
-    expect(stopsStyles("Bottom", false)).not.toHaveProperty("bottom");
-  });
+  it.effect("brought on screen some other way, is whole from the start", () =>
+    Effect.gen(function* () {
+      const s = yield* scene(PLAYER);
+      s.expect(overlay)
+        .toHaveAttributes({ "data-reach": "Whole" })
+        .expect(Locator.text("Whole"))
+        .toExist()
+        .expectMount(follows());
+    }),
+  );
+
+  it.effect("tells each change of how much of it is on screen, and once that it has left", () =>
+    Effect.gen(function* () {
+      const s = yield* scene(PLAYER);
+      s.expectMount(follows())
+        // A word that changes nothing is no news.
+        .mounted(FollowSheet, "Whole")
+        .expectNone()
+        .mounted(FollowSheet, "Partly")
+        .emitted(SheetEvents.Reached({ reach: "Partly" }))
+        .expect(Locator.text("Short of whole"))
+        .toExist()
+        // It may yet come back.
+        .mounted(FollowSheet, "Whole")
+        .emitted(SheetEvents.Reached({ reach: "Whole" }))
+        .mounted(FollowSheet, "Gone")
+        .emitted(SheetEvents.Reached({ reach: "Gone" }))
+        .emitted(SheetEvents.Left())
+        .mounted(FollowSheet, "Gone")
+        .expectNone();
+    }),
+  );
+
+  it.effect("its close control asks for it to go, and moves nothing", () =>
+    Effect.gen(function* () {
+      const s = yield* scene(PLAYER);
+      s.expectMount(follows())
+        .click(closeControl)
+        .emitted(SheetEvents.RequestedClose({ reason: "CloseControl" }))
+        .expect(overlay)
+        .toHaveAttributes({ "data-reach": "Whole" });
+    }),
+  );
+
+  it.effect(
+    "Escape asks for it to go, wherever the focus is, and once however often it is pressed",
+    () =>
+      Effect.gen(function* () {
+        const s = yield* scene(PLAYER);
+        s.expectMount(follows())
+          .fireDocument("keydown", { key: "Escape" })
+          .emitted(SheetEvents.RequestedClose({ reason: "Escape" }))
+          .fireDocument("keydown", { key: "Escape" })
+          .expectNone();
+      }),
+  );
+
+  it.effect(
+    "leaves alone an Escape that something in it has taken, and any while something would",
+    () =>
+      Effect.gen(function* () {
+        const heard = yield* scene(PLAYER);
+        heard
+          .expectMount(follows())
+          .fireDocument("keydown", { key: "Escape", defaultPrevented: true })
+          .expectIgnored();
+        const taken = yield* scene({ ...PLAYER, escapeTaken: true });
+        taken.expectMount(follows());
+        expect(taken.subscriptions).toEqual([]);
+      }),
+  );
 });
 
-describe("what follows the swipe", () => {
-  test("keyframes are played by the sheet's timeline, from gone to whole, over the sheet's whole way", () => {
-    expect(followsSwipeStyles("player", swipeOf("Bottom"), "sheet-backdrop")).toMatchObject({
-      animationName: "sheet-backdrop",
-      animationTimeline: "--sheet-player",
-      animationDirection: "normal",
-      animationRange: "entry 0% entry 100%",
-      animationFillMode: "both",
-      animationTimingFunction: "linear",
-    });
-  });
+// THE SHEET IN THE DOCUMENT
 
-  test("a sheet that leaves by the start crosses the other edge, so the same keyframes run backwards", () => {
-    expect(followsSwipeStyles("player", swipeOf("Top"), "sheet-backdrop")).toMatchObject({
-      animationDirection: "reverse",
-      animationRange: "exit calc(100% - 100%) exit calc(100% - 0%)",
-    });
-  });
-
-  test("between two stops, they follow only that part of the way", () => {
-    const stops = ["280px", "70%"];
-    // From the last stop on: nothing until the sheet is past it.
-    expect(
-      followsSwipeStyles("player", swipeOf("Bottom"), "sheet-backdrop", stops, { from: 1 })
-        .animationRange,
-    ).toBe("entry 70% entry 100%");
-    expect(
-      followsSwipeStyles("player", swipeOf("Bottom"), "sheet-backdrop", stops, { from: 0, to: 1 })
-        .animationRange,
-    ).toBe("entry 280px entry 70%");
-  });
+const HolderMessage = UiSchema.TaggedEnum({
+  Reached: { reach: Reach },
+  Left: {},
+  RequestedClose: {},
 });
 
-describe("a sheet's Model", () => {
-  const sliding = Sheet.init({ id: "cart" });
-  const atRest = Sheet.init({ id: "player", entrance: "AtRest" });
+/** What holds a sheet: it is told to leave when its control is pressed, and notes what it says. */
+const Holder = Html.component({
+  name: "Holder",
+  props: Schema.Struct({ entrance: Schema.Literals(["AtRest", "Slides"]) }),
+  model: Schema.Struct({ leaving: Schema.Boolean, said: Schema.Array(Schema.String) }),
+  message: HolderMessage,
+  restore: false,
+}).make({
+  init: () => ({ leaving: false, said: [] }),
+  update: {
+    Reached: ($, { reach }) => $.evolve({ said: (said) => [...said, reach] }),
+    Left: ($) => $.evolve({ said: (said) => [...said, "Left"] }),
+    RequestedClose: ($) => $.evolve({ leaving: true }),
+  },
+  view: (h, model) =>
+    h.div.style({ position: "fixed", inset: "0" }).children(
+      Sheet(h, {
+        props: { id: "held", initialEntrance: h.props.entrance, leaving: model.leaving },
+        onEmit: {
+          Reached: ({ reach }) => HolderMessage.Reached({ reach }),
+          Left: () => HolderMessage.Left(),
+          RequestedClose: () => HolderMessage.RequestedClose(),
+        },
+        view: (sheet) =>
+          sheet.overlay(h.div).children(
+            sheet.backdrop(h.div),
+            sheet.scroller(h.div).children(
+              sheet.startMark(h.div),
+              sheet
+                .stage(h.div)
+                .class("pt-3")
+                .children(
+                  sheet
+                    .sheet(h.section)
+                    .class("h-full w-full")
+                    .children(
+                      sheet.closeControl(h.button).class("absolute").children("Close"),
+                      sheet.content(h.div),
+                    ),
+                ),
+              sheet.endMark(h.div),
+            ),
+          ),
+      }),
+    ),
+});
 
-  test("a sheet stands at the foot unless told otherwise, and slides in", () => {
-    expect(sliding).toEqual({
-      id: "cart",
-      edge: "Bottom",
-      entrance: "Slides",
-      reach: "Gone",
-      dismissedByKeyboard: false,
-    });
+let close: () => Promise<void> = () => Promise.resolve();
+
+afterEach(() => close());
+
+/** A few frames: long enough for the document to have told of the sheet as it entered. */
+const entered = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 150));
+
+/** A sheet in the document, and what it has said. */
+const held = async (entrance: "AtRest" | "Slides"): Promise<() => ReadonlyArray<string>> => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const scope = Effect.runSync(Scope.make());
+  const root = await Effect.runPromise(
+    BrowserHost.mountEffect(Holder, { entrance }, container, { head: false }).pipe(
+      Scope.provide(scope),
+    ),
+  );
+  close = async () => {
+    await Effect.runPromise(Scope.close(scope, Exit.void));
+    container.remove();
+  };
+  return () => root.model()?.said ?? [];
+};
+
+const scroller = (): HTMLElement => {
+  const found = document.getElementById("held-scroller");
+  if (found === null) throw new Error("No box to swipe");
+  return found;
+};
+
+/** The box scrolled as far as it goes: the sheet whole, for one that leaves by the foot. */
+const wholeAt = (): number => scroller().scrollHeight - scroller().clientHeight;
+
+describe("a sheet, in the document", () => {
+  test("at rest, is where it is whole as it enters, and says nothing of that", async () => {
+    const said = await held("AtRest");
+    expect(wholeAt()).toBeGreaterThan(0);
+    expect(scroller().scrollTop).toBe(wholeAt());
+    await entered();
+    expect(scroller().scrollTop).toBe(wholeAt());
+    expect(said()).toEqual([]);
   });
 
-  test("one brought on screen some other way is whole from the start", () => {
-    expect(atRest.reach).toBe("Whole");
+  test("sliding in, comes to where it is whole, and is not taken for one swiped away", async () => {
+    const said = await held("Slides");
+    await expect.poll(() => said().at(-1)).toBe("Whole");
+    expect(said()).not.toContain("Gone");
   });
 
-  test("the document's word on how much of it is on screen is kept, and is nothing to its owner", () => {
-    const partly = Sheet.update(atRest, Message.ChangedReach({ reach: "Partly" }));
-    expect(partly.model.reach).toBe("Partly");
-    expect(partly.outMessage).toBeUndefined();
-    const whole = Sheet.update(partly.model, Message.ChangedReach({ reach: "Whole" }));
-    expect(whole.model.reach).toBe("Whole");
-    expect(whole.outMessage).toBeUndefined();
+  test("scrolled off the screen, says it has left", async () => {
+    const said = await held("AtRest");
+    await entered();
+    scroller().scrollTo({ top: 0, behavior: "instant" });
+    await expect.poll(said).toEqual(["Gone", "Left"]);
   });
 
-  test("a word that changes nothing leaves the Model the very one it was", () => {
-    expect(Sheet.update(atRest, Message.ChangedReach({ reach: "Whole" })).model).toBe(atRest);
-  });
-
-  test("off the screen, it tells its owner that it has left", () => {
-    const partly = Sheet.update(atRest, Message.ChangedReach({ reach: "Partly" })).model;
-    const gone = Sheet.update(partly, Message.ChangedReach({ reach: "Gone" }));
-    expect(gone.model.reach).toBe("Gone");
-    expect(gone.outMessage).toEqual(OutMessage.Left());
-    // Said once: the same word again is no news.
-    expect(
-      Sheet.update(gone.model, Message.ChangedReach({ reach: "Gone" })).outMessage,
-    ).toBeUndefined();
-  });
-
-  test("partly off the screen it says nothing to its owner: it may yet come back", () => {
-    const partly = Sheet.update(atRest, Message.ChangedReach({ reach: "Partly" }));
-    expect(partly.outMessage).toBeUndefined();
-  });
-
-  test("Escape and its close control ask its owner for it to go, and move nothing", () => {
-    [Message.PressedEscape(), Message.ClickedClose()].forEach((message) => {
-      const asked = Sheet.update(atRest, message);
-      expect(asked.model.reach).toBe("Whole");
-      expect(asked.model.dismissedByKeyboard).toBe(message._tag === "PressedEscape");
-      expect(asked.outMessage).toEqual(OutMessage.RequestedClose());
-      expect(asked.commands ?? []).toEqual([]);
-    });
-  });
-
-  test("holding Escape issues a single close request", () => {
-    const asked = Sheet.update(atRest, Message.PressedEscape());
-    expect(Sheet.update(asked.model, Message.PressedEscape()).outMessage).toBeUndefined();
-  });
-
-  test("its owner sends it away by its edge, and hears that it left as of one swiped away", () => {
-    const top = Sheet.init({ id: "banner", edge: "Top" });
-    const leaving = Sheet.leave(top);
-    expect(leaving.model).toBe(top);
-    expect((leaving.commands ?? []).map((command) => [command.name, command.args])).toEqual([
-      ["SlideAway", { id: "banner", edge: "Top" }],
-    ]);
-    expect(Sheet.update(top, Message.CompletedSlideAway()).model).toBe(top);
+  test("sent away, slides off by its edge, and says it has left as one swiped away does", async () => {
+    const said = await held("AtRest");
+    await entered();
+    await userEvent.keyboard("{Escape}");
+    await expect.poll(() => said().at(-1), { timeout: 4000 }).toBe("Left");
+    await expect.poll(() => scroller().scrollTop).toBe(0);
   });
 });

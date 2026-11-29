@@ -1,7 +1,8 @@
 /* The navigation and the island on their way between their two places.
-   Where each piece stands in either is said in its view (view.ts,
-   player/view.ts). What is here is the way between: a movement of several
-   pieces at once, each with its own time, and the springs they go by.
+   Where each piece stands in either is said in its view
+   (components/DockNavigation.ts, player/Island.ts). What is here is the way
+   between: a movement of several pieces at once, each with its own time, and
+   the springs they go by.
 
    They move on springs, as the app they are modelled on does: each piece
    goes a little past its place and comes back to it, and that is what makes

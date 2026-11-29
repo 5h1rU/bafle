@@ -6,27 +6,20 @@
   "scripts": {
     "dev": "vp dev",
     "build": "vp build",
-    "dev:ui": "vp dev --config vite.ui.config.ts",
-    "build:ui": "vp build --config vite.ui.config.ts",
     "test": "vp test run",
     "draw-pictures": "vp test run test/visual --update"
   },
   "dependencies": {
     "@alchemy.run/domain": "catalog:",
     "@bafle/domain": "workspace:*",
-    "@effect/platform-browser": "catalog:",
     "@effect/ui": "catalog:",
     "@effect/ui-kit": "catalog:",
-    "@foldkit/ui": "catalog:",
     "alchemy": "catalog:",
-    "clsx": "catalog:",
     "effect": "catalog:",
-    "foldkit": "catalog:",
     "thumbhash": "catalog:"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
-    "@foldkit/vite-plugin": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "playwright": "catalog:",

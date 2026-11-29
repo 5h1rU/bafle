@@ -219,8 +219,8 @@ export const makeWithRelease = (
   // counts it as user activation only for a mouse; for a touch, `pointerup`
   // and `touchend` are). Calling this from every one of
   // those events is harmless, since it is the same call each time until a
-  // source is loaded. The check on an iPhone (spike 5c, before step 15) is
-  // what settles it.
+  // source is loaded. On an iPhone the first tap sounded, by the user's report
+  // (spike 5c); which of the events readied the element was not measured.
   //
   // NOTE: the element's truth while it has no source is the report every
   // listener has already heard: idle, at the last order taken. It is kept as

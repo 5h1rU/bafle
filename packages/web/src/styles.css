@@ -5,9 +5,9 @@
    Everything the app is styled by starts here. What a view can say with
    utilities it says in its own class list, in the view function that draws
    it; what utilities cannot say (a view transition's pictures, keyframes, a
-   scroll timeline, a movement of several pieces at once) is written by hand
-   in the sheet beside the view that owns it, and is brought in here, into
-   the `components` layer.
+   scroll timeline, a movement of several pieces at once) is written by hand,
+   one such thing to a sheet, and is brought in here, into the `components`
+   layer.
 
    That layer is under the utilities': a declaration written by hand never
    beats a utility on the same element, so no sheet is where a class list

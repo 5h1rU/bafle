@@ -3,10 +3,8 @@
 // The views with no picture of their own (the frames of a page, the head of
 // a page of one thing, the failure, the notice, the placeholders, the page
 // that says the app stopped, the credit and the navigation), each named with
-// the values it is drawn from, as plain data that names no framework. Both
-// apps draw each case, the Foldkit app by `leavesByFoldkit.ts` and the
-// Effect UI app by `test/ui/leaves.test.ts`, which holds the two to the same
-// markup. They are held to pictures later, by the pages that draw them.
+// the values it is drawn from, as plain data that names no framework. Each
+// case is drawn by `leaves.test.ts`, which holds it to the markup kept.
 
 /** What a page holds of the catalog's reply. */
 export type Held =
@@ -29,24 +27,6 @@ export type Held =
 export type HeldDetail = Held | "Missing";
 
 export type Presence = "OnScreen" | "Uncovered" | "Kept";
-
-/** What kind of place a page is: the tag its route has in both apps. */
-export type PlaceTag =
-  | "Home"
-  | "New"
-  | "Genres"
-  | "Radio"
-  | "Search"
-  | "Track"
-  | "Album"
-  | "Artist"
-  | "Playlist"
-  | "Genre"
-  | "Station"
-  | "NotFound";
-
-/** The sections of the navigation's menu. */
-export type MenuSection = "Home" | "New" | "Genres" | "Radio";
 
 export type CatalogFailure = "Unreachable" | "CatalogUnavailable";
 
@@ -159,7 +139,7 @@ export const LEAVES: ReadonlyArray<readonly [name: string, leaf: Leaf]> = [
   ["the credit", { leaf: "Credit" }],
 ];
 
-/** What both apps draw in a page's place, as the content each state gives it. */
+/** What is drawn in a page's place, as the content each state gives it. */
 export const PLACEHOLDER_WORDS = "On its way";
 export const contentWords = (held: string): string => `Holds ${held}`;
 export const SECTION_TITLE = "Home";

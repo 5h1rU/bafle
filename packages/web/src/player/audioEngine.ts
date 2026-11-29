@@ -91,9 +91,7 @@ export class AudioEngine extends Context.Service<
      * never heard, changes nothing that is loaded or sounding, says nothing
      * in `reports`, and calling it again is calling it once.
      *
-     * NOTE: the Effect UI app's (playback rule 5, spike 5c in
-     * `EFFECT_UI_MIGRATION.md`); the Foldkit app starts the sound inside the
-     * tap and never calls it.
+     * NOTE: playback rule 5, and spike 5c in `EFFECT_UI_MIGRATION.md`.
      */
     readonly unlock: () => void;
   }

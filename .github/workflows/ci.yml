@@ -73,10 +73,6 @@ jobs:
       # above.
       - run: vp run build
 
-      # The same app by its other page (`vite.ui.config.ts`), from before the
-      # deploy built it, kept until the Foldkit app is deleted.
-      - run: vp run @bafle/web#build:ui
-
       - if: ${{ !inputs.draw-pictures }}
         run: vp run test
 

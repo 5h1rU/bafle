@@ -16,7 +16,7 @@
    and one pressed at the row's end does nothing.
 
    What the arrows look like and where they stand is said in their view
-   (turning.ts). What is here is what a class list cannot say: that each is
+   (components/Turning.ts). What is here is what a class list cannot say: that each is
    gone when there is no more its way, by the row's own scroll.
  */
 @variant fine-pointer {

@@ -1,6 +1,6 @@
 ---
 name: effect-ui
-description: Build or migrate Bafle's app with Effect UI (@effect/ui and @effect/ui-kit, the Elm Architecture on Effect that follows Foldkit). Use for any work on the effect-ui branch in packages/web - components, view functions, headless parts, Providers, Queries, Commands, Mounts, routing, view transitions, Story/Scene/Play tests - and when porting a Foldkit Submodel to an Effect UI Component.
+description: Build Bafle's app with Effect UI (@effect/ui and @effect/ui-kit, the Elm Architecture on Effect). Use for any work in packages/web - components, view functions, headless parts, Providers, Queries, Commands, Mounts, routing, view transitions, Story/Scene/Play tests - and before moving the Effect UI snapshot.
 ---
 
 # Effect UI
@@ -36,12 +36,20 @@ The links resolve once `pnpm install` has run.
 
 ## In Bafle
 
-- The migration lives on the `effect-ui` branch and is not merged to main
-  until Alchemy has a connector for Effect UI.
-- Bafle's rules in `CLAUDE.md` (navigation, playback, how it looks) stay the
-  requirements. Effect UI changes how they are written, not what they ask.
+- The whole app, `packages/web`, is written with Effect UI. How it is put
+  together is in `CLAUDE.md`, and so are its rules (navigation, playback, how
+  it looks), which are the requirements.
+- `packages/web/EFFECT_UI_MIGRATION.md` is the record of the move from
+  Foldkit, which the code names: what each spike found of the installed
+  snapshot, with line numbers in its source, and why the app does some things
+  its own way (the host's hook for view transitions, the scheduler, hidden
+  places in place of `keepAlive`). The spikes are tests, in
+  `packages/web/test/spikes`.
+- Before the snapshot moves, go through that file's "Open items to check when
+  the snapshot moves". Both packages move together, and to npm as soon as they
+  are published there (`CLAUDE.md`, "Dependencies to move off as soon as they
+  are released").
+- `@effect/ui` has one patch, `patches/@effect__ui@0.0.0.patch`, which adds
+  `feGaussianBlur` to the SVG tags. The source linked above is the patched one.
 - Effect UI requires `strict` and `exactOptionalPropertyTypes` in the
   `tsconfig.json` of the package that uses it.
-- Foldkit stays installed beside it until the app no longer imports it, and
-  `foldkit-skills:foldkit` with `packages/web/FOLDKIT.md` still describe the
-  code that has not moved.

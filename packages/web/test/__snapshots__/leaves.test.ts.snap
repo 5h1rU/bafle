@@ -1,0 +1,1000 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`each leaf view is drawn as it is kept > a face's failure 1`] = `
+"<div class="bg-panel border border-line max-w-md mt-8 p-6 rounded-2xl">
+  <div role="alert">
+    <p class="font-semibold">
+      Home could not load.
+    <p class="mt-1 text-muted text-sm">
+      The music catalog is not answering right now.
+  <button class="bg-accent cursor-pointer focus-ring font-semibold hover:opacity-90 mt-4 px-4 py-2 rounded-full text-on-accent text-sm" tabindex="0" type="button">
+    Try again"
+`;
+
+exports[`each leaf view is drawn as it is kept > a grid on its way 1`] = `
+"<div aria-hidden="true" class="gap-5 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] mt-8">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+  <div class="min-w-0">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">"
+`;
+
+exports[`each leaf view is drawn as it is kept > a head with facts 1`] = `
+"<div class="flex gap-5 items-end max-w-3xl md:gap-7">
+  <div class="md:w-48 shrink-0 sm:w-40 w-28">
+    <div class="aspect-square">
+  <div class="min-w-0">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
+      Discovery
+    <p class="mt-1 text-lg text-muted">
+      Daft Punk
+    <p class="mt-2 tabular-nums text-muted text-sm">
+      14 songs"
+`;
+
+exports[`each leaf view is drawn as it is kept > a head with its title alone 1`] = `
+"<div class="flex gap-5 items-center max-w-3xl md:gap-7">
+  <div class="md:w-48 shrink-0 sm:w-40 w-28">
+    <div class="aspect-square">
+  <div class="min-w-0">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
+      Discovery"
+`;
+
+exports[`each leaf view is drawn as it is kept > a heading on its way 1`] = `"<div aria-hidden="true" class="animate-pulse bg-tile h-6 motion-reduce:animate-none rounded w-32">"`;
+
+exports[`each leaf view is drawn as it is kept > a list in columns on its way 1`] = `
+"<div aria-hidden="true" class="-mx-5 @2xl:*:snap-start @2xl:auto-cols-[calc((100%-2.5rem)/2)] @2xl:gap-x-10 @2xl:grid @2xl:grid-flow-col @2xl:grid-rows-[repeat(var(--rows),auto)] flex flex-col md:-mx-10 md:px-10 md:scroll-px-10 mt-2 overflow-x-hidden overscroll-x-contain pb-3 px-5 scroll-px-5 snap-mandatory snap-x" data-columns="2" style="--rows:5">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">"
+`;
+
+exports[`each leaf view is drawn as it is kept > a list on its way 1`] = `
+"<div aria-hidden="true" class="mt-2">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+  <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+    <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+    <div class="flex-1 min-w-0">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page of one thing to the edge, with a class of its own, uncovered 1`] = `
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] relative scroll-pb-24 scroll-pt-album-bar" id="album-page" inert="" role="region" tabindex="0">
+  <div aria-busy="false" class="@container/track">
+    <p>
+      Holds Held"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page of one thing, Failed 1`] = `
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+  <div aria-busy="false">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
+      Album
+    <div class="flex flex-col gap-6 items-center justify-center min-h-[calc(100dvh-var(--page-foot)-5rem)] py-8 text-center">
+      <svg aria-hidden="true" class="h-18 w-auto" fill="none" stroke-width="9" viewBox="0 0 650 238" xmlns="http://www.w3.org/2000/svg">
+        <path class="stroke-signal-fade" d="M9 112V170M29 97V185M49 83V190M69 97V172M255 122V168M277 135V182M298 135V190M318 127V182M338 110V163M359 101V155M379 109V153M400 123V155M421 132V155M443 134V155M464 134V153M486 140V150M508 146V146M530 146V146M552 146V146M574 146V146M596 146V146M618 146V146M640 146V146" stroke-linecap="round">
+        <path class="stroke-signal" d="M90 100V163M110 60V190M130 25V213M150 6V230M170 25V213M189 53V190M211 82V165M232 100V160" stroke-linecap="round">
+      <div role="alert">
+        <p class="font-bold md:text-4xl text-3xl text-balance tracking-tight">
+          Album could not load.
+        <p class="mt-2 text-muted text-pretty">
+          Bafle could not be reached. Check your connection.
+      <button class="bg-accent cursor-pointer focus-ring font-semibold gap-2 h-11 hover:opacity-90 inline-flex items-center justify-center min-w-28 px-5 rounded-full text-on-accent text-sm touch-manipulation" tabindex="0" type="button">
+        <svg aria-hidden="true" class="size-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M19 12a7 7 0 1 1-2.05-4.95" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 4.5V8h-3.5" stroke-linecap="round" stroke-linejoin="round">
+        Try again"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page of one thing, Held 1`] = `
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+  <div aria-busy="false">
+    <p>
+      Holds Held"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page of one thing, Idle 1`] = `
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+  <div aria-busy="false">
+    <h1 class="sr-only" id="album-page-title">
+      Album
+    <p>
+      On its way"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page of one thing, Loading 1`] = `
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+  <div aria-busy="true">
+    <h1 class="sr-only" id="album-page-title">
+      Album
+    <p>
+      On its way"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page of one thing, Missing 1`] = `
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+  <div aria-busy="false">
+    <div class="max-w-md">
+      <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
+        Album not available
+      <p class="mt-4 text-muted">
+        The catalog no longer has it, or the link to it is wrong."
+`;
+
+exports[`each leaf view is drawn as it is kept > a page of one thing, Refreshing 1`] = `
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+  <div aria-busy="true">
+    <p>
+      Holds Refreshing"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page of one thing, Retrying 1`] = `
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+  <div aria-busy="true">
+    <h1 class="sr-only" id="album-page-title">
+      Album
+    <p>
+      On its way"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page of one thing, Stale 1`] = `
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+  <div aria-busy="false">
+    <p>
+      Holds Stale"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page with no sections 1`] = `
+"<p class="mt-8 text-muted">
+  Nothing here yet."
+`;
+
+exports[`each leaf view is drawn as it is kept > a page with sections 1`] = `
+"<div class="flex flex-col gap-10 mt-8">
+  <section>
+    Section 0
+  <section>
+    Section 1"
+`;
+
+exports[`each leaf view is drawn as it is kept > a page's failure 1`] = `
+"<div class="flex flex-col gap-6 items-center justify-center min-h-[calc(100dvh-var(--page-foot)-5rem)] py-8 text-center">
+  <svg aria-hidden="true" class="h-18 w-auto" fill="none" stroke-width="9" viewBox="0 0 650 238" xmlns="http://www.w3.org/2000/svg">
+    <path class="stroke-signal-fade" d="M9 112V170M29 97V185M49 83V190M69 97V172M255 122V168M277 135V182M298 135V190M318 127V182M338 110V163M359 101V155M379 109V153M400 123V155M421 132V155M443 134V155M464 134V153M486 140V150M508 146V146M530 146V146M552 146V146M574 146V146M596 146V146M618 146V146M640 146V146" stroke-linecap="round">
+    <path class="stroke-signal" d="M90 100V163M110 60V190M130 25V213M150 6V230M170 25V213M189 53V190M211 82V165M232 100V160" stroke-linecap="round">
+  <div role="alert">
+    <p class="font-bold md:text-4xl text-3xl text-balance tracking-tight">
+      Home could not load.
+    <p class="mt-2 text-muted text-pretty">
+      Bafle could not be reached. Check your connection.
+  <button class="bg-accent cursor-pointer focus-ring font-semibold gap-2 h-11 hover:opacity-90 inline-flex items-center justify-center min-w-28 px-5 rounded-full text-on-accent text-sm touch-manipulation" tabindex="0" type="button">
+    <svg aria-hidden="true" class="size-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <path d="M19 12a7 7 0 1 1-2.05-4.95" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 4.5V8h-3.5" stroke-linecap="round" stroke-linejoin="round">
+    Try again"
+`;
+
+exports[`each leaf view is drawn as it is kept > a round head on its way 1`] = `
+"<div aria-hidden="true" class="flex gap-5 items-center max-w-3xl md:gap-7">
+  <div class="animate-pulse aspect-square bg-tile md:w-48 motion-reduce:animate-none rounded-full shrink-0 sm:w-40 w-28">
+  <div class="flex-1 min-w-0">
+    <div class="animate-pulse bg-tile h-9 motion-reduce:animate-none rounded w-3/5">"
+`;
+
+exports[`each leaf view is drawn as it is kept > a row on its way 1`] = `
+"<div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+  <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+  <div class="flex-1 min-w-0">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+  <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section of songs in columns on its way, with a margin 1`] = `
+"<section class="@container mt-10">
+  <h2 class="font-semibold text-xl tracking-tight">
+    Top songs
+  <div aria-hidden="true" class="-mx-5 @2xl:*:snap-start @2xl:auto-cols-[calc((100%-2.5rem)/2)] @2xl:gap-x-10 @2xl:grid @2xl:grid-flow-col @2xl:grid-rows-[repeat(var(--rows),auto)] flex flex-col md:-mx-10 md:px-10 md:scroll-px-10 mt-2 overflow-x-hidden overscroll-x-contain pb-3 px-5 scroll-px-5 snap-mandatory snap-x" data-columns="2" style="--rows:5">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section of songs on its way 1`] = `
+"<section class="max-w-3xl">
+  <h2 class="font-semibold text-xl tracking-tight">
+    Top songs
+  <div aria-hidden="true" class="mt-2">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">
+    <div class="border-b border-line duration-150 flex gap-4 items-center py-2.5 transition-[border-color]">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg shrink-0 w-11">
+      <div class="flex-1 min-w-0">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-2/5">
+        <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-1/4">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section's page with something beside its title, kept 1`] = `
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" inert="" role="region" tabindex="0">
+  <div class="flex gap-4 items-center justify-between">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+      Home
+    <span>
+      Beside
+  <div aria-busy="false">
+    <p>
+      Holds Held"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section's page, Failed 1`] = `
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    Home
+  <div aria-busy="false">
+    <div class="flex flex-col gap-6 items-center justify-center min-h-[calc(100dvh-var(--page-foot)-5rem)] py-8 text-center">
+      <svg aria-hidden="true" class="h-18 w-auto" fill="none" stroke-width="9" viewBox="0 0 650 238" xmlns="http://www.w3.org/2000/svg">
+        <path class="stroke-signal-fade" d="M9 112V170M29 97V185M49 83V190M69 97V172M255 122V168M277 135V182M298 135V190M318 127V182M338 110V163M359 101V155M379 109V153M400 123V155M421 132V155M443 134V155M464 134V153M486 140V150M508 146V146M530 146V146M552 146V146M574 146V146M596 146V146M618 146V146M640 146V146" stroke-linecap="round">
+        <path class="stroke-signal" d="M90 100V163M110 60V190M130 25V213M150 6V230M170 25V213M189 53V190M211 82V165M232 100V160" stroke-linecap="round">
+      <div role="alert">
+        <p class="font-bold md:text-4xl text-3xl text-balance tracking-tight">
+          Home could not load.
+        <p class="mt-2 text-muted text-pretty">
+          Bafle could not be reached. Check your connection.
+      <button class="bg-accent cursor-pointer focus-ring font-semibold gap-2 h-11 hover:opacity-90 inline-flex items-center justify-center min-w-28 px-5 rounded-full text-on-accent text-sm touch-manipulation" tabindex="0" type="button">
+        <svg aria-hidden="true" class="size-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M19 12a7 7 0 1 1-2.05-4.95" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M19 4.5V8h-3.5" stroke-linecap="round" stroke-linejoin="round">
+        Try again"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section's page, Held 1`] = `
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    Home
+  <div aria-busy="false">
+    <p>
+      Holds Held"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section's page, Idle 1`] = `
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    Home
+  <div aria-busy="false">
+    <p>
+      On its way"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section's page, Loading 1`] = `
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    Home
+  <div aria-busy="true">
+    <p>
+      On its way"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section's page, Refreshing 1`] = `
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    Home
+  <div aria-busy="true">
+    <p>
+      Holds Refreshing"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section's page, Retrying 1`] = `
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    Home
+  <div aria-busy="true">
+    <p>
+      On its way"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section's page, Stale 1`] = `
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    Home
+  <div aria-busy="false">
+    <p>
+      Holds Stale"
+`;
+
+exports[`each leaf view is drawn as it is kept > a shelf on its way 1`] = `
+"<section>
+  <h2 class="font-semibold text-xl tracking-tight">
+    Albums
+  <div aria-hidden="true" class="-mx-5 flex gap-5 md:-mx-10 md:px-10 md:scroll-px-10 mt-3 overflow-x-hidden overscroll-x-contain pb-4 pt-1 px-5 scroll-px-5 snap-mandatory snap-x">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-3/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-3/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-3/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-3/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-3/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-3/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-3/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-lg">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-2 rounded w-3/5">"
+`;
+
+exports[`each leaf view is drawn as it is kept > a square head with facts on its way 1`] = `
+"<div aria-hidden="true" class="flex gap-5 items-end max-w-3xl md:gap-7">
+  <div class="animate-pulse aspect-square bg-tile md:w-48 motion-reduce:animate-none rounded-xl shrink-0 sm:w-40 w-28">
+  <div class="flex-1 min-w-0">
+    <div class="animate-pulse bg-tile h-9 motion-reduce:animate-none rounded w-4/5">
+    <div class="animate-pulse bg-tile h-6 motion-reduce:animate-none mt-3 rounded w-2/5">
+    <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-20">"
+`;
+
+exports[`each leaf view is drawn as it is kept > an untitled shelf on its way 1`] = `
+"<div aria-hidden="true">
+  <div class="animate-pulse bg-tile h-6 motion-reduce:animate-none rounded w-32">
+  <div class="-mx-5 flex gap-5 md:-mx-10 md:px-10 md:scroll-px-10 mt-3 overflow-x-hidden overscroll-x-contain pb-4 pt-1 px-5 scroll-px-5 snap-mandatory snap-x">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-full">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-full">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-full">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-full">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-full">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-full">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-full">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">
+    <div class="shrink-0 sm:w-40 snap-start w-36">
+      <div class="animate-pulse aspect-square bg-tile motion-reduce:animate-none rounded-full">
+      <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none mt-3 rounded w-4/5">"
+`;
+
+exports[`each leaf view is drawn as it is kept > the credit 1`] = `
+"<div class="hidden md:block mt-auto pl-3 pt-6 text-muted">
+  <p class="leading-3 text-11">
+    Made by
+  <div class="flex gap-1 items-center">
+    <p class="font-medium leading-5 text-ink text-xs whitespace-nowrap">
+      Felipe Janer
+    <ul class="flex shrink-0" role="list">
+      <li>
+        <a class="flex focus-ring-inset hover:bg-accent-wash hover:text-ink items-center justify-center rounded-md size-5" href="https://x.com/5h1rU" rel="noopener noreferrer" target="_blank">
+          <span class="sr-only">
+            X: 
+          <span class="sr-only">
+            @5h1rU
+          <svg aria-hidden="true" class="shrink-0 size-3.5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z">
+      <li>
+        <a class="flex focus-ring-inset hover:bg-accent-wash hover:text-ink items-center justify-center rounded-md size-5" href="https://www.linkedin.com/in/felipejaner" rel="noopener noreferrer" target="_blank">
+          <span class="sr-only">
+            LinkedIn: 
+          <span class="sr-only">
+            felipejaner
+          <svg aria-hidden="true" class="shrink-0 size-3.5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065Zm1.782 13.019H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003Z">"
+`;
+
+exports[`each leaf view is drawn as it is kept > the notice, gone 1`] = `
+"<div class="absolute flex inset-x-3 justify-center md:inset-x-6 md:top-6 pointer-events-none top-[calc(env(safe-area-inset-top)+0.75rem)] z-30">
+  <div aria-hidden="true" class="-translate-y-[calc(100%+1.5rem)] backdrop-blur-xl bg-panel/90 border border-line duration-300 ease-settle flex gap-2 items-center max-w-full motion-reduce:translate-y-0 opacity-0 pl-4 pointer-events-none pr-1.5 py-1.5 rounded-2xl shadow-lg text-sm transition-[translate,opacity]" data-stale-notice="gone" inert="">
+    <p class="min-w-0 text-pretty" role="status">
+      You are offline. Showing what loaded earlier.
+    <span class="cursor-pointer focus-ring font-semibold hover:no-underline px-2 py-1.5 rounded-full shrink-0 text-accent text-sm underline underline-offset-2 whitespace-nowrap">
+      Try again
+    <span class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted">
+      <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6.5 6.5 17.5 17.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17.5 6.5 6.5 17.5" stroke-linecap="round" stroke-linejoin="round">"
+`;
+
+exports[`each leaf view is drawn as it is kept > the notice, holding what loaded earlier 1`] = `
+"<div class="absolute flex inset-x-3 justify-center md:inset-x-6 md:top-6 pointer-events-none top-[calc(env(safe-area-inset-top)+0.75rem)] z-30">
+  <div aria-hidden="false" class="backdrop-blur-xl bg-panel/90 border border-line duration-300 ease-settle flex gap-2 items-center max-w-full opacity-100 pl-4 pointer-events-auto pr-1.5 py-1.5 rounded-2xl shadow-lg text-sm transition-[translate,opacity] translate-y-0" data-stale-notice="shown">
+    <p class="min-w-0 text-pretty" role="status">
+      The catalog is not answering. Showing what loaded earlier.
+    <button class="cursor-pointer focus-ring font-semibold hover:no-underline px-2 py-1.5 rounded-full shrink-0 text-accent text-sm underline underline-offset-2 whitespace-nowrap" tabindex="0" type="button">
+      Try again
+    <button aria-label="Dismiss" class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted" tabindex="0" type="button">
+      <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6.5 6.5 17.5 17.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17.5 6.5 6.5 17.5" stroke-linecap="round" stroke-linejoin="round">"
+`;
+
+exports[`each leaf view is drawn as it is kept > the notice, offline 1`] = `
+"<div class="absolute flex inset-x-3 justify-center md:inset-x-6 md:top-6 pointer-events-none top-[calc(env(safe-area-inset-top)+0.75rem)] z-30">
+  <div aria-hidden="false" class="backdrop-blur-xl bg-panel/90 border border-line duration-300 ease-settle flex gap-2 items-center max-w-full opacity-100 pl-4 pointer-events-auto pr-1.5 py-1.5 rounded-2xl shadow-lg text-sm transition-[translate,opacity] translate-y-0" data-stale-notice="shown">
+    <p class="min-w-0 text-pretty" role="status">
+      You are offline.
+    <button aria-label="Dismiss" class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted" tabindex="0" type="button">
+      <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M6.5 6.5 17.5 17.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M17.5 6.5 6.5 17.5" stroke-linecap="round" stroke-linejoin="round">"
+`;
+
+exports[`each leaf view is drawn as it is kept > the page that says the app stopped 1`] = `
+"<main class="antialiased bg-crash-canvas font-sans scheme-dark text-crash-ink">
+  <div class="flex flex-col max-w-140 min-h-dvh mx-auto pb-[max(2rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(clamp(1.5rem,6.5dvh,3.5rem),env(safe-area-inset-top))]">
+    <p class="flex font-bold gap-3 items-center leading-8 text-[1.625rem] text-crash-orchid tracking-tight">
+      <span aria-hidden="true" class="bg-current h-8 mask-[url(/icons/monochrome.svg)] mask-center mask-no-repeat mask-size-[3rem_3rem] ml-1 w-6">
+      Bafle
+    <div class="mb-12 mt-[clamp(2rem,13.5dvh,7.25rem)]">
+      <img alt="" class="h-auto max-w-full mb-5 w-[18.6rem]" src="data:image/png;base64,…">
+      <div role="alert">
+        <h1 class="font-extrabold leading-[1.1] text-[2.625rem] tracking-tight">
+          Bafle stopped.
+        <p class="leading-snug mt-1.5 text-[1.375rem] text-crash-muted">
+          Reload the app to keep listening.
+    <button class="active:brightness-90 bg-crash-orchid cursor-pointer flex focus-visible:outline-2 focus-visible:outline-crash-orchid focus-visible:outline-offset-4 font-semibold gap-2 hover:brightness-95 items-center justify-center min-h-[3.625rem] mt-auto px-5 py-2 rounded-full text-2xl text-crash-canvas tracking-tight w-full" onclick="location.reload()" type="button">
+      <svg aria-hidden="true" class="shrink-0 size-10" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M19 12a7 7 0 1 1-2.05-4.95" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M19 4.5V8h-3.5" stroke-linecap="round" stroke-linejoin="round">
+      Reload Bafle"
+`;
+
+exports[`the navigation is drawn as it is kept > on Home 1`] = `
+"<nav aria-label="Main" class="max-md:h-14 relative" id="main-navigation">
+  <div aria-hidden="true" class="md:hidden pointer-events-none">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-circle left-1.5 minimized:opacity-100 opacity-0 rounded-full shadow-lg size-11 top-1.5">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-surface inset-y-0 left-0 max-md:[clip-path:inset(-2rem_round_4rem)] minimized:[clip-path:inset(0.375rem_calc(100%-3.125rem)_0.375rem_0.375rem_round_2rem)] minimized:opacity-0 right-16 rounded-full shadow-lg">
+    <div class="absolute bg-ink/10 dock-mark inset-y-1 left-1 minimized:opacity-0 opacity-100 rounded-full transform-[translateX(calc(var(--dock-place)*(100%+0.5rem)))] w-[calc((100%-4rem)/4-0.5rem)]" style="--dock-place:0">
+  <ul class="flex h-full md:flex-col md:gap-1 relative" role="list">
+    <li class="basis-0 dock-current dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:transform-[translateX(calc(1.75rem-50%))] p-1">
+      <a aria-busy="false" aria-current="page" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:invisible minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" data-current="" data-marked="" href="/">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[translateY(0.5rem)] minimized:visible size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 11.5 12 4l8 7.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 10v9.5h4.5V15h3v4.5H18V10" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Home
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/new">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.75c.6 2.9 2.2 4.6 3.9 6.4 1.5 1.6 2.6 3.4 2.6 5.6a6.5 6.5 0 0 1-13 0c0-1.9.8-3.5 1.9-4.7.3 1.3 1 2.2 2 2.7-.3-3.6.6-6.9 2.6-10Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20.5a2.75 2.75 0 0 0 2.75-2.75c0-1.4-1-2.3-2.75-4-1.75 1.7-2.75 2.6-2.75 4A2.75 2.75 0 0 0 12 20.5Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          New
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/genres">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Genres
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/radio">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 13.5V20" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.8 15.2a4.5 4.5 0 0 1 0-6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 18a8.5 8.5 0 0 1 0-12" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Radio
+    <li class="flex h-14 items-center justify-center md:block md:h-auto md:ml-0 md:pl-0 md:w-auto ml-auto pl-2 shrink-0 w-16">
+      <a aria-busy="false" class="backdrop-blur-xl bg-panel/85 border border-line data-marked:text-accent dock-search flex focus-ring-inset items-center justify-center md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:transform-[scale(calc(44/56))] pointer-events-auto rounded-full shadow-lg size-14 text-ink touch-manipulation" href="/search">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[scale(calc(56/44))] size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.5 15.5 20 20" stroke-linecap="round" stroke-linejoin="round">
+        <span class="max-md:sr-only md:font-medium md:text-sm">
+          Search
+  <button aria-expanded="false" aria-label="Show navigation" class="absolute cursor-pointer focus-ring hidden left-1.5 minimized:block pointer-events-auto rounded-full size-11 top-1.5 touch-manipulation" data-section="Home" tabindex="0" type="button">"
+`;
+
+exports[`the navigation is drawn as it is kept > on Home, heading for New 1`] = `
+"<nav aria-label="Main" class="max-md:h-14 relative" id="main-navigation">
+  <div aria-hidden="true" class="md:hidden pointer-events-none">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-circle left-1.5 minimized:opacity-100 opacity-0 rounded-full shadow-lg size-11 top-1.5">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-surface inset-y-0 left-0 max-md:[clip-path:inset(-2rem_round_4rem)] minimized:[clip-path:inset(0.375rem_calc(100%-3.125rem)_0.375rem_0.375rem_round_2rem)] minimized:opacity-0 right-16 rounded-full shadow-lg">
+    <div class="absolute bg-ink/10 dock-mark inset-y-1 left-1 minimized:opacity-0 opacity-100 rounded-full transform-[translateX(calc(var(--dock-place)*(100%+0.5rem)))] w-[calc((100%-4rem)/4-0.5rem)]" style="--dock-place:1">
+  <ul class="flex h-full md:flex-col md:gap-1 relative" role="list">
+    <li class="basis-0 dock-current dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:transform-[translateX(calc(1.75rem-50%))] p-1">
+      <a aria-busy="false" aria-current="page" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:invisible minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" data-current="" href="/">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[translateY(0.5rem)] minimized:visible size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 11.5 12 4l8 7.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 10v9.5h4.5V15h3v4.5H18V10" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Home
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="true" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" data-marked="" href="/new">
+        <svg aria-hidden="true" class="md:size-5 motion-reduce:animate-pulse motion-safe:animate-breathe size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.75c.6 2.9 2.2 4.6 3.9 6.4 1.5 1.6 2.6 3.4 2.6 5.6a6.5 6.5 0 0 1-13 0c0-1.9.8-3.5 1.9-4.7.3 1.3 1 2.2 2 2.7-.3-3.6.6-6.9 2.6-10Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20.5a2.75 2.75 0 0 0 2.75-2.75c0-1.4-1-2.3-2.75-4-1.75 1.7-2.75 2.6-2.75 4A2.75 2.75 0 0 0 12 20.5Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          New
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/genres">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Genres
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/radio">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 13.5V20" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.8 15.2a4.5 4.5 0 0 1 0-6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 18a8.5 8.5 0 0 1 0-12" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Radio
+    <li class="flex h-14 items-center justify-center md:block md:h-auto md:ml-0 md:pl-0 md:w-auto ml-auto pl-2 shrink-0 w-16">
+      <a aria-busy="false" class="backdrop-blur-xl bg-panel/85 border border-line data-marked:text-accent dock-search flex focus-ring-inset items-center justify-center md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:transform-[scale(calc(44/56))] pointer-events-auto rounded-full shadow-lg size-14 text-ink touch-manipulation" href="/search">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[scale(calc(56/44))] size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.5 15.5 20 20" stroke-linecap="round" stroke-linejoin="round">
+        <span class="max-md:sr-only md:font-medium md:text-sm">
+          Search
+  <button aria-expanded="false" aria-label="Show navigation" class="absolute cursor-pointer focus-ring hidden left-1.5 minimized:block pointer-events-auto rounded-full size-11 top-1.5 touch-manipulation" data-section="Home" tabindex="0" type="button">"
+`;
+
+exports[`the navigation is drawn as it is kept > on Home, heading for an album 1`] = `
+"<nav aria-label="Main" class="max-md:h-14 relative" id="main-navigation">
+  <div aria-hidden="true" class="md:hidden pointer-events-none">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-circle left-1.5 minimized:opacity-100 opacity-0 rounded-full shadow-lg size-11 top-1.5">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-surface inset-y-0 left-0 max-md:[clip-path:inset(-2rem_round_4rem)] minimized:[clip-path:inset(0.375rem_calc(100%-3.125rem)_0.375rem_0.375rem_round_2rem)] minimized:opacity-0 right-16 rounded-full shadow-lg">
+    <div class="absolute bg-ink/10 dock-mark inset-y-1 left-1 minimized:opacity-0 opacity-100 rounded-full transform-[translateX(calc(var(--dock-place)*(100%+0.5rem)))] w-[calc((100%-4rem)/4-0.5rem)]" style="--dock-place:0">
+  <ul class="flex h-full md:flex-col md:gap-1 relative" role="list">
+    <li class="basis-0 dock-current dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:transform-[translateX(calc(1.75rem-50%))] p-1">
+      <a aria-busy="false" aria-current="page" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:invisible minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" data-current="" data-marked="" href="/">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[translateY(0.5rem)] minimized:visible size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 11.5 12 4l8 7.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 10v9.5h4.5V15h3v4.5H18V10" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Home
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/new">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.75c.6 2.9 2.2 4.6 3.9 6.4 1.5 1.6 2.6 3.4 2.6 5.6a6.5 6.5 0 0 1-13 0c0-1.9.8-3.5 1.9-4.7.3 1.3 1 2.2 2 2.7-.3-3.6.6-6.9 2.6-10Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20.5a2.75 2.75 0 0 0 2.75-2.75c0-1.4-1-2.3-2.75-4-1.75 1.7-2.75 2.6-2.75 4A2.75 2.75 0 0 0 12 20.5Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          New
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/genres">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Genres
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/radio">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 13.5V20" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.8 15.2a4.5 4.5 0 0 1 0-6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 18a8.5 8.5 0 0 1 0-12" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Radio
+    <li class="flex h-14 items-center justify-center md:block md:h-auto md:ml-0 md:pl-0 md:w-auto ml-auto pl-2 shrink-0 w-16">
+      <a aria-busy="false" class="backdrop-blur-xl bg-panel/85 border border-line data-marked:text-accent dock-search flex focus-ring-inset items-center justify-center md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:transform-[scale(calc(44/56))] pointer-events-auto rounded-full shadow-lg size-14 text-ink touch-manipulation" href="/search">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[scale(calc(56/44))] size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.5 15.5 20 20" stroke-linecap="round" stroke-linejoin="round">
+        <span class="max-md:sr-only md:font-medium md:text-sm">
+          Search
+  <button aria-expanded="false" aria-label="Show navigation" class="absolute cursor-pointer focus-ring hidden left-1.5 minimized:block pointer-events-auto rounded-full size-11 top-1.5 touch-manipulation" data-section="Home" tabindex="0" type="button">"
+`;
+
+exports[`the navigation is drawn as it is kept > on New 1`] = `
+"<nav aria-label="Main" class="max-md:h-14 relative" id="main-navigation">
+  <div aria-hidden="true" class="md:hidden pointer-events-none">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-circle left-1.5 minimized:opacity-100 opacity-0 rounded-full shadow-lg size-11 top-1.5">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-surface inset-y-0 left-0 max-md:[clip-path:inset(-2rem_round_4rem)] minimized:[clip-path:inset(0.375rem_calc(100%-3.125rem)_0.375rem_0.375rem_round_2rem)] minimized:opacity-0 right-16 rounded-full shadow-lg">
+    <div class="absolute bg-ink/10 dock-mark inset-y-1 left-1 minimized:opacity-0 opacity-100 rounded-full transform-[translateX(calc(var(--dock-place)*(100%+0.5rem)))] w-[calc((100%-4rem)/4-0.5rem)]" style="--dock-place:1">
+  <ul class="flex h-full md:flex-col md:gap-1 relative" role="list">
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 11.5 12 4l8 7.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 10v9.5h4.5V15h3v4.5H18V10" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Home
+    <li class="basis-0 dock-current dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:transform-[translateX(calc(1.75rem-150%))] p-1">
+      <a aria-busy="false" aria-current="page" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:invisible minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" data-current="" data-marked="" href="/new">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[translateY(0.5rem)] minimized:visible size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.75c.6 2.9 2.2 4.6 3.9 6.4 1.5 1.6 2.6 3.4 2.6 5.6a6.5 6.5 0 0 1-13 0c0-1.9.8-3.5 1.9-4.7.3 1.3 1 2.2 2 2.7-.3-3.6.6-6.9 2.6-10Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20.5a2.75 2.75 0 0 0 2.75-2.75c0-1.4-1-2.3-2.75-4-1.75 1.7-2.75 2.6-2.75 4A2.75 2.75 0 0 0 12 20.5Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          New
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/genres">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Genres
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/radio">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 13.5V20" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.8 15.2a4.5 4.5 0 0 1 0-6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 18a8.5 8.5 0 0 1 0-12" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Radio
+    <li class="flex h-14 items-center justify-center md:block md:h-auto md:ml-0 md:pl-0 md:w-auto ml-auto pl-2 shrink-0 w-16">
+      <a aria-busy="false" class="backdrop-blur-xl bg-panel/85 border border-line data-marked:text-accent dock-search flex focus-ring-inset items-center justify-center md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:transform-[scale(calc(44/56))] pointer-events-auto rounded-full shadow-lg size-14 text-ink touch-manipulation" href="/search">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[scale(calc(56/44))] size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.5 15.5 20 20" stroke-linecap="round" stroke-linejoin="round">
+        <span class="max-md:sr-only md:font-medium md:text-sm">
+          Search
+  <button aria-expanded="false" aria-label="Show navigation" class="absolute cursor-pointer focus-ring hidden left-1.5 minimized:block pointer-events-auto rounded-full size-11 top-1.5 touch-manipulation" data-section="New" tabindex="0" type="button">"
+`;
+
+exports[`the navigation is drawn as it is kept > on Search, come from New 1`] = `
+"<nav aria-label="Main" class="max-md:h-14 relative" id="main-navigation">
+  <div aria-hidden="true" class="md:hidden pointer-events-none">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-circle left-1.5 minimized:opacity-100 opacity-0 rounded-full shadow-lg size-11 top-1.5">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-surface inset-y-0 left-0 max-md:[clip-path:inset(-2rem_round_4rem)] minimized:[clip-path:inset(0.375rem_calc(100%-3.125rem)_0.375rem_0.375rem_round_2rem)] minimized:opacity-0 right-16 rounded-full shadow-lg">
+    <div class="absolute bg-ink/10 dock-mark inset-y-1 left-1 opacity-0 rounded-full transform-[translateX(calc(var(--dock-place)*(100%+0.5rem)))] w-[calc((100%-4rem)/4-0.5rem)]" style="--dock-place:1">
+  <ul class="flex h-full md:flex-col md:gap-1 relative" role="list">
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 11.5 12 4l8 7.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 10v9.5h4.5V15h3v4.5H18V10" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Home
+    <li class="basis-0 dock-current dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:transform-[translateX(calc(1.75rem-150%))] p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:invisible minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/new">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[translateY(0.5rem)] minimized:visible size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.75c.6 2.9 2.2 4.6 3.9 6.4 1.5 1.6 2.6 3.4 2.6 5.6a6.5 6.5 0 0 1-13 0c0-1.9.8-3.5 1.9-4.7.3 1.3 1 2.2 2 2.7-.3-3.6.6-6.9 2.6-10Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20.5a2.75 2.75 0 0 0 2.75-2.75c0-1.4-1-2.3-2.75-4-1.75 1.7-2.75 2.6-2.75 4A2.75 2.75 0 0 0 12 20.5Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          New
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/genres">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Genres
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/radio">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 13.5V20" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.8 15.2a4.5 4.5 0 0 1 0-6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 18a8.5 8.5 0 0 1 0-12" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Radio
+    <li class="flex h-14 items-center justify-center md:block md:h-auto md:ml-0 md:pl-0 md:w-auto ml-auto pl-2 shrink-0 w-16">
+      <a aria-busy="false" aria-current="page" class="backdrop-blur-xl bg-panel/85 border border-line data-marked:text-accent dock-search flex focus-ring-inset items-center justify-center md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:transform-[scale(calc(44/56))] pointer-events-auto rounded-full shadow-lg size-14 text-ink touch-manipulation" data-current="" data-marked="" href="/search?q=daft">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[scale(calc(56/44))] size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.5 15.5 20 20" stroke-linecap="round" stroke-linejoin="round">
+        <span class="max-md:sr-only md:font-medium md:text-sm">
+          Search
+  <button aria-label="Go to New" class="absolute cursor-pointer focus-ring hidden left-1.5 minimized:block pointer-events-auto rounded-full size-11 top-1.5 touch-manipulation" data-section="New" tabindex="0" type="button">"
+`;
+
+exports[`the navigation is drawn as it is kept > on Search, opened at its address 1`] = `
+"<nav aria-label="Main" class="max-md:h-14 relative" id="main-navigation">
+  <div aria-hidden="true" class="md:hidden pointer-events-none">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-circle left-1.5 minimized:opacity-100 opacity-0 rounded-full shadow-lg size-11 top-1.5">
+    <div class="absolute backdrop-blur-xl bg-panel/85 border border-line dock-surface inset-y-0 left-0 max-md:[clip-path:inset(-2rem_round_4rem)] minimized:[clip-path:inset(0.375rem_calc(100%-3.125rem)_0.375rem_0.375rem_round_2rem)] minimized:opacity-0 right-16 rounded-full shadow-lg">
+    <div class="absolute bg-ink/10 dock-mark inset-y-1 left-1 opacity-0 rounded-full transform-[translateX(calc(var(--dock-place)*(100%+0.5rem)))] w-[calc((100%-4rem)/4-0.5rem)]" style="--dock-place:0">
+  <ul class="flex h-full md:flex-col md:gap-1 relative" role="list">
+    <li class="basis-0 dock-current dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:transform-[translateX(calc(1.75rem-50%))] p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:invisible minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[translateY(0.5rem)] minimized:visible size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4 11.5 12 4l8 7.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 10v9.5h4.5V15h3v4.5H18V10" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Home
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/new">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2.75c.6 2.9 2.2 4.6 3.9 6.4 1.5 1.6 2.6 3.4 2.6 5.6a6.5 6.5 0 0 1-13 0c0-1.9.8-3.5 1.9-4.7.3 1.3 1 2.2 2 2.7-.3-3.6.6-6.9 2.6-10Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20.5a2.75 2.75 0 0 0 2.75-2.75c0-1.4-1-2.3-2.75-4-1.75 1.7-2.75 2.6-2.75 4A2.75 2.75 0 0 0 12 20.5Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          New
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/genres">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M4.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 4.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13.5 13.5h6v6h-6v-6Z" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Genres
+    <li class="basis-0 dock-item grow md:basis-auto md:grow-0 md:p-0 min-w-0 minimized:invisible minimized:opacity-0 p-1">
+      <a aria-busy="false" class="data-marked:text-accent duration-200 flex flex-col focus-ring-inset h-full hover:text-ink items-center justify-center keyboard:transition-none! md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:data-marked:text-accent minimized:pointer-events-none minimized:text-ink pointer-events-auto rounded-full text-muted touch-manipulation transition-colors" href="/radio">
+        <svg aria-hidden="true" class="md:size-5 size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 13.5V20" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8.8 15.2a4.5 4.5 0 0 1 0-6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.2 8.8a4.5 4.5 0 0 1 0 6.4" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M6 18a8.5 8.5 0 0 1 0-12" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6a8.5 8.5 0 0 1 0 12" stroke-linecap="round" stroke-linejoin="round">
+        <span class="dock-name font-medium leading-4 md:leading-normal md:text-sm minimized:opacity-0 text-10">
+          Radio
+    <li class="flex h-14 items-center justify-center md:block md:h-auto md:ml-0 md:pl-0 md:w-auto ml-auto pl-2 shrink-0 w-16">
+      <a aria-busy="false" aria-current="page" class="backdrop-blur-xl bg-panel/85 border border-line data-marked:text-accent dock-search flex focus-ring-inset items-center justify-center md:backdrop-blur-none md:bg-transparent md:border-0 md:data-marked:bg-accent-wash md:data-marked:text-accent md:flex-row md:gap-3 md:h-auto md:hover:text-ink md:justify-start md:px-3 md:py-2 md:rounded-lg md:shadow-none md:text-muted md:w-auto minimized:transform-[scale(calc(44/56))] pointer-events-auto rounded-full shadow-lg size-14 text-ink touch-manipulation" data-current="" data-marked="" href="/search?q=daft">
+        <svg aria-hidden="true" class="md:size-5 minimized:transform-[scale(calc(56/44))] size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15.5 15.5 20 20" stroke-linecap="round" stroke-linejoin="round">
+        <span class="max-md:sr-only md:font-medium md:text-sm">
+          Search
+  <button aria-label="Go to Home" class="absolute cursor-pointer focus-ring hidden left-1.5 minimized:block pointer-events-auto rounded-full size-11 top-1.5 touch-manipulation" data-section="Home" tabindex="0" type="button">"
+`;

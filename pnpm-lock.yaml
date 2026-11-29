@@ -176,9 +176,6 @@ catalogs:
     '@cloudflare/workers-types':
       specifier: 5.20261117.1
       version: 5.20261117.1
-    '@effect/platform-browser':
-      specifier: ^4.1.7
-      version: 4.1.7
     '@effect/platform-node':
       specifier: ^4.1.7
       version: 4.1.7
@@ -191,15 +188,6 @@ catalogs:
     '@effect/vitest':
       specifier: ^4.1.7
       version: 4.1.7
-    '@foldkit/oxlint-plugin':
-      specifier: 0.15.4
-      version: 0.15.4
-    '@foldkit/ui':
-      specifier: ^0.170.0
-      version: 0.170.0
-    '@foldkit/vite-plugin':
-      specifier: ^0.29.1
-      version: 0.29.1
     '@tailwindcss/vite':
       specifier: ^4.1.18
       version: 4.3.5
@@ -209,15 +197,9 @@ catalogs:
     alchemy:
       specifier: 2.0.0-beta.87
       version: 2.0.0-beta.87
-    clsx:
-      specifier: ^2.1.1
-      version: 2.1.1
     effect:
       specifier: ^4.1.7
       version: 4.1.7
-    foldkit:
-      specifier: ^0.170.0
-      version: 0.170.0
     playwright:
       specifier: 1.63.0
       version: 1.63.0
@@ -246,7 +228,6 @@ overrides:
 
 patchedDependencies:
   '@effect/ui@0.0.0': 7e14adbccd4ff13756d1016835d89c244d6da60499e8697642ec5b8398170ad9
-  foldkit@0.170.0: 446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1
 
 importers:
 
@@ -257,7 +238,7 @@ importers:
         version: 2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2))(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2))(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(ws@8.23.0))(effect@4.1.7)(typescript@7.0.2)
       '@alchemy.run/domain':
         specifier: 'catalog:'
-        version: 2.0.0-beta.87(b4212e38d76aa7edf65a80eaabb376cd)
+        version: 2.0.0-beta.87(33a7303bc321b5c6d9c2719e280f3932)
       '@bafle/domain':
         specifier: workspace:*
         version: link:packages/domain
@@ -280,21 +261,9 @@ importers:
       '@cloudflare/workers-types':
         specifier: 'catalog:'
         version: 5.20261117.1
-      '@effect/platform-browser':
-        specifier: 'catalog:'
-        version: 4.1.7(effect@4.1.7)
       '@effect/platform-node':
         specifier: 'catalog:'
         version: 4.1.7(effect@4.1.7)(redis@6.3.1)
-      '@foldkit/oxlint-plugin':
-        specifier: 'catalog:'
-        version: 0.15.4(effect@4.1.7)
-      '@foldkit/vite-plugin':
-        specifier: 'catalog:'
-        version: 0.29.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(foldkit@0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7))(redis@6.3.1)
-      foldkit:
-        specifier: 'catalog:'
-        version: 0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7)
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -309,7 +278,7 @@ importers:
     dependencies:
       '@alchemy.run/domain':
         specifier: 'catalog:'
-        version: 2.0.0-beta.87(b4212e38d76aa7edf65a80eaabb376cd)
+        version: 2.0.0-beta.87(33a7303bc321b5c6d9c2719e280f3932)
       alchemy:
         specifier: 'catalog:'
         version: 2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2))(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(ws@8.23.0)
@@ -334,7 +303,7 @@ importers:
         version: 2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2))(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2))(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(ws@8.23.0))(effect@4.1.7)(typescript@7.0.2)
       '@alchemy.run/domain':
         specifier: 'catalog:'
-        version: 2.0.0-beta.87(b4212e38d76aa7edf65a80eaabb376cd)
+        version: 2.0.0-beta.87(33a7303bc321b5c6d9c2719e280f3932)
       '@bafle/domain':
         specifier: workspace:*
         version: link:../domain
@@ -365,34 +334,22 @@ importers:
     dependencies:
       '@alchemy.run/domain':
         specifier: 'catalog:'
-        version: 2.0.0-beta.87(b4212e38d76aa7edf65a80eaabb376cd)
+        version: 2.0.0-beta.87(33a7303bc321b5c6d9c2719e280f3932)
       '@bafle/domain':
         specifier: workspace:*
         version: link:../domain
-      '@effect/platform-browser':
-        specifier: 'catalog:'
-        version: 4.1.7(effect@4.1.7)
       '@effect/ui':
         specifier: 'catalog:'
         version: https://pkg.pr.new/Effect-TS/ui/@effect/ui@dec1ca9(patch_hash=7e14adbccd4ff13756d1016835d89c244d6da60499e8697642ec5b8398170ad9)(effect@4.1.7)
       '@effect/ui-kit':
         specifier: 'catalog:'
         version: https://pkg.pr.new/Effect-TS/ui/@effect/ui-kit@dec1ca9(@effect/ui@https://pkg.pr.new/Effect-TS/ui/@effect/ui@dec1ca9(patch_hash=7e14adbccd4ff13756d1016835d89c244d6da60499e8697642ec5b8398170ad9)(effect@4.1.7))(effect@4.1.7)
-      '@foldkit/ui':
-        specifier: 'catalog:'
-        version: 0.170.0(effect@4.1.7)(foldkit@0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7))
       alchemy:
         specifier: 'catalog:'
         version: 2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2))(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(ws@8.23.0)
-      clsx:
-        specifier: 'catalog:'
-        version: 2.1.1
       effect:
         specifier: 'catalog:'
         version: 4.1.7
-      foldkit:
-        specifier: 'catalog:'
-        version: 0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7)
       thumbhash:
         specifier: 'catalog:'
         version: 0.1.1
@@ -400,9 +357,6 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.1.7(effect@4.1.7)(vitest@5.1.1)
-      '@foldkit/vite-plugin':
-        specifier: 'catalog:'
-        version: 0.29.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(foldkit@0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7))(redis@6.3.1)
       '@tailwindcss/vite':
         specifier: 'catalog:'
         version: 4.3.5(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))
@@ -685,17 +639,6 @@ packages:
     peerDependencies:
       effect: ^4.1.2
 
-  '@effect/platform-browser@4.1.7':
-    resolution: {integrity: sha512-fvEGHHgsr4mJsLYkF+vCv+Uv5s1YtBzlUqcg5TNzxVA8WXEAkbOh4v/h1551VhtVai/3h0Pq9fkpJ1duBTxTnw==}
-    peerDependencies:
-      effect: ^4.1.7
-
-  '@effect/platform-node-shared@4.1.5':
-    resolution: {integrity: sha512-JzlrYe4uKaBFTWihBRXo2pDjkUVB39kQpKdGfXdbp7Co5sKT8hbcjOmdB5pg/WOYESdGTddd3fxD4lwlZELbZQ==}
-    engines: {node: '>=22.19.0'}
-    peerDependencies:
-      effect: ^4.1.5
-
   '@effect/platform-node-shared@4.1.7':
     resolution: {integrity: sha512-EDnlB5zL6EW0ahVAeQAUtpuMHc/0yruMLKBsX3nC4Zn3PuG4McWv2A6Rvdk2OUSFM/OFTCclt3sKWNCvk3pEUw==}
     engines: {node: '>=22.19.0'}
@@ -891,34 +834,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@floating-ui/core@1.8.0':
-    resolution: {integrity: sha512-0CIZ5itps/8x7BG8dEIhs53BvCUH2PCoogtakwRTut+Arm58sJooJ0AuZhLw2HJYIR5cMLNPBSS728sPho2khQ==}
-
-  '@floating-ui/dom@1.8.0':
-    resolution: {integrity: sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg==}
-
-  '@floating-ui/utils@0.2.12':
-    resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
-
-  '@foldkit/oxlint-plugin@0.15.4':
-    resolution: {integrity: sha512-qBFoApW7UAn5gu2GWyhL5lwyQpD9scCwESJOWQ3uC3h1oVnpToDmlCvFNC3HmfNZjQUxcGSwvWtL9LOB+ECyjg==}
-    engines: {node: '>=20.19.0 || >=22.12.0'}
-
-  '@foldkit/ui@0.170.0':
-    resolution: {integrity: sha512-OU6eDVwweFCUA8wsURIBoUptvohD1J7Xs+n+kRJT7h1vmqwajf8h6yu5PljntNrpi6QiRohjqR/sZt3fWSC65A==}
-    engines: {node: '>=18.0.0'}
-    peerDependencies:
-      effect: ~4.1.0
-      foldkit: '>=0.167.0'
-
-  '@foldkit/vite-plugin@0.29.1':
-    resolution: {integrity: sha512-PYErA63nqfF4dn/exAkbHKzxHekqG2Q0pMGaT5ss6XnTfFglo11Cr6A3rDTE664IwaQ8GEXQQftCnX5Vzmb14g==}
-    engines: {node: '>=22.19.0'}
-    peerDependencies:
-      effect: ~4.1.0
-      foldkit: '>=0.167.0'
-      vite: ^8.0.0
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1354,10 +1269,6 @@ packages:
 
   '@oxlint/plugins@1.94.0':
     resolution: {integrity: sha512-YT6htikBOBQ00XDxZpRZLZ0anEDo7h9s4+YvjRU0/Ng/cLd0D6SZQ3tsms4g/GDer/z8UKlegC5iptEfyRXJcw==}
-    engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
-
-  '@oxlint/plugins@1.95.0':
-    resolution: {integrity: sha512-wb81nObfxWVASxtMQknyL4A387XDVuSIgpL1/wlhWzGpWLAGMzEvI+xWXJ242Bk8qqAmgDwG6ejetKnLISTGGw==}
     engines: {node: ^12.22.0 || ^14.17.0 || >=16.0.0}
 
   '@polka/url@1.0.0-next.29':
@@ -2114,10 +2025,6 @@ packages:
     resolution: {integrity: sha512-k7ndgKhwoQveBL+/1tqGJYNz097I7WOvwbmmU2AR5+magtbjPWQTS1C5vzGkBC8Ym8UWRzfKUzUUqFLypY4Q+w==}
     engines: {node: '>=20'}
 
-  clsx@2.1.1:
-    resolution: {integrity: sha512-eYm0QWBtUrBWZWG0d386OGAw16Z995PiOVo2B7bjWSbHedGl5e0ZWaq65kOGgUSNesEIDkB9ISbTg/JK9dhCZA==}
-    engines: {node: '>=6'}
-
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
 
@@ -2132,11 +2039,6 @@ packages:
   dom-accessibility-api@0.5.16:
     resolution: {integrity: sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg==}
 
-  effect-oxlint@0.4.0:
-    resolution: {integrity: sha512-IA3ihFKGK0JoZVSPPgPP58988jj4PZ5/asFOhaSYHwDyRRRbkBJn7FX8RiPi++MFpXQvb+3fQpKdPzOvUK9xPQ==}
-    peerDependencies:
-      effect: ^4.0.0
-
   effect@4.1.7:
     resolution: {integrity: sha512-8QUe2XO3auHF5r7+bfIDWxyXlLA0sso4Sia1QYP+vrYA7qb3sq1u2eJmhyXGmKc8yZ+TY2SNxPozeMdyKmWing==}
 
@@ -2150,10 +2052,6 @@ packages:
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
     engines: {node: '>=0.12'}
-
-  entities@9.0.0:
-    resolution: {integrity: sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==}
-    engines: {node: '>=20.19.0'}
 
   es-module-lexer@2.3.2:
     resolution: {integrity: sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==}
@@ -2188,13 +2086,6 @@ packages:
 
   flatted@3.4.4:
     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
-
-  foldkit@0.170.0:
-    resolution: {integrity: sha512-H/MRQe/IZ/LqpgPi+Zy1S1OXQ8o12e2S/6U+phQu3WmoHSm7Vase/dEnOvrq9YZfqxK44/oVq6wE9oqXzEIaig==}
-    engines: {node: '>=20.19.0'}
-    peerDependencies:
-      '@effect/platform-browser': ~4.1.0
-      effect: ~4.1.0
 
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
@@ -2357,9 +2248,6 @@ packages:
         optional: true
       vite-plus:
         optional: true
-
-  parse5@8.1.1:
-    resolution: {integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==}
 
   pathe@2.0.3:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
@@ -2525,14 +2413,6 @@ packages:
       '@vitest/browser-webdriverio':
         optional: true
       playwright:
-        optional: true
-
-  vitefu@1.1.4:
-    resolution: {integrity: sha512-qbEIDswfXH3x3IYRMScl/bf1AVW0dn7Z8qkr7g7nohkusfuC7tcFa7t5EoTOz60AunosLM9sDrDjHxsX+Up+CQ==}
-    peerDependencies:
-      vite: ^3.0.0 || ^4.0.0 || ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
-    peerDependenciesMeta:
-      vite:
         optional: true
 
   vitest@5.1.1:
@@ -2706,14 +2586,13 @@ snapshots:
       effect: 4.1.7
       rolldown: 1.2.16
 
-  '@alchemy.run/domain@2.0.0-beta.87(b4212e38d76aa7edf65a80eaabb376cd)':
+  '@alchemy.run/domain@2.0.0-beta.87(33a7303bc321b5c6d9c2719e280f3932)':
     dependencies:
       alchemy: 2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2))(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(ws@8.23.0)
       effect: 4.1.7
     optionalDependencies:
       '@alchemy.run/cloudflare': 2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2))(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(alchemy@2.0.0-beta.87(@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2))(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(ws@8.23.0))(effect@4.1.7)(typescript@7.0.2)
       '@distilled.cloud/cloudflare': 1.0.0-rc.20(effect@4.1.7)
-      foldkit: 0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7)
 
   '@alchemy.run/frontend-frameworks@2.0.0-beta.87(@effect/platform-node@4.1.7(effect@4.1.7)(redis@6.3.1))(@types/node@26.6.6)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(typescript@7.0.2)':
     dependencies:
@@ -2821,19 +2700,6 @@ snapshots:
       '@distilled.cloud/aws4signer': 1.0.0-rc.20(effect@4.1.7)
       '@distilled.cloud/core': 1.0.0-rc.20(effect@4.1.7)
       effect: 4.1.7
-
-  '@effect/platform-browser@4.1.7(effect@4.1.7)':
-    dependencies:
-      effect: 4.1.7
-
-  '@effect/platform-node-shared@4.1.5(effect@4.1.7)':
-    dependencies:
-      '@types/ws': 8.18.2
-      effect: 4.1.7
-      ws: 8.23.0
-    transitivePeerDependencies:
-      - bufferutil
-      - utf-8-validate
 
   '@effect/platform-node-shared@4.1.7(effect@4.1.7)':
     dependencies:
@@ -2955,44 +2821,6 @@ snapshots:
 
   '@esbuild/win32-x64@0.28.2':
     optional: true
-
-  '@floating-ui/core@1.8.0':
-    dependencies:
-      '@floating-ui/utils': 0.2.12
-
-  '@floating-ui/dom@1.8.0':
-    dependencies:
-      '@floating-ui/core': 1.8.0
-      '@floating-ui/utils': 0.2.12
-
-  '@floating-ui/utils@0.2.12': {}
-
-  '@foldkit/oxlint-plugin@0.15.4(effect@4.1.7)':
-    dependencies:
-      effect-oxlint: 0.4.0(effect@4.1.7)
-    transitivePeerDependencies:
-      - effect
-
-  '@foldkit/ui@0.170.0(effect@4.1.7)(foldkit@0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7))':
-    dependencies:
-      '@floating-ui/dom': 1.8.0
-      effect: 4.1.7
-      foldkit: 0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7)
-
-  '@foldkit/vite-plugin@0.29.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(effect@4.1.7)(foldkit@0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7))(redis@6.3.1)':
-    dependencies:
-      '@effect/platform-node': 4.1.7(effect@4.1.7)(redis@6.3.1)
-      '@effect/platform-node-shared': 4.1.5(effect@4.1.7)
-      effect: 4.1.7
-      foldkit: 0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7)
-      magic-string: 1.4.5
-      vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)'
-      vitefu: 1.1.4(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))
-      ws: 8.23.0
-    transitivePeerDependencies:
-      - bufferutil
-      - redis
-      - utf-8-validate
 
   '@img/colour@1.1.0': {}
 
@@ -3240,8 +3068,6 @@ snapshots:
     optional: true
 
   '@oxlint/plugins@1.94.0': {}
-
-  '@oxlint/plugins@1.95.0': {}
 
   '@polka/url@1.0.0-next.29': {}
 
@@ -3730,8 +3556,6 @@ snapshots:
       strip-ansi: 7.2.0
       wrap-ansi: 9.0.2
 
-  clsx@2.1.1: {}
-
   convert-source-map@2.0.0: {}
 
   dequal@2.0.3: {}
@@ -3739,11 +3563,6 @@ snapshots:
   detect-libc@2.1.2: {}
 
   dom-accessibility-api@0.5.16: {}
-
-  effect-oxlint@0.4.0(effect@4.1.7):
-    dependencies:
-      '@oxlint/plugins': 1.95.0
-      effect: 4.1.7
 
   effect@4.1.7: {}
 
@@ -3756,8 +3575,6 @@ snapshots:
 
   entities@7.0.1:
     optional: true
-
-  entities@9.0.0: {}
 
   es-module-lexer@2.3.2: {}
 
@@ -3805,12 +3622,6 @@ snapshots:
   fflate@0.8.3: {}
 
   flatted@3.4.4: {}
-
-  foldkit@0.170.0(patch_hash=446ac536d9f936c5f6d7a2d76e222f4234b67b905652cd0b4ce29484185bbbe1)(@effect/platform-browser@4.1.7(effect@4.1.7))(effect@4.1.7):
-    dependencies:
-      '@effect/platform-browser': 4.1.7(effect@4.1.7)
-      effect: 4.1.7
-      parse5: 8.1.1
 
   fsevents@2.3.3:
     optional: true
@@ -3955,10 +3766,6 @@ snapshots:
       '@oxlint/binding-win32-ia32-msvc': 1.94.0
       '@oxlint/binding-win32-x64-msvc': 1.94.0
       vite-plus: 1.8.0(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/ui@5.1.1)(esbuild@0.28.2)(happy-dom@21.0.4)(jiti@2.7.0)(playwright@1.63.0)(typescript@7.0.2)(yaml@2.9.1)
-
-  parse5@8.1.1:
-    dependencies:
-      entities: 9.0.0
 
   pathe@2.0.3: {}
 
@@ -4215,10 +4022,6 @@ snapshots:
       - utf-8-validate
       - vue-tsc
       - yaml
-
-  vitefu@1.1.4(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)):
-    optionalDependencies:
-      vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)'
 
   vitest@5.1.1(@types/node@26.6.6)(@vitest/browser-playwright@5.1.1)(@vitest/browser-preview@5.1.1)(@vitest/ui@5.1.1)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(happy-dom@21.0.4):
     dependencies:

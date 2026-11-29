@@ -1,14 +1,7 @@
 import { resolve } from "node:path";
-import { foldkit } from "@foldkit/vite-plugin";
 import { defineConfig, mergeConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 import app from "./vite.config.ts";
-
-/** Where the pictures a test is held to are kept: beside it, or, for the app drawn by Effect UI, beside the Foldkit app's test of the same name. */
-const picturesOf = (testFileDirectory: string, testFileName: string): string =>
-  testFileDirectory === "test/ui" && testFileName.endsWith(".visual.test.ts")
-    ? "test/visual"
-    : testFileDirectory;
 
 // Every test runs in a real browser, the one the app is drawn in: there is no
 // stand-in for a document. The app is built for the tests as it is built to
@@ -18,34 +11,16 @@ const picturesOf = (testFileDirectory: string, testFileName: string): string =>
 export default mergeConfig(
   app,
   defineConfig({
-    // NOTE: the Foldkit app is no longer what is built (`vite.config.ts`),
-    // and its tests are run until it is deleted, so what it is built with is
-    // said here: its plugin, its entry, and Effect's barrels by hand. The
-    // plugin excludes foldkit from pre-bundling, so foldkit's bare imports of
-    // the barrels are never found. Without them in the pre-bundle Vite would
-    // serve a second copy of Effect next to the app's.
-    plugins: [foldkit()],
-    optimizeDeps: {
-      entries: ["src/entry.ts"],
-      include: [
-        "effect",
-        "effect/Function",
-        "effect/http",
-        "@effect/platform-browser",
-        // NOTE: what only a test imports is not found as Vite starts with
-        // nothing bundled yet, as in CI. Found while the tests run, it is
-        // bundled then and the page is reloaded under them, and
-        // `@effect/ui/testing` goes on with another copy of it:
-        // `Story.check` could then generate nothing.
-        "effect/Arbitrary",
-      ],
-    },
+    // NOTE: what only a test imports is not found as Vite starts with nothing
+    // bundled yet, as in CI. Found while the tests run, it is bundled then and
+    // the page is reloaded under them, and `@effect/ui/testing` goes on with
+    // another copy of it: `Story.check` could then generate nothing.
+    optimizeDeps: { include: ["effect/Arbitrary"] },
     test: {
       // NOTE: the name heads this package's report in the summary of a CI
       // run, where every package's tests write one.
       name: "web",
       include: ["test/**/*.test.ts"],
-      setupFiles: ["./test/vitest-setup.ts"],
       browser: {
         enabled: true,
         headless: true,
@@ -77,11 +52,6 @@ export default mergeConfig(
         // apart, so it compares with pictures of its own, in a folder git
         // leaves out (`local`): a Linux machine's would otherwise bear the
         // very names of CI's and be drawn over them.
-        //
-        // NOTE: a test that looks at the app under `test/ui` (the app drawn
-        // by Effect UI) is held to the pictures of the same name under
-        // `test/visual`: the two drivers of the move share one folder of
-        // pictures, and the second compares with what the first drew.
         expect: {
           toMatchScreenshot: {
             comparatorName: "pixelmatch",
@@ -98,7 +68,7 @@ export default mergeConfig(
             }) =>
               resolve(
                 root,
-                picturesOf(testFileDirectory, testFileName),
+                testFileDirectory,
                 screenshotDirectory,
                 process.env.GITHUB_ACTIONS === "true" ? "" : "local",
                 testFileName,

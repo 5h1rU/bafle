@@ -6,12 +6,6 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
       "port": 1337
-    },
-    {
-      "name": "bafle-dev-ui",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["--filter", "@bafle/web", "dev:ui"],
-      "port": 5183
     }
   ]
 }
