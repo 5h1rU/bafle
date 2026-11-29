@@ -494,10 +494,9 @@ Rules for every step:
       - A track played before can be queued again, and Previous then finds it both behind and to come. The Foldkit app does the same, and both key the queue's rows by occurrence, so nothing was changed.
       - `vitest.config.ts` has Vite bundle `effect/Arbitrary` as it starts. Only `invariant.test.ts` imports it, so with nothing bundled yet, as in CI, Vite found it while the tests ran and reloaded the page under them, and `Story.check` could generate nothing. On a Mac whose Vite had it already, it passed.
       - Checked on the Mac and in the arm64 build of CI's image. On the Mac, what fails is the seven pictures of menus and the popover known to differ there (steps 10, 11, 15 and 16). In CI's image, with nothing bundled yet, every test under `test/ui` but the pictures passes. Of its 137 pictures, all match but `album-phone-dark`, `island-phone-dark`, `island-docked-phone` and `home-phone-dark`, which fail there and pass in CI.
+      - CI passes the whole suite, with nothing bundled yet, all 137 pictures and the walker among it. Vite did not reload the page. In the arm64 container the whole suite stalled before `effect/Arbitrary` was declared (an iframe not ready within 60 s), and was run in parts after that, without the Foldkit app's tests.
     - Left:
-      - Real CI on the commit.
       - The first full run on a Mac with nothing bundled yet failed tests that press real keys or the mouse (in `audioEngine`, `documentGestures`, `queueReorder` or `details.play`) with "Frame was detached", without this step's new test files too, and not once Vite had its bundle. The cause was not looked for, and it was not tried again once `effect/Arbitrary` was declared.
-      - The whole web suite at once, with nothing bundled yet, stalled in the arm64 container before `effect/Arbitrary` was declared (an iframe not ready within 60 s). It was run there in two parts after that, the Foldkit app's tests not among them.
       - The checks on a phone of steps 15, 16 and 17.
 19. **The switch.** Not before spike 5c's check on an iPhone has passed.
     - `pnpm build` and the deploy build the UI entry: `index.html` and `vite.config.ts` point at `src/ui/entry.ts`, and the service worker's shell list follows.
