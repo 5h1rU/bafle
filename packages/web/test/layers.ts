@@ -17,6 +17,7 @@ import type { CatalogClient } from "../src/queries/asking.ts";
 import { MicrotaskScheduler } from "../src/scheduler.ts";
 import * as DocumentGestures from "../src/services/DocumentGestures.ts";
 import * as MediaSession from "../src/services/MediaSession.ts";
+import * as Preferences from "../src/services/Preferences.ts";
 import { channel } from "../src/services/streams.ts";
 import {
   allGenres,
@@ -332,11 +333,13 @@ export const makeEngineFake = (): EngineFake => {
   };
 };
 
-// THE SYSTEM'S MEDIA CONTROLS, AND THE DOCUMENT'S GESTURES
+// THE SYSTEM'S MEDIA CONTROLS, THE DOCUMENT'S GESTURES, AND WHAT THE DEVICE KEEPS
 
 export const makeMediaSessionFake = MediaSession.makeFake;
 
 export const makeDocumentGesturesFake = DocumentGestures.makeFake;
+
+export const makePreferencesFake = Preferences.makeFake;
 
 // ALL OF THEM
 
@@ -346,11 +349,13 @@ export interface Fakes {
   readonly engine: EngineFake;
   readonly mediaSession: MediaSession.MediaSessionFake;
   readonly gestures: DocumentGestures.DocumentGesturesFake;
+  readonly preferences: Preferences.PreferencesFake;
   readonly layer: Layer.Layer<
     | Domain.Api.ClientKey<"ListenerApi">
     | AudioEngine
     | MediaSession.MediaSession
     | DocumentGestures.DocumentGestures
+    | Preferences.Preferences
   >;
 }
 
@@ -360,12 +365,20 @@ export const makeFakes = (script: CatalogScript = WORKING_CATALOG): Fakes => {
   const engine = makeEngineFake();
   const mediaSession = makeMediaSessionFake();
   const gestures = makeDocumentGesturesFake();
+  const preferences = makePreferencesFake();
   return {
     catalog,
     engine,
     mediaSession,
     gestures,
-    layer: Layer.mergeAll(catalog.layer, engine.layer, mediaSession.layer, gestures.layer),
+    preferences,
+    layer: Layer.mergeAll(
+      catalog.layer,
+      engine.layer,
+      mediaSession.layer,
+      gestures.layer,
+      preferences.layer,
+    ),
   };
 };
 

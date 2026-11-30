@@ -4,6 +4,7 @@ import * as Option from "effect/Option";
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { coverTransitionName } from "../src/components/Artwork.ts";
+import { THEMES } from "../src/theme/themes.ts";
 import { SEARCH_FIELD_ID } from "../src/view/documentIds.ts";
 import {
   allGenres,
@@ -27,7 +28,7 @@ import { type Played, played } from "./played.ts";
 // WHAT IS ON SCREEN, PLAYED
 
 // What the shell draws round the pages and says of them, in the real document:
-// the navigation and what it marks, who made the app, what is said to
+// the navigation and what it marks, Settings and what is chosen there, what is said to
 // assistive technology, the notice, the pages kept behind the one on screen,
 // the name each cover travels under, and Search's results kept behind a search
 // that could not be asked: what no scene of one component can draw. Where the
@@ -68,6 +69,22 @@ const chooseOn = (
     yield* app.rest;
   });
 
+/** Takes the choice called `name`, in Settings. */
+const choose = (app: Played, name: string): Effect.Effect<void> =>
+  Effect.gen(function* () {
+    const radio = Array.from(app.container.querySelectorAll<HTMLElement>('[role="radio"]')).find(
+      (each) => each.textContent === name,
+    );
+    if (radio === undefined) throw new Error(`Settings offers no ${name}`);
+    radio.click();
+    yield* app.rest;
+  });
+
+/** What is chosen in the group of Settings that the heading `headingId` names. */
+const chosenIn = (app: Played, headingId: string): string | null | undefined =>
+  app.container.querySelector(`[aria-labelledby="${headingId}"] [aria-checked="true"]`)
+    ?.textContent;
+
 const chooseOnNew = (app: Played, trackId: string, action: string): Effect.Effect<void> =>
   chooseOn(app, "new-page", trackId, action);
 
@@ -94,13 +111,37 @@ describe("the shell", () => {
       }),
     ));
 
-  test("says who made it beside the navigation, with links that open beside the app", () =>
-    played("/", homeOnly, (app) =>
+  test("leads to Settings from the foot of the navigation's column and from Home's head, each a link", () =>
+    played("/", everySection, (app) =>
+      Effect.gen(function* () {
+        const row = app.find("header #settings-row");
+        expect(row?.getAttribute("href")).toBe("/settings");
+        expect(row?.closest("nav")).toBeNull();
+        expect(row?.getAttribute("aria-current")).toBeNull();
+        const control = app.find("#home-page #settings-control");
+        expect(control?.getAttribute("href")).toBe("/settings");
+        expect(control?.getAttribute("aria-label")).toBe("Settings");
+        // Home alone has the cog: another section's head has none.
+        yield* app.press(item("/new"));
+        expect(app.find("#new-page")).toBeDefined();
+        expect(app.find("#settings-control")).toBeUndefined();
+
+        yield* app.press("#settings-row");
+        expect(app.history.entries().at(-1)).toBe("/settings");
+        expect(textOf(app, "#settings-page h1")).toBe("Settings");
+        expect(app.says()).toBe("Showing Settings");
+        expect(document.title).toBe("Settings · Bafle");
+        expect(app.find("header #settings-row")?.getAttribute("aria-current")).toBe("page");
+        // No item of the menu is the page on screen.
+        expect(app.container.querySelectorAll('nav a[aria-current="page"]')).toHaveLength(0);
+      }),
+    ));
+
+  test("Settings says who made the app at its foot, with links that open beside the app", () =>
+    played("/settings", homeOnly, (app) =>
       Effect.sync(() => {
-        expect(textOf(app, "header")).toContain("Made by");
-        const links = Array.from(app.container.querySelectorAll("header a")).filter(
-          (link) => link.closest("nav") === null,
-        );
+        expect(textOf(app, "#settings-page")).toContain("Made byFelipe Janer");
+        const links = Array.from(app.container.querySelectorAll("#settings-page a"));
         expect(links.map((link) => link.getAttribute("href"))).toEqual([
           "https://x.com/5h1rU",
           "https://www.linkedin.com/in/felipejaner",
@@ -109,19 +150,50 @@ describe("the shell", () => {
           expect(link.getAttribute("target")).toBe("_blank");
           expect(link.getAttribute("rel")).toBe("noopener noreferrer");
         }
+        // The author comes last: the language and the theme stand over them.
+        const headings = Array.from(app.container.querySelectorAll("#settings-page h2"));
+        expect(headings.map((heading) => heading.textContent)).toEqual([
+          "Language",
+          "Theme",
+          "Made by",
+        ]);
       }),
     ));
 
-  test("Home alone has the control that opens the same words, which go with it", () =>
-    played("/", everySection, (app) =>
+  test("the language chosen in Settings is spoken at once, kept on the device and said on the document", () =>
+    played("/settings", homeOnly, (app) =>
       Effect.gen(function* () {
-        expect(app.find("#about-button")?.getAttribute("aria-expanded")).toBe("false");
-        yield* app.press("#about-button");
-        expect(app.find("#about-button")?.getAttribute("aria-expanded")).toBe("true");
-        yield* app.press(item("/new"));
-        expect(app.find("#new-page")).toBeDefined();
-        expect(app.find("#about-button")).toBeUndefined();
-        expect(app.model().aboutOpen).toBe(false);
+        yield* Effect.addFinalizer(() => Effect.sync(() => (document.documentElement.lang = "en")));
+        expect(chosenIn(app, "settings-language")).toBe("English");
+        yield* choose(app, "Español");
+        expect(chosenIn(app, "settings-language")).toBe("Español");
+        expect(textOf(app, "#settings-page h1")).toBe("Ajustes");
+        expect(textOf(app, "header #settings-row")).toBe("Ajustes");
+        expect(document.title).toBe("Ajustes · Bafle");
+        expect(document.documentElement.lang).toBe("es");
+        expect(app.fakes.preferences.kept).toEqual([{ language: "es" }]);
+        // And a page drawn after it is in it too.
+        yield* app.press(item("/"));
+        expect(app.find("#home-page #settings-control")?.getAttribute("aria-label")).toBe(
+          "Ajustes",
+        );
+      }),
+    ));
+
+  test("the theme chosen in Settings is said on the document, which is drawn in it, and kept on the device", () =>
+    played("/settings", homeOnly, (app) =>
+      Effect.gen(function* () {
+        yield* Effect.addFinalizer(() =>
+          Effect.sync(() => document.documentElement.removeAttribute("data-theme")),
+        );
+        expect(chosenIn(app, "settings-theme")).toBe("Aubergine");
+        yield* choose(app, "Mango Tango");
+        expect(chosenIn(app, "settings-theme")).toBe("Mango Tango");
+        expect(document.documentElement.getAttribute("data-theme")).toBe("MangoTango");
+        expect(app.fakes.preferences.kept).toEqual([{ theme: "MangoTango" }]);
+        // Each theme's picture says its own palette, whatever the page's is.
+        const swatches = Array.from(app.container.querySelectorAll("#settings-page [data-theme]"));
+        expect(swatches.map((swatch) => swatch.getAttribute("data-theme"))).toEqual(THEMES);
       }),
     ));
 

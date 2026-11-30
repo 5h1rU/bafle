@@ -2,12 +2,12 @@ import { describe, test } from "vite-plus/test";
 import * as Scenarios from "./scenarios.ts";
 import type { Scenario } from "./scenarios.ts";
 import type { Scheme, ScreenName } from "./frame.ts";
-import { appLooksAs, pressed, stoppedLooksAs } from "./draw.ts";
+import { appLooksAs, chosen, stoppedLooksAs } from "./draw.ts";
 
 // THE SECTIONS, LOOKED AT
 
-// Each section, an address with no page and the page that says the app
-// stopped, each held to the picture kept under its name. What is on screen is
+// Each section, Settings in each theme, an address with no page and the page
+// that says the app stopped, each held to the picture kept under its name. What is on screen is
 // reached by its scenario (`scenarios.ts`).
 
 type Picture = Readonly<{
@@ -48,13 +48,6 @@ const PICTURES: ReadonlyArray<Picture> = [
     screen: "Phone",
   },
   {
-    name: "home-about-phone",
-    title: "Home with who made the app open",
-    scenario: Scenarios.home,
-    screen: "Phone",
-    arrange: pressed("About Bafle"),
-  },
-  {
     name: "home-album-opening-phone",
     title: "Home with a tile's page on its way",
     scenario: Scenarios.albumOpening,
@@ -83,6 +76,55 @@ const PICTURES: ReadonlyArray<Picture> = [
     title: "Home showing what it loaded earlier, on a desktop",
     scenario: Scenarios.homeStale,
     screen: "Desktop",
+  },
+  {
+    name: "settings-phone",
+    title: "Settings on a phone",
+    scenario: Scenarios.settings,
+    screen: "Phone",
+  },
+  {
+    name: "settings-desktop",
+    title: "Settings on a desktop",
+    scenario: Scenarios.settings,
+    screen: "Desktop",
+  },
+  {
+    name: "settings-phone-dark",
+    title: "Settings on the dark page",
+    scenario: Scenarios.settings,
+    screen: "Phone",
+    scheme: "dark",
+  },
+  {
+    name: "settings-mango-tango-phone",
+    title: "Settings with Mango Tango chosen: the page is drawn in it",
+    scenario: Scenarios.settings,
+    screen: "Phone",
+    arrange: chosen("Mango Tango"),
+  },
+  {
+    name: "settings-deep-ocean-desktop-dark",
+    title: "Settings with Deep Ocean chosen, on the dark page, on a desktop",
+    scenario: Scenarios.settings,
+    screen: "Desktop",
+    scheme: "dark",
+    arrange: chosen("Deep Ocean"),
+  },
+  {
+    name: "settings-volcanic-phone-dark",
+    title: "Settings with Volcanic chosen, on the dark page",
+    scenario: Scenarios.settings,
+    screen: "Phone",
+    scheme: "dark",
+    arrange: chosen("Volcanic"),
+  },
+  {
+    name: "settings-spanish-phone",
+    title: "Settings with Spanish chosen: the app speaks it",
+    scenario: Scenarios.settings,
+    screen: "Phone",
+    arrange: chosen("Español"),
   },
   { name: "new-phone", title: "New on a phone", scenario: Scenarios.newMusic, screen: "Phone" },
   {

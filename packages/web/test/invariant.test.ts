@@ -15,12 +15,16 @@ import {
   AppNoDeps,
   AskAhead,
   FocusElement,
+  KeepLanguage,
+  KeepTheme,
   LetGoOfBrowserDrawing,
   LetGoOfSearchField,
   MeasureReturnedPage,
   OpenPage,
   PaintSystemBar,
+  PaintTheme,
   RefreshPage,
+  SayLanguage,
   ScrollPageToTop,
   WaitForTypingPause,
   WaitToClearQueued,
@@ -111,6 +115,7 @@ const routes: ReadonlyArray<AppRoute> = [
   AppRoute.Search({ search: { q: "a" } }),
   AppRoute.Search({ search: { q: "a " } }),
   AppRoute.NotFound({ params: { "*": "nowhere" } }),
+  AppRoute.Settings(),
   ...trackRoutes,
   AppRoute.Album({ params: { albumId: album.id } }),
   missingAlbum,
@@ -155,7 +160,8 @@ const happenings = (model: AppModel): ReadonlyArray<AppMessage> => {
     AppMessage.ClickedTryAgain(),
     AppMessage.ClickedDismissStaleNotice(),
     AppMessage.ClickedShowNavigation(),
-    AppMessage.RequestedOpenAbout(),
+    AppMessage.ChoseLanguage({ language: "es" }),
+    AppMessage.ChoseTheme({ theme: "DeepOcean" }),
     AppMessage.RequestedOpenRowMenu({ menuId: "New-tr-1" }),
     AppMessage.RequestedCloseRowMenu(),
     AppMessage.QueuedRowTrack({ from: "New", track, place: "Next" }),
@@ -192,7 +198,9 @@ const isExpanded = (model: AppModel): boolean =>
 
 /** Whether a page needs nothing of the catalog. */
 const needsNothing = (route: AppRoute): boolean =>
-  route._tag === "NotFound" || (route._tag === "Search" && searchedTerm(route) === undefined);
+  route._tag === "NotFound" ||
+  route._tag === "Settings" ||
+  (route._tag === "Search" && searchedTerm(route) === undefined);
 
 const holds = (model: AppModel, route: AppRoute): boolean =>
   needsNothing(route) || model.held[addressOf(route)] === true;
@@ -281,10 +289,8 @@ const oversteppedByShell = (
   const hasMoved = !isSamePage(before.route, after.route);
   return [
     [
-      "a menu, and what Home's control opened, go with their page",
-      !hasMoved ||
-        (isExpanded(before) && isExpanded(after)) ||
-        (after.openRowMenu === null && !after.aboutOpen),
+      "a menu goes with its page",
+      !hasMoved || (isExpanded(before) && isExpanded(after)) || after.openRowMenu === null,
     ],
     [
       "playing moves the screen only to keep an expanded player on the track it holds",
@@ -381,6 +387,10 @@ describe("the shell", () => {
           [PaintSystemBar, { success: noop }],
           [LetGoOfBrowserDrawing, { success: noop }],
           [LetGoOfSearchField, { success: noop }],
+          [KeepLanguage, {}],
+          [KeepTheme, {}],
+          [SayLanguage, { success: noop }],
+          [PaintTheme, { success: noop }],
         ],
         invariant: ({ model, pending }) => {
           reached.add(model.route._tag).add(model.awaiting._tag);

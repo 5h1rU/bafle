@@ -146,7 +146,7 @@ describe("the mark (How it looks and installs, 8)", () => {
       Effect.gen(function* () {
         asOnThePage(app.container);
         yield* Effect.promise(givesWay);
-        yield* app.press("#home-page button:not(#about-button)");
+        yield* app.press("#home-page button");
         expect(app.says()).toBe("Loading Home");
         expect(getComputedStyle(mark).display).toBe("none");
       }),
@@ -257,19 +257,21 @@ test("the bar a phone draws opens on the mark's ground, and then takes the one t
     "(prefers-color-scheme: light)",
     "(prefers-color-scheme: dark)",
   ]);
-  // The mark's two grounds, as its style has them: light, and then dark.
-  const markGrounds = Array.from(
-    (launchPage.querySelector("head > style")?.textContent ?? "").matchAll(/background: (#\w+)/g),
-    ([, ground]) => ground,
-  );
-  expect(colours.map((colour) => colour.content)).toEqual(markGrounds);
+  // The mark's two grounds, as its style has them for the mark's own theme:
+  // light, and then dark.
+  const launchStyle = launchPage.querySelector("head > style")?.textContent ?? "";
+  const said = (name: string): string | undefined =>
+    new RegExp(`:root \\{[^}]*--${name}: (#\\w+);`).exec(launchStyle)?.[1];
+  expect(colours.map((colour) => colour.content)).toEqual([
+    said("launch-ground"),
+    said("launch-ground-dark"),
+  ]);
   document.head.append(...colours);
   const pageGrounds = colours.map((colour) => colour.dataset["canvas"]);
-  // The ground of the app's pages, as its style sheet has it: light, and then dark.
-  expect(pageGrounds).toEqual(
-    Array.from(styles.matchAll(/--color-canvas: (#\w+)/g), ([, ground]) => ground),
-  );
-  expect(pageGrounds).toHaveLength(2);
+  // The ground of the app's pages: light, and then dark, where it is the mark's.
+  expect(pageGrounds).toEqual([said("launch-canvas"), said("launch-ground-dark")]);
+  // And the light one is the app's own, as its style sheet has it.
+  expect(pageGrounds[0]).toBe(/--color-canvas: (#\w+)/.exec(styles)?.[1]);
   await Effect.runPromise(PaintSystemBar.make({}).effect);
   expect(colours.map((colour) => colour.content)).toEqual(pageGrounds);
   colours.forEach((colour) => colour.remove());

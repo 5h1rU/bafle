@@ -15,7 +15,10 @@ import { AppRoute, tidiedAddress } from "./routes.ts";
 import { MicrotaskScheduler } from "./scheduler.ts";
 import * as DocumentGestures from "./services/DocumentGestures.ts";
 import * as MediaSession from "./services/MediaSession.ts";
+import * as Preferences from "./services/Preferences.ts";
+import { paintTheme } from "./theme/themes.ts";
 import { makeViewTransition } from "./viewTransitions.ts";
+import { sayLanguage } from "./words/languages.ts";
 
 // The browser entry of the app, named by `index.html`. It mounts the shell,
 // provides the platform's Layers and registers the service worker, and defines
@@ -69,14 +72,16 @@ const Observed = import.meta.env.PROD
 /**
  * What the app's Commands, Mounts and Subscriptions are given for the life
  * of the page: the catalog's client, the one audio element (playback rule
- * 4), the system's controls for a player, the document's gestures, and the
- * Tracer and what stands under it (`Observed`).
+ * 4), the system's controls for a player, the document's gestures, what the
+ * listener chose in Settings, as their device keeps it, and the Tracer and
+ * what stands under it (`Observed`).
  */
 const resources = Layer.mergeAll(
   CatalogConnection,
   HtmlAudioEngine.layer,
   MediaSession.layer,
   DocumentGestures.layer,
+  Preferences.layer,
   Observed,
 );
 
@@ -171,6 +176,27 @@ const tidyAddress = (): void => {
   if (tidied !== given) history.replaceState(history.state, "", `${tidied}${location.hash}`);
 };
 
+/**
+ * What the shell starts from: the route the browser is at, and the language
+ * and the theme the listener chose another day, which the document is told
+ * of here, before the shell draws anything in them.
+ *
+ * NOTE: the page has said the theme already, before its first paint
+ * (index.html). It is said again from what the app itself read, so the two
+ * cannot differ: a name the page took from the storage that no theme has
+ * gives way to the mark's.
+ */
+const shellProps = Effect.gen(function* () {
+  const { route } = yield* Router.props(AppRoute);
+  const { language, theme } = yield* Effect.flatMap(
+    Preferences.Preferences,
+    ({ preferred }) => preferred,
+  );
+  sayLanguage(language);
+  paintTheme(theme);
+  return { route, initialLanguage: language, initialTheme: theme };
+});
+
 const root = document.getElementById("root");
 
 if (root !== null) {
@@ -182,7 +208,7 @@ if (root !== null) {
   // app provides its own, `MicrotaskScheduler`), hot reload and what the
   // devtools do to a root (`DevLog`).
   const Main = Layer.effectDiscard(
-    Renderer.mount(App, Router.props(AppRoute), root, {
+    Renderer.mount(App, shellProps, root, {
       // NOTE: shown in the shell's place when the shell itself fails: the page
       // that says the app stopped (`components/Crash.ts`).
       fallback: (_failure, h) => CrashFallback(h),

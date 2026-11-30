@@ -30,7 +30,9 @@
     <!-- The colour a phone draws its own bar in, over the installed app: the ground of what is
          under it, so the two are one surface, light or dark. The page opens on the mark, so
          that is its ground at first; once the app has a page of its own to show, each takes the
-         page's ground, which it carries here (`PaintSystemBar` in src/App.ts). -->
+         page's ground, which it carries here (`PaintSystemBar` in src/App.ts). These are
+         Aubergine's, the theme of a listener who has chosen none: another theme's are written
+         over them before anything is drawn, by the script under the mark's style. -->
     <meta
       name="theme-color"
       media="(prefers-color-scheme: light)"
@@ -198,14 +200,134 @@
          something of its own to show, not when the app first draws: that first drawing is only
          placeholders, and the mark stands over them. -->
     <style>
+      /* What each theme says for what stands outside the app, before the app's style sheet is
+         there: the ground the mark stands on and the mark's own colour, light and dark, and the
+         ground of the app's pages on the light page (on the dark one it is the mark's ground).
+         They are the theme's own colours, as src/theme/palettes.css has them: its wash, its
+         deepest and its canvas, and its dark canvas. Both are written by one script
+         (scripts/palettes.mjs, `pnpm palettes`), and a test holds the two to each other. */
+      /* palettes: written by scripts/palettes.mjs */
+      :root {
+        --launch-ground: #efdfec;
+        --launch-mark: #46203f;
+        --launch-canvas: #fbf7fa;
+        --launch-ground-dark: #160f15;
+        --launch-mark-dark: #efdfec;
+      }
+      :root[data-theme="AuroraNight"] {
+        --launch-ground: #e3e2f8;
+        --launch-mark: #242d53;
+        --launch-canvas: #f4faf7;
+        --launch-ground-dark: #0f111a;
+        --launch-mark-dark: #e3e2f8;
+      }
+      :root[data-theme="MangoTango"] {
+        --launch-ground: #f6dfd3;
+        --launch-mark: #53172c;
+        --launch-canvas: #faf9f1;
+        --launch-ground-dark: #1b0d11;
+        --launch-mark-dark: #f6dfd3;
+      }
+      :root[data-theme="Watermelon"] {
+        --launch-ground: #f8ddde;
+        --launch-mark: #003b1f;
+        --launch-canvas: #fcf7f7;
+        --launch-ground-dark: #08150d;
+        --launch-mark-dark: #f8ddde;
+      }
+      :root[data-theme="SeaGlass"] {
+        --launch-ground: #cfebe8;
+        --launch-mark: #03373c;
+        --launch-canvas: #f7f9f8;
+        --launch-ground-dark: #0a1315;
+        --launch-mark-dark: #cfebe8;
+      }
+      :root[data-theme="NeonCitrus"] {
+        --launch-ground: #d0ece7;
+        --launch-mark: #003549;
+        --launch-canvas: #f8f9f2;
+        --launch-ground-dark: #06141a;
+        --launch-mark-dark: #d0ece7;
+      }
+      :root[data-theme="DesertSand"] {
+        --launch-ground: #f7ded6;
+        --launch-mark: #4d2115;
+        --launch-canvas: #faf8f5;
+        --launch-ground-dark: #190e0b;
+        --launch-mark-dark: #f7ded6;
+      }
+      :root[data-theme="LilacHaze"] {
+        --launch-ground: #e2e2f8;
+        --launch-mark: #29285c;
+        --launch-canvas: #f9f8fa;
+        --launch-ground-dark: #0f101d;
+        --launch-mark-dark: #e2e2f8;
+      }
+      :root[data-theme="CoralReef"] {
+        --launch-ground: #f8dde0;
+        --launch-mark: #4e193a;
+        --launch-canvas: #fbf7f6;
+        --launch-ground-dark: #1a0d14;
+        --launch-mark-dark: #f8dde0;
+      }
+      :root[data-theme="DeepOcean"] {
+        --launch-ground: #dae5f9;
+        --launch-mark: #1a2c5d;
+        --launch-canvas: #f6f9fa;
+        --launch-ground-dark: #0c111d;
+        --launch-mark-dark: #dae5f9;
+      }
+      :root[data-theme="MatchaLatte"] {
+        --launch-ground: #dbead6;
+        --launch-mark: #173820;
+        --launch-canvas: #f9f8f6;
+        --launch-ground-dark: #0c140e;
+        --launch-mark-dark: #dbead6;
+      }
+      :root[data-theme="CottonCandy"] {
+        --launch-ground: #e9e0f5;
+        --launch-mark: #3a2254;
+        --launch-canvas: #fdf6fa;
+        --launch-ground-dark: #140f1b;
+        --launch-mark-dark: #e9e0f5;
+      }
+      :root[data-theme="Volcanic"] {
+        --launch-ground: #f8ded9;
+        --launch-mark: #303030;
+        --launch-canvas: #fdf8f2;
+        --launch-ground-dark: #131111;
+        --launch-mark-dark: #f8ded9;
+      }
+      :root[data-theme="TropicalPunch"] {
+        --launch-ground: #f2ddec;
+        --launch-mark: #382356;
+        --launch-canvas: #faf9f1;
+        --launch-ground-dark: #130f1b;
+        --launch-mark-dark: #f2ddec;
+      }
+      :root[data-theme="SteelSky"] {
+        --launch-ground: #d8e6f9;
+        --launch-mark: #263044;
+        --launch-canvas: #f8f8f9;
+        --launch-ground-dark: #0f1217;
+        --launch-mark-dark: #d8e6f9;
+      }
+      :root[data-theme="RoseGold"] {
+        --launch-ground: #f8dddd;
+        --launch-mark: #4b202d;
+        --launch-canvas: #faf8f7;
+        --launch-ground-dark: #190e11;
+        --launch-mark-dark: #f8dddd;
+      }
+      /* palettes: end */
       #splash {
         position: fixed;
         inset: 0;
         z-index: 100;
         display: none;
         place-items: center;
-        background: #efdfec;
-        color: #46203f;
+        background: var(--launch-ground);
+        color: var(--launch-mark);
         visibility: hidden;
         opacity: 0;
         pointer-events: none;
@@ -266,11 +388,41 @@
       }
       @media (prefers-color-scheme: dark) {
         #splash {
-          background: #160f15;
-          color: #efdfec;
+          background: var(--launch-ground-dark);
+          color: var(--launch-mark-dark);
         }
       }
     </style>
+    <!-- The theme the listener chose (Settings), said on the document before anything is drawn:
+         the mark stands on that theme's ground, and the bar a phone draws is that ground too.
+         The app says it again as it starts, and whenever another is chosen (`paintTheme` in
+         src/theme/themes.ts, which this is written after and a test holds it to). A browser
+         that refuses its storage, or one that kept a name no theme has, is left as it is. -->
+    <script>
+      (function () {
+        try {
+          var theme = localStorage.getItem("bafle:theme");
+          if (!theme) return;
+          var root = document.documentElement;
+          root.setAttribute("data-theme", theme);
+          var said = getComputedStyle(root);
+          var colours = document.querySelectorAll('meta[name="theme-color"][data-canvas]');
+          for (var at = 0; at < colours.length; at += 1) {
+            var isDark = colours[at].media.indexOf("dark") >= 0;
+            var ground = said
+              .getPropertyValue(isDark ? "--launch-ground-dark" : "--launch-ground")
+              .trim();
+            var canvas = said
+              .getPropertyValue(isDark ? "--launch-ground-dark" : "--launch-canvas")
+              .trim();
+            if (ground && canvas) {
+              colours[at].setAttribute("data-canvas", canvas);
+              colours[at].content = ground;
+            }
+          }
+        } catch (refused) {}
+      })();
+    </script>
     <link href="/src/styles.css" rel="stylesheet" />
     <title>Bafle</title>
   </head>

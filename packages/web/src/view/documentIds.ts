@@ -20,6 +20,7 @@ export const PAGE_IDS: Readonly<Record<AppRoute["_tag"], string>> = {
   Playlist: "playlist-page",
   Genre: "genre-page",
   Station: "station-page",
+  Settings: "settings-page",
   NotFound: "not-found-page",
 };
 

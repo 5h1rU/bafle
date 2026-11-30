@@ -1,9 +1,7 @@
 // WHO MADE THE APP
 
-// The app says who made it, and where they are found. Beside the page, where
-// the navigation is a column, that stands at the column's foot
-// (`components/Credit.ts`). On a narrow screen there is no such column, and
-// Home has a control at its head that opens the same words.
+// The app says who made it, and where they are found: at the foot of
+// Settings (`pages/SettingsPage.ts`).
 
 export const AUTHOR = "Felipe Janer";
 

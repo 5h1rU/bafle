@@ -238,7 +238,7 @@ describe("a first page that could not be reached", () => {
         expect(app.model().launch).toBe("Launched");
         expect(app.model().refused["/"]).toBe("Unreachable");
         expect(reads(app.catalog)).toEqual(["HomeFeed"]);
-        app.container.querySelector<HTMLElement>("#home-page button:not(#about-button)")?.click();
+        app.container.querySelector<HTMLElement>("#home-page button")?.click();
         yield* app.wait("3 seconds");
         expect(app.model().refused["/"]).toBe("Unreachable");
         expect(reads(app.catalog)).toEqual(["HomeFeed", "HomeFeed"]);

@@ -27,19 +27,19 @@ import { startWhenSeen, transitionsJustMade } from "./view/seenStart.ts";
 import { CatalogError, Unreachable } from "./catalog/CatalogError.ts";
 import { coverTransitionName, pictureFlightName } from "./components/Artwork.ts";
 import { CRASH_TITLE, Crash } from "./components/Crash.ts";
-import { Credit } from "./components/Credit.ts";
 import { DockNavigation } from "./components/DockNavigation.ts";
 import { reason } from "./components/Feedback.ts";
 import { MarkIcon } from "./components/Icon.ts";
 import { Notice, type NoticeOf, type NoticeReason } from "./components/Notice.ts";
 import { pageTitleIdOf } from "./components/Page.ts";
+import { SETTINGS_CONTROL_ID, SETTINGS_ROW_ID, SettingsRow } from "./components/SettingsLink.ts";
 import { GenresPage } from "./pages/GenresPage.ts";
 import { HomePage } from "./pages/HomePage.ts";
 import { NewPage } from "./pages/NewPage.ts";
 import { AlbumPage } from "./pages/AlbumPage.ts";
 import { ArtistPage } from "./pages/ArtistPage.ts";
 import { GenrePage } from "./pages/GenrePage.ts";
-import { NOT_FOUND_TITLE, NotFoundPage } from "./pages/NotFoundPage.ts";
+import { NotFoundPage } from "./pages/NotFoundPage.ts";
 import { PageStatus } from "./pages/PageStatus.ts";
 import { PlaylistPage } from "./pages/PlaylistPage.ts";
 import { StationPage } from "./pages/StationPage.ts";
@@ -54,6 +54,7 @@ import {
 } from "./pages/rows.ts";
 import { RadioPage } from "./pages/RadioPage.ts";
 import { SearchPage, TYPING_PAUSE } from "./pages/SearchPage.ts";
+import { SettingsPage } from "./pages/SettingsPage.ts";
 import type { SectionProps } from "./pages/section.ts";
 import { CloseReason, Reach } from "./kit/Sheet.ts";
 import { ExpandedPlayer } from "./player/ExpandedPlayer.ts";
@@ -86,11 +87,16 @@ import {
   searchFieldDrags,
   wentDown,
 } from "./services/DocumentGestures.ts";
+import { Preferences } from "./services/Preferences.ts";
+import { CANVAS_ATTRIBUTE, DEFAULT_THEME, Theme, paintTheme } from "./theme/themes.ts";
 import { NAVIGATION_ID, SEARCH_FIELD_ID, pageIdOf } from "./view/documentIds.ts";
 import { firstPicturesOf } from "./view/firstPictures.ts";
 import { type Presence, TILE_ATTRIBUTES, TRACK_ROW_ATTRIBUTE } from "./view/layout.ts";
 import { preparePictures } from "./view/pictures.ts";
 import { QueuePlace } from "./view/track.ts";
+import { LanguageProvider } from "./words/LanguageProvider.ts";
+import { DEFAULT_LANGUAGE, Language, sayLanguage } from "./words/languages.ts";
+import { type Words, wordsOf } from "./words/words.ts";
 
 // THE SHELL
 
@@ -160,7 +166,18 @@ const PlayerSheet = Schema.Struct({
 /** The sheet as it enters the document: whole, brought on screen by the island growing into it. */
 const SHEET_ENTERING: typeof PlayerSheet.Type = { reach: "Whole", dismissedByKeyboard: false };
 
-const AppProps = Schema.Struct({ route: AppRoute });
+/**
+ * What the shell starts from: the route the browser is at, and what the
+ * listener chose in Settings another day, read off their device as the app
+ * is mounted (`entry.ts`). Each is a seed: the shell copies it into its Model
+ * and holds it from then on. Without them the app speaks English in the
+ * mark's theme, as a test's does.
+ */
+const AppProps = Schema.Struct({
+  route: AppRoute,
+  initialLanguage: Schema.optionalKey(Language),
+  initialTheme: Schema.optionalKey(Theme),
+});
 
 export const AppModel = Schema.Struct({
   /** The route whose page is on screen. It is the URL too, but while an `Arrival` is awaited. */
@@ -202,8 +219,10 @@ export const AppModel = Schema.Struct({
   inputMethod: InputMethod,
   /** The navigation at the foot of a narrow screen: whole, or drawn back to its circle. */
   navigation: Schema.Literals(["Open", "Minimized"]),
-  /** Whether what Home's control opens, who made the app, is open. */
-  aboutOpen: Schema.Boolean,
+  /** The language the app speaks, which the listener chooses in Settings. */
+  language: Language,
+  /** The theme the app is drawn in, which the listener chooses in Settings: the document says it (`PaintTheme`). */
+  theme: Theme,
   /** The id of the row's menu that is open, if one is: one at a time, on the page on screen. */
   openRowMenu: Schema.NullOr(Schema.String),
   /**
@@ -234,8 +253,10 @@ export const AppMessage = UiSchema.TaggedEnum({
   ClickedTryAgain: {},
   ClickedDismissStaleNotice: {},
   ClickedShowNavigation: {},
-  RequestedOpenAbout: {},
-  RequestedCloseAbout: {},
+  /** Another language was chosen, in Settings. */
+  ChoseLanguage: { language: Language },
+  /** Another theme was chosen, in Settings. */
+  ChoseTheme: { theme: Theme },
   RequestedOpenRowMenu: { menuId: Schema.String },
   RequestedCloseRowMenu: {},
   ChoseRowAction: { from: Schema.String, track: TrackSummary, action: RowPageAction },
@@ -434,6 +455,10 @@ type AppCommand =
   | ReturnType<typeof WaitForTypingPause.make>
   | ReturnType<typeof LetGoOfSearchField.make>
   | ReturnType<typeof WaitToClearQueued.make>
+  | ReturnType<typeof KeepLanguage.make>
+  | ReturnType<typeof KeepTheme.make>
+  | ReturnType<typeof SayLanguage.make>
+  | ReturnType<typeof PaintTheme.make>
   | ReturnType<typeof pushed>
   | ReturnType<typeof replaced>
   | ReturnType<typeof wentBack>
@@ -535,8 +560,10 @@ const focusRow = (pageId: string, trackId: string) =>
  * album: the row whose menu it was asked from, else its tile on a shelf.
  * Back from an artist or a playlist it is the tile, the only way to either,
  * and so it is back from a genre, on Genres, and from a station, on Radio.
- * A page of one thing takes it itself. Search gives it to its field, ready
- * to be typed into.
+ * Back from Settings it is the way there: the cog on Home, where a narrow
+ * screen draws it, or else the row at the foot of the navigation's column.
+ * A page of one thing takes it itself, and so does Settings. Search gives it
+ * to its field, ready to be typed into.
  */
 const focusOn = (
   model: AppModel,
@@ -574,6 +601,17 @@ const focusOn = (
     if (left._tag === "Station" && entered._tag === "Radio") {
       return tile("Station", left.params.stationId);
     }
+    if (left._tag === "Settings") {
+      // NOTE: the cog is only drawn on a narrow screen, and a thing not
+      // drawn cannot hold the focus: the row takes it then (`focusWhenShown`).
+      return [
+        FocusElement.make({
+          selector: `#${pageId} #${SETTINGS_CONTROL_ID}`,
+          orElse: `#${SETTINGS_ROW_ID}`,
+          preventScroll: true,
+        }),
+      ];
+    }
   }
   if (entered._tag === "Search") return [focusSearchField()];
   return isSection(entered) || entered._tag === "NotFound"
@@ -584,8 +622,7 @@ const focusOn = (
 /**
  * A page takes the screen. The focus follows, unless the screen only moved
  * within the page. A section the listener chose shows the navigation whole:
- * they have just used it. What Home's control opened goes with Home, and a
- * row's menu with its list.
+ * they have just used it. A row's menu goes with its list.
  */
 const showPage =
   (route: AppRoute, entrance: Entrance): Step =>
@@ -597,7 +634,6 @@ const showPage =
     if (isSamePage(model.route, route)) return done(shown);
     return giving(
       evolve(shown, {
-        aboutOpen: false,
         openRowMenu: null,
         navigation: entrance === "Arriving" && isSection(route) ? "Open" : shown.navigation,
       }),
@@ -1200,8 +1236,21 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
             }),
           );
     },
-    RequestedOpenAbout: () => done(evolve(model, { aboutOpen: true })),
-    RequestedCloseAbout: () => done(evolve(model, { aboutOpen: false })),
+    // NOTE: what is chosen is the Model's at once, so the page is drawn in
+    // it in this very frame; it is then kept on the device and said on the
+    // document, each by a Command of its own.
+    ChoseLanguage: ({ language }) =>
+      language === model.language
+        ? done(model)
+        : giving(
+            evolve(model, { language }),
+            KeepLanguage.make({ language }),
+            SayLanguage.make({ language }),
+          ),
+    ChoseTheme: ({ theme }) =>
+      theme === model.theme
+        ? done(model)
+        : giving(evolve(model, { theme }), KeepTheme.make({ theme }), PaintTheme.make({ theme })),
     RequestedOpenRowMenu: ({ menuId }) => done(evolve(model, { openRowMenu: menuId })),
     RequestedCloseRowMenu: () => done(evolve(model, { openRowMenu: null })),
     ChoseRowAction: ({ from, track, action }) => chooseFromRow(model, from, track, action),
@@ -1343,6 +1392,7 @@ export const routeArtwork = (route: AppRoute): string | undefined =>
     Genres: () => undefined,
     Radio: () => undefined,
     Search: () => undefined,
+    Settings: () => undefined,
     NotFound: () => undefined,
   });
 
@@ -1372,6 +1422,10 @@ export const QUEUE_COLUMN_CLOSES = "queue-column-closes";
  * The queue's column comes in from the side it stands on, and goes back off
  * it. The page beside it changes width in the one frame, and the island goes
  * to its new place with the column.
+ *
+ * Settings is reached from the navigation's column on a desktop's screen, as
+ * a section is, so going there and leaving it is a change of place; on a
+ * compact one it is opened from Home's head, a step deeper.
  *
  * Nothing is drawn moving for the keys, nor for a window made wider or
  * narrower, nor for a change within one page.
@@ -1408,7 +1462,9 @@ export const transitionOf = (
   if (isSamePage(before.route, after.route)) return undefined;
   const behind = wayBackOn(before.trail);
   const returning = behind !== undefined && isSamePage(behind, after.route);
-  if (isSection(after.route) && (isSection(before.route) || !returning)) return [SWITCH_SECTION];
+  const isPlace = (route: AppRoute): boolean =>
+    isSection(route) || (route._tag === "Settings" && after.screen === "Desktop");
+  if (isPlace(after.route) && (isPlace(before.route) || !returning)) return [SWITCH_SECTION];
   const artwork = routeArtwork(returning ? before.route : after.route);
   return [returning ? CLOSE_DETAIL : OPEN_DETAIL, ...(artwork === undefined ? [] : [artwork])];
 };
@@ -1715,9 +1771,6 @@ export const MeasureReturnedPage = Command.make(
     ),
 );
 
-/** Marks the colour a `theme-color` carries for the page's own ground. */
-const CANVAS_ATTRIBUTE = "data-canvas";
-
 /**
  * Gives the bar a phone draws over the installed app the ground of the
  * app's pages, once the mark the app opened on has given way to the first
@@ -1746,6 +1799,52 @@ export const LetGoOfBrowserDrawing = Command.make("LetGoOfBrowserDrawing", {}, (
     afterPaint,
     Effect.sync(() => document.documentElement.removeAttribute(SHOWN_BY_BROWSER_ATTRIBUTE)),
   ).pipe(Effect.as(Component.noop)),
+);
+
+// WHAT THE LISTENER CHOSE IN SETTINGS
+
+/** Keeps the language the listener chose on their device, so the app opens in it (`services/Preferences.ts`). */
+export class KeepLanguage extends Command.Service<KeepLanguage>()("app/KeepLanguage", {
+  args: { language: Language },
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Preferences,
+      (preferences) =>
+        ({ language }) =>
+          preferences.keepLanguage(language),
+    ),
+  );
+}
+
+/** Keeps the theme the listener chose on their device, so the app opens in it. */
+export class KeepTheme extends Command.Service<KeepTheme>()("app/KeepTheme", {
+  args: { theme: Theme },
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      Preferences,
+      (preferences) =>
+        ({ theme }) =>
+          preferences.keepTheme(theme),
+    ),
+  );
+}
+
+/** Says on the document which language the app now speaks (`sayLanguage` in `words/languages.ts`). */
+export const SayLanguage = Command.make(
+  "SayLanguage",
+  { args: { language: Language } },
+  ({ language }) => Effect.sync(() => sayLanguage(language)).pipe(Effect.as(Component.noop)),
+);
+
+/**
+ * Says on the document which theme the app is now drawn in, which the
+ * palettes' sheet reads, and gives the bar a phone draws that theme's ground
+ * (`paintTheme` in `theme/themes.ts`).
+ */
+export const PaintTheme = Command.make("PaintTheme", { args: { theme: Theme } }, ({ theme }) =>
+  Effect.sync(() => paintTheme(theme)).pipe(Effect.as(Component.noop)),
 );
 
 // MOUNTS
@@ -1812,29 +1911,13 @@ const UnlockSound = Mount.make("UnlockSound", {}, (_element: HTMLElement) =>
 
 const APP_NAME = "Bafle";
 
-/** What each kind of page is called by the shell. */
-const PAGE_NAMES: Readonly<Record<AppRoute["_tag"], string>> = {
-  Home: "Home",
-  New: "New",
-  Genres: "Genres",
-  Radio: "Radio",
-  Search: "Search",
-  Track: "Song",
-  Album: "Album",
-  Artist: "Artist",
-  Playlist: "Playlist",
-  Genre: "Genre",
-  Station: "Station",
-  NotFound: NOT_FOUND_TITLE,
-};
-
 /**
  * What a page is called by the shell, in what is said of it and in the
  * document's title. A page of one thing is called by its kind here, and
  * gives the document the thing's own title once it is on screen
  * (`titleOnScreen` in `pages/detail.ts`), which the shell's template wraps.
  */
-const pageName = (route: AppRoute): string => PAGE_NAMES[route._tag];
+const pageName = (words: Words, route: AppRoute): string => words.pages[route._tag];
 
 /** What is said of the page on screen: the words, and the page of one thing whose title says it instead. */
 type PageStatusOf = Readonly<{ words: string; shown: AppRoute | null }>;
@@ -1862,12 +1945,12 @@ const maybeAnnouncedDestination = (model: AppModel): AppRoute | undefined => {
  * named after the thing: the track's by the player that holds it, and any
  * other by what its query holds (`PageStatus`).
  */
-const pageStatus = (model: AppModel, { session }: Player): PageStatusOf => {
+const pageStatus = (model: AppModel, words: Words, { session }: Player): PageStatusOf => {
   const onScreen = model.route;
   const isPlaying = (route: AppRoute): boolean =>
     route._tag === "Track" && route.params.trackId === session?.current.id;
   const nameOf = (route: AppRoute): string =>
-    session !== null && isPlaying(route) ? session.current.title : pageName(route);
+    session !== null && isPlaying(route) ? session.current.title : pageName(words, route);
   const says = (words: string): PageStatusOf => ({ words, shown: null });
 
   const announced = maybeAnnouncedDestination(model);
@@ -2195,12 +2278,28 @@ const PlainTrack = (
  * that is not there. Each is drawn while it is on screen and gone once it
  * leaves.
  */
-const PassingPlace = (h: Html.H<AppMessage>, model: AppModel, { session }: Player) => {
+const PassingPlace = (
+  h: Html.H<AppMessage>,
+  model: AppModel,
+  words: Words,
+  { session }: Player,
+) => {
   const route = model.route;
-  const isPassing = route._tag === "Track" || route._tag === "NotFound";
+  const isPassing =
+    route._tag === "Track" || route._tag === "Settings" || route._tag === "NotFound";
   return PagePlace(h, "Passing", isPassing ? "OnScreen" : "Kept").children(
     session !== null && isPlayerExpanded(model) ? Expanded(h, model, session) : undefined,
     route._tag === "Track" && !isPlayerExpanded(model) ? PlainTrack(h, model, route) : undefined,
+    // NOTE: Settings asks nothing of the catalog and keeps nothing, so it is
+    // drawn as it takes the screen: what it shows is the shell's own.
+    route._tag === "Settings"
+      ? SettingsPage(h, words, {
+          language: model.language,
+          theme: model.theme,
+          onLanguage: (language) => AppMessage.ChoseLanguage({ language }),
+          onTheme: (theme) => AppMessage.ChoseTheme({ theme }),
+        })
+      : undefined,
     route._tag === "NotFound"
       ? NotFoundPage(h, addressOf(route), (link) => AppMessage.ClickedLink({ route: link }))
       : undefined,
@@ -2213,18 +2312,10 @@ const PassingPlace = (h: Html.H<AppMessage>, model: AppModel, { session }: Playe
  * pictures as the listener left them (navigation rule 9). Going from one to
  * another changes which place is seen and rebuilds nothing.
  */
-const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
+const Pages = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Player) => {
   return [
     SectionPlace(h, model, "Home", (props) =>
-      HomePage(h, {
-        ...STOPS_THE_APP,
-        props: { ...props, aboutOpen: model.aboutOpen },
-        onEmit: {
-          ...SECTION_EVENTS,
-          RequestedOpenAbout: () => AppMessage.RequestedOpenAbout(),
-          RequestedCloseAbout: () => AppMessage.RequestedCloseAbout(),
-        },
-      }),
+      HomePage(h, { ...STOPS_THE_APP, props, onEmit: SECTION_EVENTS }),
     ),
     SectionPlace(h, model, "New", (props) =>
       NewPage(h, {
@@ -2303,7 +2394,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
             onEmit: detailEventsFrom("Station"),
           }),
     ),
-    PassingPlace(h, model, player),
+    PassingPlace(h, model, words, player),
   ];
 };
 
@@ -2359,7 +2450,7 @@ const IslandPlace = (h: Html.H<AppMessage>, model: AppModel, { session, light }:
  * for it: a page the player's sheet uncovers too, as it did before the
  * player was opened over it, and will once it is closed.
  */
-const Shell = (h: Html.H<AppMessage>, model: AppModel, player: Player) =>
+const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Player) =>
   h.div
     .attrs({
       ...(player.session !== null && (!isPlayerExpanded(model) || isSheetAway(model))
@@ -2392,10 +2483,16 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, player: Player) =>
             onShowNavigation: AppMessage.ClickedShowNavigation(),
             onLink: (route) => AppMessage.ClickedLink({ route }),
           }),
-          Credit(h),
+          // NOTE: the way to Settings stands at the column's foot, apart
+          // from the menu: it is no section. Narrow, there is no column, and
+          // Home has it at its head (`components/SettingsLink.ts`).
+          SettingsRow(h, words, {
+            isOnScreen: model.route._tag === "Settings",
+            onLink: (route) => AppMessage.ClickedLink({ route }),
+          }),
         ),
       h.div.class("relative min-h-0 min-w-0 flex-1").children(
-        h.main.class("absolute inset-0").children(Pages(h, model, player)),
+        h.main.class("absolute inset-0").children(Pages(h, model, words, player)),
         // NOTE: over the page and no part of it: the page does not move
         // when this comes or is put away.
         Notice(h, {
@@ -2410,7 +2507,7 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, player: Player) =>
       model.screen === "Desktop" && model.columnOpen && player.session !== null
         ? QueueColumn(h, player.session, AppMessage.ClickedCloseQueueColumn())
         : undefined,
-      PageStatus(h, { ...STOPS_THE_APP, props: pageStatus(model, player) }),
+      PageStatus(h, { ...STOPS_THE_APP, props: pageStatus(model, words, player) }),
     );
 
 // APP
@@ -2456,7 +2553,8 @@ export const AppNoDeps = Html.component({
       screen: "Compact",
       inputMethod: "Pointer",
       navigation: "Open",
-      aboutOpen: false,
+      language: $.props.initialLanguage ?? DEFAULT_LANGUAGE,
+      theme: $.props.initialTheme ?? DEFAULT_THEME,
       openRowMenu: null,
       albumRows: {},
       queued: null,
@@ -2544,24 +2642,33 @@ export const AppNoDeps = Html.component({
       ? [Head.title(CRASH_TITLE)]
       : [
           Head.titleTemplate((title) => `${title} · ${APP_NAME}`),
-          Head.title(`${pageName(model.route)} · ${APP_NAME}`),
+          Head.title(`${pageName(wordsOf(model.language), model.route)} · ${APP_NAME}`),
         ],
   view: (h, model) => {
     if (model.stopped) return Crash(h);
-    return PlayerProvider(h, {
+    const words = wordsOf(model.language);
+    // NOTE: the language is round everything, the player among it, so that a
+    // component at any depth reads it (`words/LanguageProvider.ts`); the
+    // shell's own views take their words straight from the Model.
+    return LanguageProvider(h, {
       ...STOPS_THE_APP,
-      props: {
-        screen: model.screen,
-        inputMethod: model.inputMethod,
-        pageTrackId:
-          model.screen === "Compact" && model.route._tag === "Track"
-            ? model.route.params.trackId
-            : null,
-      },
-      onEmit: {
-        ChangedTrack: ({ trackId }) => AppMessage.ChangedPlayerTrack({ trackId }),
-      },
-      view: (player) => Shell(h, model, player),
+      props: { language: model.language },
+      view: () =>
+        PlayerProvider(h, {
+          ...STOPS_THE_APP,
+          props: {
+            screen: model.screen,
+            inputMethod: model.inputMethod,
+            pageTrackId:
+              model.screen === "Compact" && model.route._tag === "Track"
+                ? model.route.params.trackId
+                : null,
+          },
+          onEmit: {
+            ChangedTrack: ({ trackId }) => AppMessage.ChangedPlayerTrack({ trackId }),
+          },
+          view: (player) => Shell(h, model, words, player),
+        }),
     });
   },
 });
@@ -2573,6 +2680,8 @@ const AppLayers = Layer.mergeAll(
   RefreshPage.layer.pipe(Layer.provide(CatalogQueries)),
   AskAhead.layer.pipe(Layer.provide(CatalogQueries)),
   WaitForTypingPause.layer.pipe(Layer.provide(CatalogQueries)),
+  KeepLanguage.layer,
+  KeepTheme.layer,
   PlayerCommands,
 );
 

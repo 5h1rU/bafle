@@ -97,7 +97,7 @@
 }
 
 :root:active-view-transition-type(push-page)::view-transition-new(root) {
-  box-shadow: -1px 0 1.5rem rgb(22 15 21 / 18%);
+  box-shadow: -1px 0 1.5rem rgb(var(--night-channels) / 18%);
   animation: 420ms var(--ease-page) both page-comes-over;
 }
 
@@ -106,7 +106,7 @@
    to lie on top. */
 :root:active-view-transition-type(pop-page)::view-transition-old(root) {
   z-index: 1;
-  box-shadow: -1px 0 1.5rem rgb(22 15 21 / 18%);
+  box-shadow: -1px 0 1.5rem rgb(var(--night-channels) / 18%);
   animation: 420ms var(--ease-page) both page-goes-off;
 }
 

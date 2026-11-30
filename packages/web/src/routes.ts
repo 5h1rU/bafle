@@ -101,7 +101,8 @@ export const tidiedAddress = (address: string): string => {
 /**
  * Every place in the app. Search carries what the listener typed (`q`), so a
  * reload or a shared link restores it; an address with no `q` is Search
- * with nothing typed. Anything else is NotFound, which carries the path it
+ * with nothing typed. Settings is where the listener says how the app is to
+ * be for them, and asks nothing of the catalog. Anything else is NotFound, which carries the path it
  * was given, less its leading slash (the `"*"` param of a catch-all,
  * `Route.ts:595-600`).
  */
@@ -119,6 +120,7 @@ export const AppRoute = Route.union({
   }),
   Genre: Route.make("/genre/:genreId", { params: { genreId: asWritten(GenreId) } }),
   Station: Route.make("/station/:stationId", { params: { stationId: asWritten(StationId) } }),
+  Settings: Route.make("/settings"),
   NotFound: Route.make("/*"),
 });
 export type AppRoute = typeof AppRoute.Type;
@@ -156,6 +158,7 @@ export const searchedTerm = (route: AppRoute): string | undefined =>
     Playlist: () => undefined,
     Genre: () => undefined,
     Station: () => undefined,
+    Settings: () => undefined,
     NotFound: () => undefined,
   });
 

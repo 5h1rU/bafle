@@ -9,7 +9,6 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import { describe, expect, test } from "vite-plus/test";
 import { type CatalogError, Unreachable } from "../src/catalog/CatalogError.ts";
-import { Credit } from "../src/components/Credit.ts";
 import { Crash } from "../src/components/Crash.ts";
 import { DockNavigation, type DockOf } from "../src/components/DockNavigation.ts";
 import { Failure } from "../src/components/Failure.ts";
@@ -30,6 +29,9 @@ import {
   TrackSectionPlaceholder,
   UntitledShelfPlaceholder,
 } from "../src/components/Placeholders.ts";
+import { SettingsControl, SettingsRow } from "../src/components/SettingsLink.ts";
+import { SettingsPage } from "../src/pages/SettingsPage.ts";
+import { wordsOf } from "../src/words/words.ts";
 import {
   BESIDE_WORDS,
   type CatalogFailure,
@@ -276,8 +278,20 @@ const leafView =
         });
       case "Crash":
         return Crash(h);
-      case "Credit":
-        return Credit(h);
+      case "SettingsRow":
+        return SettingsRow(h, wordsOf(leaf.language), {
+          isOnScreen: leaf.isOnScreen,
+          onLink: () => "ClickedLink",
+        });
+      case "SettingsControl":
+        return SettingsControl(h, wordsOf(leaf.language), () => "ClickedLink");
+      case "SettingsPage":
+        return SettingsPage(h, wordsOf(leaf.language), {
+          language: leaf.language,
+          theme: leaf.theme,
+          onLanguage: () => "ChoseLanguage",
+          onTheme: () => "ChoseTheme",
+        });
     }
   };
 

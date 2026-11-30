@@ -172,6 +172,8 @@ const doables = (app: Played, said: Said, random: () => number): ReadonlyArray<D
   });
   return [
     ...pressing("the navigation", 4, false, 'nav a[href^="/"]'),
+    ...pressing("the way to Settings", 1, false, 'a[href="/settings"]'),
+    ...pressing("a choice in Settings", 12, false, '#settings-page [role="radio"]'),
     // Each kind of tile as likely as another, however many of each there are.
     ...["album", "artist", "playlist", "genre", "station"].flatMap((kind) =>
       pressing(`a tile of ${kind}`, 6, false, `main a[data-${kind}-tile]`),
@@ -390,6 +392,12 @@ const brokenAtRest = (
 
 describe("no walk through the app breaks its rules", () => {
   afterAll(() => showScreen("Compact"));
+  // NOTE: what a walk chose in Settings is said on the document itself, which
+  // outlives the app it was chosen in.
+  afterAll(() => {
+    document.documentElement.removeAttribute("data-theme");
+    document.documentElement.lang = "en";
+  });
 
   test.each(WALKS)(
     "from the seed $seed, on a screen that is $screen",
@@ -433,6 +441,7 @@ describe("no walk through the app breaks its rules", () => {
       ...["the navigation", "a row's menu", "an item of a menu", "a row", "the island"],
       ...["a control of the player", "the handle of the player", "Try again", "Back", "Forward"],
       ...["typing", "the engine", "time", "the connection"],
+      ...["the way to Settings", "a choice in Settings"],
       ...["Intention", "Arrival", "Failed tile", "Expanded"],
     ];
     expect(meant.filter((each) => !reached.has(each))).toEqual([]);

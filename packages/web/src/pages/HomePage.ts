@@ -3,22 +3,24 @@ import { Component, UiSchema } from "@effect/ui";
 import { Html } from "@effect/ui/html";
 import * as Schema from "effect/Schema";
 import { TurnWay } from "../turn.ts";
-import { About } from "../components/About.ts";
 import { PAGE_SECTIONS_CLASS, SectionPage, Sections } from "../components/Page.ts";
 import { ShelfPlaceholder } from "../components/Placeholders.ts";
+import { SettingsControl } from "../components/SettingsLink.ts";
 import { Shelf } from "../components/Shelf.ts";
 import { albumTile, artistTile, playlistTile } from "../components/Tile.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
 import { HomeFeed } from "../queries/HomeFeed.ts";
 import { AppRoute } from "../routes.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { wordsOf } from "../words/words.ts";
 import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./section.ts";
 
 // HOME
 
 // The first section (`/`): what the catalog recommends today, on three
-// shelves, and on a narrow screen the control that says who made the app ("How
-// it looks and installs", 14). A component that watches its own query entry
+// shelves, and on a narrow screen the way to Settings ("How it looks and
+// installs", 14). A component that watches its own query entry
 // (`HomeFeed`). The shell writes it only once it has asked for Home, so its
 // watch joins what the shell asked (navigation rule 1, spike 5f).
 
@@ -27,18 +29,12 @@ const EDITORS_PICKS = "Editors' picks";
 const TOP_PLAYLISTS = "Top playlists";
 const TOP_ARTISTS = "Top artists";
 
-const HomePageProps = Schema.Struct({
-  ...SECTION_PROPS,
-  /** Whether what Home's control opens, who made the app, is open: the shell's to say. */
-  aboutOpen: Schema.Boolean,
-});
+const HomePageProps = Schema.Struct(SECTION_PROPS);
 
 const HomePageMessage = UiSchema.TaggedEnum({
   ClickedLink: { route: AppRoute },
   ClickedTryAgain: {},
   ClickedTurnRow: { rowId: Schema.String, way: TurnWay },
-  RequestedOpenAbout: {},
-  RequestedCloseAbout: {},
 });
 type HomePageMessage = typeof HomePageMessage.Type;
 
@@ -47,8 +43,6 @@ export const HomePageEvents = UiSchema.TaggedEnum({
   RequestedPage: { route: AppRoute },
   /** The page could not be asked, and the listener pressed "Try again". */
   RequestedTryAgain: {},
-  RequestedOpenAbout: {},
-  RequestedCloseAbout: {},
 });
 
 /** Home before the catalog has answered: its three shelves, titled, with blocks for tiles. */
@@ -130,6 +124,7 @@ export const HomePageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: HomePageMessage,
   events: HomePageEvents,
+  reads: { language: SPOKEN },
   queries: { home: { query: HomeFeed, args: askedUnlessRefused } },
   restore: false,
 }).make({
@@ -139,8 +134,6 @@ export const HomePageNoDeps = Html.component({
       ClickedLink: ({ route }) => $.emit(HomePageEvents.RequestedPage({ route })),
       ClickedTryAgain: () => $.emit(HomePageEvents.RequestedTryAgain()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
-      RequestedOpenAbout: () => $.emit(HomePageEvents.RequestedOpenAbout()),
-      RequestedCloseAbout: () => $.emit(HomePageEvents.RequestedCloseAbout()),
     }),
   view: (h) =>
     SectionPage(
@@ -149,13 +142,9 @@ export const HomePageNoDeps = Html.component({
         pageId: PAGE_IDS.Home,
         title: TITLE,
         presence: h.props.presence,
-        // NOTE: Home is where the app says who made it, on a narrow screen: a
-        // control at the far end of its title's row (`components/About.ts`).
-        beside: About(h, {
-          isOpen: h.props.aboutOpen,
-          onRequestedOpen: HomePageMessage.RequestedOpenAbout(),
-          onRequestedClose: HomePageMessage.RequestedCloseAbout(),
-        }),
+        // NOTE: Home is where the way to Settings is, on a narrow screen: a
+        // cog at the far end of its title's row (`components/SettingsLink.ts`).
+        beside: SettingsControl(h, wordsOf(h.reads.language), onLink),
       },
       {
         result: shownResult(h.queries.home, h.props.refusal),

@@ -359,7 +359,6 @@ it.effect(
         opening: null,
         failed: null,
         refusal: null,
-        aboutOpen: false,
       });
       const arrow = Locator.inside(
         Locator.attr("data-way", "onward"),

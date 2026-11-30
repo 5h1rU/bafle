@@ -2,7 +2,7 @@
 
 // The views with no picture of their own (the frames of a page, the head of
 // a page of one thing, the failure, the notice, the placeholders, the page
-// that says the app stopped, the credit and the navigation), each named with
+// that says the app stopped, Settings, the ways to it and the navigation), each named with
 // the values it is drawn from, as plain data that names no framework. Each
 // case is drawn by `leaves.test.ts`, which holds it to the markup kept.
 
@@ -61,7 +61,13 @@ export type Leaf =
       place: string | undefined;
     }>
   | Readonly<{ leaf: "Crash" }>
-  | Readonly<{ leaf: "Credit" }>;
+  | Readonly<{ leaf: "SettingsRow"; isOnScreen: boolean; language: "en" | "es" }>
+  | Readonly<{ leaf: "SettingsControl"; language: "en" | "es" }>
+  | Readonly<{
+      leaf: "SettingsPage";
+      language: "en" | "es";
+      theme: "Aubergine" | "DeepOcean";
+    }>;
 
 const HELD: ReadonlyArray<Held> = [
   "Idle",
@@ -136,7 +142,20 @@ export const LEAVES: ReadonlyArray<readonly [name: string, leaf: Leaf]> = [
     { leaf: "TrackSectionPlaceholder", spread: "Columns", place: "mt-10" },
   ],
   ["the page that says the app stopped", { leaf: "Crash" }],
-  ["the credit", { leaf: "Credit" }],
+  [
+    "the way to Settings, at the foot of the navigation's column",
+    { leaf: "SettingsRow", isOnScreen: false, language: "en" },
+  ],
+  [
+    "the way to Settings, with Settings on screen, in Spanish",
+    { leaf: "SettingsRow", isOnScreen: true, language: "es" },
+  ],
+  ["the way to Settings, at Home's head", { leaf: "SettingsControl", language: "en" }],
+  ["Settings", { leaf: "SettingsPage", language: "en", theme: "Aubergine" }],
+  [
+    "Settings, in Spanish and another theme",
+    { leaf: "SettingsPage", language: "es", theme: "DeepOcean" },
+  ],
 ];
 
 /** What is drawn in a page's place, as the content each state gives it. */
