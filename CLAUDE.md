@@ -83,6 +83,13 @@ Bafle keeps nothing of who listens, and what is sent holds to that. Effect's HTT
 
 What is sent says nothing of which build it came from, and a stack trace from the app is of the built script: there are no source maps.
 
+**Audience** is not in Axiom, which has no way to count listeners (the paragraph above), and what it holds is the system's: how long a call took and why it failed. For how many came, the source is Cloudflare, in two places that measure different things:
+
+- **Web Analytics** for `bafle.app` (a site of the account, made on 2026-11-25 with automatic installation on): visits and page loads from real browsers, with no cookie and no banner, seen in the dashboard (Analytics & Logs, Web Analytics) or by the API's GraphQL (`rumPageloadEventsAdaptiveGroups`, filtered by the site's `siteTag`). Cloudflare injects its script into the pages of a proxied zone, so it is in no file of this repository: nothing here installs, configures or removes it, and it is not in `alchemy.run.ts`. It is the one script of a third party that the app runs, an exception to "no vendor's SDK is in the app" above, accepted because it sets no cookie and identifies no one. Its page loads undercount what a listener does inside the app, since the app navigates without loading a page. `blog.bafle.app` shows up in the same data.
+- **The zone's analytics** (`bafle.app`, in the dashboard or `httpRequestsAdaptiveGroups` and `httpRequests1hGroups` by GraphQL): every request to the edge, bots and files among them, and unique IP addresses by whole hour, which are not people (one person on two networks is two, an office is one) and cannot be added across hours. The Workers' own metrics (`workersInvocationsAdaptive`) count what each Worker was asked: the Api's agree with Axiom's server spans for it within a few percent (268 against 261 in the hour of 2026-11-30 20:42 to 21:42 UTC).
+
+Neither is Bafle's to keep: nothing of who listens is written by Bafle, and what Cloudflare counts stays in Cloudflare.
+
 ## Where the provider is chosen
 
 `packages/domain/src/Catalog/MusicCatalog.external.ts` declares what Bafle asks of a catalog, in its own words. Each adapter is the only code that knows its provider: `packages/server/src/Audius/`, the one in use, and `packages/server/src/Deezer/`, kept since Deezer stopped letting its audio be played outside its own apps. `packages/server/src/BafleWorker.ts` names the adapter in use: to change provider, write another `MusicCatalog.toLayer(...)` and name it there.
