@@ -14,6 +14,15 @@ import { RetryIcon } from "./Icon.ts";
 // picture travels to the page's head and the record is left behind with the
 // shelf. Under reduced motion the record is out and still.
 //
+// At rest, a pointer held over a tile or the card brings the record a little
+// way out past the sleeve's far edge, and the sleeve grows by a hundredth or
+// two; both go back when the pointer leaves. Pressed, the record draws about
+// half of the way back in and the sleeve is its own size again, as it is once
+// the tile is chosen: let go of, the record comes out from there and turns.
+// The link that holds both names the group (`group/tile`), and the record and
+// the sleeve hear it. A row's thumbnail has no such group, and a finger
+// cannot hold over a thing, so neither shows it.
+//
 // When the catalog could not be asked, the record breaks: a scratch runs
 // across it from its edge to the sleeve, and there it comes apart in two,
 // and the sleeve takes the knock (`src/view/record.css`, which finds the
@@ -57,11 +66,13 @@ export const recordStateOf = (state: TileState): RecordState =>
 // back in, it is made clear only once it is behind the sleeve: that is the
 // wait on its opacity, which coming out has none of. A thumbnail's record
 // breaks only once it is out (`--record-breaks-after`, which the sleeve
-// reads too, for its knock).
+// reads too, for its knock). Under a pointer it is there at once, so that
+// wait is dropped while the pointer is over it (`delay-0`) and kept on the
+// way back in.
 const RECORD_CLASSES: Readonly<Record<SleeveKind, Readonly<Record<RecordState, string>>>> = {
   Tile: {
     Behind:
-      "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle inset-[4%] opacity-0 motion-safe:delay-[0s,420ms]",
+      "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle inset-[4%] opacity-0 motion-safe:delay-[0s,420ms] group-hover/tile:translate-x-[13%] group-hover/tile:opacity-100 motion-safe:group-hover/tile:delay-0 group-active/tile:translate-x-[8%]",
     Turning:
       "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle inset-[4%] translate-x-[34%] opacity-100",
     Broken:
@@ -69,7 +80,7 @@ const RECORD_CLASSES: Readonly<Record<SleeveKind, Readonly<Record<RecordState, s
   },
   Card: {
     Behind:
-      "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle top-1/2 right-0 aspect-square h-[min(84%,9rem)] -translate-y-1/2 opacity-0 motion-safe:delay-[0s,420ms]",
+      "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle top-1/2 right-0 aspect-square h-[min(84%,9rem)] -translate-y-1/2 opacity-0 motion-safe:delay-[0s,420ms] group-hover/tile:translate-x-2.5 group-hover/tile:opacity-100 motion-safe:group-hover/tile:delay-0 group-active/tile:translate-x-1",
     Turning:
       "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle top-1/2 right-0 aspect-square h-[min(84%,9rem)] translate-x-4 -translate-y-1/2 opacity-100",
     Broken:
@@ -167,7 +178,8 @@ export const Record = <M>(h: Html.H<M>, state: RecordState, kind: SleeveKind) =>
 
 /**
  * The class list of a tile's sleeve, or a row's thumbnail's: the picture's
- * box, a little aside while its record is out, and back. `record-sleeve` is
+ * box, a little aside while its record is out, and back. A tile's at rest is
+ * a little larger under a pointer, and its own size under a press. `record-sleeve` is
  * what the sheet knocks when the record breaks. A card's sleeve is the
  * card's own class list, which comes with the card.
  */
@@ -176,7 +188,7 @@ export const SLEEVE_CLASSES: Readonly<
 > = {
   Tile: {
     Behind:
-      "catalog-art relative record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle",
+      "catalog-art relative record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle group-hover/tile:scale-102 group-active/tile:scale-100",
     Turning:
       "catalog-art relative record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle -translate-x-[6%]",
     Broken:

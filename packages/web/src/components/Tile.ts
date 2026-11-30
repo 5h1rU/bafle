@@ -201,7 +201,7 @@ export const tileLoading = (place: ShelfPlace, index: number): PictureLoading =>
 
 // A TILE'S VIEW
 
-const TILE_LINK_CLASS = "block touch-manipulation rounded-lg focus-ring";
+const TILE_LINK_CLASS = "group/tile block touch-manipulation rounded-lg focus-ring";
 
 /** What a tile shows: its picture, a sleeve with its record behind it, over its title and what else it says. */
 const TileContent = <M>(
