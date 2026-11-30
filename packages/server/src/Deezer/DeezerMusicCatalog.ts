@@ -17,6 +17,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as UrlParams from "effect/http/UrlParams";
 import * as Schema from "effect/Schema";
 import {
   DEEZER_ALL_GENRES,
@@ -147,6 +148,9 @@ export const DeezerMusicCatalog = MusicCatalog.toLayer(
         Effect.timeout("8 seconds"),
         Effect.tapError((error) => Effect.logWarning(`Deezer could not answer ${path}`, error)),
         Effect.mapError(() => new CatalogUnavailable()),
+        // NOTE: what a listener searched for is in the address (`q`), which a
+        // span and an error both say: its value is left out of both.
+        Effect.updateService(UrlParams.CurrentRedactedNames, (names) => [...names, "q"]),
       );
 
     /** One of Deezer's lists. */

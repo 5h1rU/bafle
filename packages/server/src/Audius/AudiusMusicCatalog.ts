@@ -18,6 +18,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as UrlParams from "effect/http/UrlParams";
 import * as Random from "effect/Random";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
@@ -105,6 +106,9 @@ export const TRENDING_FRESH_FOR = Duration.minutes(10);
  */
 export const AUDIUS_BEARER_TOKEN = Config.Redacted("AUDIUS_BEARER_TOKEN");
 
+/** The parameters of Audius's addresses that hold what a listener searched for. */
+const SEARCHED_FOR = ["query"];
+
 /**
  * The music catalog, read from Audius. The only code that knows Audius: its
  * paths, its field names, that an album is one of its playlists, and that it
@@ -139,13 +143,27 @@ export const AudiusMusicCatalog = MusicCatalog.toLayer(
 
     type Params = Record<string, string | number | boolean>;
 
-    /** Audius's response to a question, asked as Bafle's app. */
+    /**
+     * Audius's response to a question, asked as Bafle's app.
+     *
+     * NOTE: what a listener searched for is theirs, and Audius is asked for it
+     * in the address (`query`). A span and an error both say the address they
+     * were for, so its value is left out of what is traced and logged
+     * (`SEARCHED_FOR`): the address is written with `REDACTED` in its place.
+     */
     const ask = (path: string, urlParams: Params) =>
-      client.get(`${AUDIUS_API}${path}`, {
-        urlParams,
-        acceptJson: true,
-        headers: { authorization: `Bearer ${Redacted.value(token)}` },
-      });
+      client
+        .get(`${AUDIUS_API}${path}`, {
+          urlParams,
+          acceptJson: true,
+          headers: { authorization: `Bearer ${Redacted.value(token)}` },
+        })
+        .pipe(
+          Effect.updateService(UrlParams.CurrentRedactedNames, (names) => [
+            ...names,
+            ...SEARCHED_FOR,
+          ]),
+        );
 
     /**
      * One of Audius's answers, decoded, or null when Audius does not have

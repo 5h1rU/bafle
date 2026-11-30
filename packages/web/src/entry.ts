@@ -5,6 +5,7 @@ import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
 import * as HtmlAudioEngine from "./player/htmlAudioEngine.ts";
+import * as Telemetry from "./telemetry.ts";
 import * as Timing from "./timing.ts";
 import { SHOWN_BY_BROWSER_ATTRIBUTE } from "./view/shownByBrowser.ts";
 import { App } from "./App.ts";
@@ -53,18 +54,30 @@ const AppRouter = BrowserRouter.layer({
 });
 
 /**
+ * The Tracer that writes what the listener waits through to the browser's
+ * User Timing (`timing.ts`), and under it, in a build, the Tracer and the
+ * Logger that send what the app traces and logs on to the server
+ * (`telemetry.ts`).
+ *
+ * NOTE: in a build only, as the service worker is: while the app is worked
+ * on, what it does is read in Effect UI's devtools, and nothing is sent.
+ */
+const Observed = import.meta.env.PROD
+  ? Layer.provideMerge(Timing.layer, Telemetry.layer)
+  : Timing.layer;
+
+/**
  * What the app's Commands, Mounts and Subscriptions are given for the life
  * of the page: the catalog's client, the one audio element (playback rule
  * 4), the system's controls for a player, the document's gestures, and the
- * Tracer that writes what the listener waits through to the browser's User
- * Timing (`timing.ts`).
+ * Tracer and what stands under it (`Observed`).
  */
 const resources = Layer.mergeAll(
   CatalogConnection,
   HtmlAudioEngine.layer,
   MediaSession.layer,
   DocumentGestures.layer,
-  Timing.layer,
+  Observed,
 );
 
 // THE DEVTOOLS

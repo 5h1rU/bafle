@@ -10,6 +10,7 @@ import * as Layer from "effect/Layer";
 import { AudiusMusicCatalog } from "./Audius/AudiusMusicCatalog.ts";
 import { KeptRepliesKV } from "./Kept/KeptReplies.ts";
 import { PicturePlaceholdersKV } from "./Placeholder/PicturePlaceholders.ts";
+import { AxiomTelemetry, RELAY_PATH, relayed } from "./Telemetry/AxiomTelemetry.ts";
 
 /**
  * Which provider the catalog is read from. To change provider, write another
@@ -28,9 +29,15 @@ const Catalog = AudiusMusicCatalog.pipe(
   ),
 );
 
-/** Everything the Worker serves: Bafle hosted on Cloudflare, reading its catalog. */
-const BafleLive = Bafle.layer(BafleHandlers).pipe(
-  Layer.provide(Layer.mergeAll(DomainCloudflare.layerDurableObjects(), Catalog)),
+/**
+ * Everything the Worker serves: Bafle hosted on Cloudflare, reading its
+ * catalog, and where its traces and logs go (`Telemetry/AxiomTelemetry.ts`).
+ */
+const BafleLive = Layer.mergeAll(
+  Bafle.layer(BafleHandlers).pipe(
+    Layer.provide(Layer.mergeAll(DomainCloudflare.layerDurableObjects(), Catalog)),
+  ),
+  AxiomTelemetry,
 );
 
 export default class BafleWorker extends Cloudflare.Worker<BafleWorker>()(
@@ -43,6 +50,8 @@ export default class BafleWorker extends Cloudflare.Worker<BafleWorker>()(
       fetch: Effect.gen(function* () {
         const request = yield* HttpServerRequest;
         const path = new URL(request.url, "http://localhost").pathname;
+        // The app's own traces and logs, sent on with the Worker's token.
+        if (path.startsWith(RELAY_PATH)) return yield* relayed;
         if (path.startsWith("/api")) return yield* listenerApi.fetch;
         return HttpServerResponse.text("Not Found", { status: 404 });
       }),

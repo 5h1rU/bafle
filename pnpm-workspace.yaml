@@ -13,6 +13,9 @@ blockExoticSubdeps: true
 
 # One version of everything, shared by every package.
 catalog:
+  # Where the telemetry goes (`packages/server/src/Telemetry`). One of
+  # Alchemy's packages: it moves with the others.
+  "@alchemy.run/axiom": 2.0.0-beta.87
   "@alchemy.run/cloudflare": 2.0.0-beta.87
   "@alchemy.run/domain": 2.0.0-beta.87
   "@alchemy.run/frontend-frameworks": 2.0.0-beta.87

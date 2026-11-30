@@ -1,3 +1,4 @@
+import * as Axiom from "@alchemy.run/axiom";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as DomainCloudflare from "@alchemy.run/domain/Cloudflare";
 import BafleWorker from "@bafle/server/BafleWorker";
@@ -8,7 +9,13 @@ import * as Layer from "effect/Layer";
 export default Alchemy.Stack(
   "Bafle",
   {
-    providers: Layer.mergeAll(Cloudflare.providers(), DomainCloudflare.providers()),
+    // Axiom's are asked for its credentials only by a stage that sends its
+    // telemetry there (one `AXIOM_TELEMETRY` names, in the server's `Telemetry`).
+    providers: Layer.mergeAll(
+      Cloudflare.providers(),
+      DomainCloudflare.providers(),
+      Axiom.providers(),
+    ),
     state: Alchemy.localState(),
   },
   Effect.gen(function* () {

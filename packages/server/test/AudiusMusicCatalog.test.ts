@@ -10,8 +10,10 @@ import { RuntimeContext } from "alchemy/RuntimeContext";
 import * as Duration from "effect/Duration";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
+import type * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
+import * as Tracer from "effect/Tracer";
 import {
   ARTIST_ALBUMS,
   AudiusMusicCatalog,
@@ -610,4 +612,35 @@ it.effect("station: one that names no window and genre of Bafle's is not found",
     }
     expect(audius.asked).toEqual([]);
   }).pipe(Effect.provide(layer));
+});
+
+it.effect("what was searched for is asked of Audius and left out of what is traced", () => {
+  const { audius, layer } = catalogOver([
+    {
+      path: "/search/full",
+      params: { query: "raar", limit: "5" },
+      answer: data({ tracks: [], albums: [], users: [], playlists: [], saved_tracks: [] }),
+    },
+  ]);
+  // A Tracer that notes what each span said of the address it was for, as the span ends.
+  const addresses: Array<string> = [];
+  class Noted extends Tracer.NativeSpan {
+    override end(endTime: bigint, exit: Exit.Exit<unknown, unknown>): void {
+      super.end(endTime, exit);
+      const address = this.attributes.get("url.full");
+      if (typeof address === "string") addresses.push(address);
+    }
+  }
+  const noting = Layer.succeed(
+    Tracer.Tracer,
+    Tracer.make({ span: (options) => new Noted(options) }),
+  );
+
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    yield* catalog.search({ term: "raar", limit: 5 });
+
+    expect(audius.asked.map((url) => url.searchParams.get("query"))).toEqual(["raar"]);
+    expect(addresses).toEqual([`${AUDIUS_API}/search/full?query=REDACTED&kind=all&limit=5`]);
+  }).pipe(Effect.provide(Layer.merge(layer, noting)));
 });

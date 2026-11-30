@@ -12,7 +12,8 @@ import * as Tracer from "effect/Tracer";
 // wait is a span, Effect's own way to say that a stretch of work has a name
 // and a length, and the Tracer named in `entry.ts` writes each wait down as
 // it ends. Under any other Tracer, a test's among them, a wait is a span
-// like any other and nothing is written.
+// like any other and nothing is written. Where the spans go besides, if
+// anywhere, is the Tracer's under this one (`over`, `telemetry.ts`).
 
 const WAIT = "wait:";
 
@@ -52,17 +53,66 @@ const detailOf = (span: Tracer.Span) => ({
 });
 
 /**
- * A wait, which writes itself down as it ends. It notes when it began by the
- * browser's own clock for measures, since a span's times are the wall's.
+ * A wait, which writes itself down as it ends. It is the span the Tracer
+ * under this one made, and does all that one does: whatever that Tracer does
+ * with a span as it ends, sending it somewhere among that, it does with a
+ * wait too. It notes when it began by the browser's own clock for measures,
+ * since a span's times are the wall's.
  */
-class WaitSpan extends Tracer.NativeSpan {
+class WaitSpan implements Tracer.Span {
+  readonly _tag = "Span";
   // NOTE: a span is made and ended by the runtime as a Command runs, never
   // by `update` or a view: the clock is read where the work is done.
   private readonly beganAt = performance.now();
 
-  override end(endTime: bigint, exit: Exit.Exit<unknown, unknown>): void {
-    const isEnding = this.status._tag === "Started";
-    super.end(endTime, exit);
+  constructor(private readonly span: Tracer.Span) {}
+
+  get name() {
+    return this.span.name;
+  }
+  get spanId() {
+    return this.span.spanId;
+  }
+  get traceId() {
+    return this.span.traceId;
+  }
+  get parent() {
+    return this.span.parent;
+  }
+  get annotations() {
+    return this.span.annotations;
+  }
+  get status() {
+    return this.span.status;
+  }
+  get attributes() {
+    return this.span.attributes;
+  }
+  get links() {
+    return this.span.links;
+  }
+  get sampled() {
+    return this.span.sampled;
+  }
+  get kind() {
+    return this.span.kind;
+  }
+
+  attribute(key: string, value: unknown): void {
+    this.span.attribute(key, value);
+  }
+
+  event(name: string, startTime: bigint, attributes?: Record<string, unknown>): void {
+    this.span.event(name, startTime, attributes);
+  }
+
+  addLinks(links: ReadonlyArray<Tracer.SpanLink>): void {
+    this.span.addLinks(links);
+  }
+
+  end(endTime: bigint, exit: Exit.Exit<unknown, unknown>): void {
+    const isEnding = this.span.status._tag === "Started";
+    this.span.end(endTime, exit);
     if (!isEnding) {
       return;
     }
@@ -70,10 +120,10 @@ class WaitSpan extends Tracer.NativeSpan {
     // fail: a browser that will not take the measure is left without it,
     // and the Command it was part of goes on.
     try {
-      performance.measure(nameOf(this), {
+      performance.measure(nameOf(this.span), {
         start: this.beganAt,
         end: performance.now(),
-        detail: detailOf(this),
+        detail: detailOf(this.span),
       });
     } catch {
       return;
@@ -83,11 +133,26 @@ class WaitSpan extends Tracer.NativeSpan {
 
 const isWait = (name: string): boolean => name.startsWith(WAIT);
 
-/** Effect's own Tracer, but for the waits, which are written to the browser's User Timing. */
-export const tracer: Tracer.Tracer = Tracer.make({
-  span: (options) =>
-    isWait(options.name) ? new WaitSpan(options) : new Tracer.NativeSpan(options),
-});
+/**
+ * The Tracer `under`, but for the waits, which are written to the browser's
+ * User Timing besides. Every span is still that Tracer's own.
+ */
+export const over = (under: Tracer.Tracer): Tracer.Tracer =>
+  Tracer.make({
+    span: (options) => {
+      const span = under.span(options);
+      return isWait(options.name) ? new WaitSpan(span) : span;
+    },
+    context: under.context,
+  });
 
-/** The Tracer for the life of the page: named in `entry.ts`, with the rest of what Commands are given. */
-export const layer: Layer.Layer<never> = Layer.succeed(Tracer.Tracer, tracer);
+/**
+ * The Tracer for the life of the page: named in `entry.ts`, with the rest of
+ * what Commands are given. It stands over the Tracer it finds: Effect's own,
+ * which keeps a span to itself, or the one that sends the spans on
+ * (`telemetry.ts`), when the entry provides that one to it.
+ */
+export const layer: Layer.Layer<never> = Layer.effect(
+  Tracer.Tracer,
+  Effect.map(Effect.tracer, over),
+);
