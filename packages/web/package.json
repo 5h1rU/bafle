@@ -19,6 +19,8 @@
     "thumbhash": "catalog:"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/ui-devtools": "catalog:",
     "@effect/vitest": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@vitest/browser-playwright": "catalog:",

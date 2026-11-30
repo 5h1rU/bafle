@@ -67,6 +67,34 @@ const resources = Layer.mergeAll(
   Timing.layer,
 );
 
+// THE DEVTOOLS
+
+/**
+ * Effect UI's devtools, while the app is worked on (`vp dev`) and in no
+ * build: the app's message log, shown in a panel over a corner of the page,
+ * and sent to the server the Vite plugin runs, which an agent reads over MCP
+ * (`vite.config.ts`).
+ *
+ * NOTE: imported only here and only then, so a build has none of it: the
+ * build stays one script ("How it looks and installs", 8).
+ *
+ * NOTE: the shell is mounted with `Renderer.mount`, for the host's hook, and
+ * only a root `BrowserHost.mount` made is handed to the devtools to control
+ * (`BrowserHost.Controllables`). So the panel and the server have what the
+ * log tells, the timeline, the instances, each Model and what changed in it,
+ * and what a Command came of, and have none of what needs the root: Pick,
+ * Time travel, a message sent to an instance, and the instance an element
+ * was drawn by.
+ */
+const DevLog = import.meta.env.DEV
+  ? Layer.unwrap(
+      Effect.map(
+        Effect.promise(() => import("@effect/ui-devtools")),
+        ({ DevTools }) => DevTools.layer({ position: "TopRight" }),
+      ),
+    )
+  : Layer.empty;
+
 // A MOVE THE BROWSER DREW ITSELF
 
 // NOTE: a move through the history that the browser drew itself says so on
@@ -138,14 +166,15 @@ if (root !== null) {
 
   // NOTE: mounted with `Renderer.mount` on the host above, which leaves out
   // what `BrowserHost.mount` adds round its own: the default Scheduler (the
-  // app provides its own, `MicrotaskScheduler`), hot reload and the devtools.
+  // app provides its own, `MicrotaskScheduler`), hot reload and what the
+  // devtools do to a root (`DevLog`).
   const Main = Layer.effectDiscard(
     Renderer.mount(App, Router.props(AppRoute), root, {
       // NOTE: shown in the shell's place when the shell itself fails: the page
       // that says the app stopped (`components/Crash.ts`).
       fallback: (_failure, h) => CrashFallback(h),
     }),
-  ).pipe(Layer.provide([ShellHost, AppRouter, MicrotaskScheduler, resources]));
+  ).pipe(Layer.provide([ShellHost, AppRouter, MicrotaskScheduler, resources, DevLog]));
 
   Layer.launch(Main).pipe(
     Effect.catchCause((cause) => showFailedLaunch(root, cause)),

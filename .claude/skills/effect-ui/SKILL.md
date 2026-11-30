@@ -34,6 +34,14 @@ site, which may be ahead of the snapshot.
 
 The links resolve once `pnpm install` has run.
 
+## See what the app did
+
+While `pnpm dev` runs and a page of the app is open, the `effect-ui` MCP
+server (`.mcp.json`) answers from the app's message log: which instances are
+mounted, what each `update` changed in its Model, what caused it and what its
+Commands came of. `CLAUDE.md`, "Effect UI's devtools", says which of its tools
+work on this app. Its README is in `packages/web/node_modules/@effect/ui-devtools`.
+
 ## In Bafle
 
 - The whole app, `packages/web`, is written with Effect UI. How it is put
