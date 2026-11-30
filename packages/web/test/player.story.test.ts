@@ -458,8 +458,58 @@ describe("a source that cannot be loaded", () => {
     const empty = after(recovering, answered({ ...fullTrack, previewUrl: null }));
     const asks = told(empty, Message.RequestedRetry());
     expect(playback(asks.model)).toEqual(Playback.Recovering());
-    expect(asks.asked).toEqual([["player/RefreshSource", { order: 2, trackId: track.id }]]);
+    expect(asks.asked).toEqual([
+      ["player/PausePlayback", { order: 2 }],
+      ["player/RefreshSource", { order: 2, trackId: track.id }],
+    ]);
     expect(playback(after(asks.model, answered(refreshed, 2)))).toEqual(Playback.Starting());
+  });
+
+  describe("a track held with nothing to play, come back to from another that sounds", () => {
+    // The first track's source failed and the catalog answered without one.
+    // Next, and the second track sounds, nine seconds into thirty.
+    const onSecond = after(
+      recovering,
+      answered({ ...fullTrack, previewUrl: null }),
+      Message.RequestedNext(),
+      said(2, "Sounding", { positionSeconds: 2, maybeDurationSeconds: Option.some(30) }),
+    );
+    const back = told(onSecond, Message.RequestedPrevious());
+
+    test("silences the engine as the catalog is asked, so the other track does not sound under its name", () => {
+      expect(session(onSecond).current.id).toBe(explicitTrack.id);
+      expect(session(back.model).current.id).toBe(track.id);
+      expect(playback(back.model)).toEqual(Playback.Recovering());
+      // The engine hears the order: what it says from here on is said of it.
+      expect(back.asked).toEqual([
+        ["player/PausePlayback", { order: 3 }],
+        ["player/RefreshSource", { order: 3, trackId: track.id }],
+      ]);
+      // The length the engine read was the other track's.
+      expect(session(back.model).maybeDurationSeconds).toEqual(Option.none());
+      expect(session(back.model).positionSeconds).toBe(0);
+    });
+
+    test("takes nothing of what the engine says, which is of the other track", () => {
+      const paused = after(back.model, Message.RequestedPause());
+      expect(playback(paused)).toEqual(Playback.Paused());
+      const more = { positionSeconds: 9, maybeDurationSeconds: Option.some(30) };
+      expect(after(paused, said(4, "Paused", more), said(4, "Sounding", more))).toEqual(paused);
+    });
+
+    test("paused and played again, is asked of the catalog again and never resumed", () => {
+      const paused = after(back.model, Message.RequestedPause());
+      const played = told(paused, Message.RequestedPlay());
+      expect(playback(played.model)).toEqual(Playback.Recovering());
+      expect(played.asked).toEqual([
+        ["player/PausePlayback", { order: 5 }],
+        ["player/RefreshSource", { order: 5, trackId: track.id }],
+      ]);
+      // The catalog has a source now: it is the one that sounds.
+      expect(told(played.model, answered(refreshed, 5)).asked[0]).toEqual(
+        start(6, "https://audio.test/tr-1-fresh.mp3"),
+      );
+    });
   });
 });
 

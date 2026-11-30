@@ -346,15 +346,26 @@ const startCurrent = (session: Session, playback: Playback, positionSeconds: num
     // nothing to start and fail on the spot, without asking anybody. So the
     // catalog is asked once more, as it is for a source that failed, and
     // only an answer that is empty again is the end.
+    //
+    // NOTE: the engine is given the order too, and it is to be silent. What
+    // it holds is the track before this one, which an order it never heard
+    // would leave sounding under this track's name, with all it says from
+    // then on said of an earlier order. Nothing of that track's audio is
+    // this one's either, so its length and what is held of it go.
     onNone: () =>
       session.sourceRefresh === "Untried"
         ? giveOrder(
             changed(session, {
               playback: Playback.Recovering(),
               positionSeconds,
+              maybeDurationSeconds: Option.none(),
+              bufferedSeconds: positionSeconds,
               seek: Seek.Settled(),
             }),
-            (order) => [RefreshSource.make({ order, trackId: session.current.id })],
+            (order) => [
+              PausePlayback.make({ order }),
+              RefreshSource.make({ order, trackId: session.current.id }),
+            ],
           )
         : settle(withPlayback(session, Playback.Failed())),
     onSome: (source) =>
@@ -424,11 +435,16 @@ const giveUpDrag = (session: Session): Step =>
     : unchanged;
 
 /** The listener asks to hear the current track: what that takes depends on why it is silent. */
+// NOTE: a track held with nothing to play has nothing loaded to sound again:
+// what the engine would resume is the track before it. It is started over,
+// which asks the catalog for it (`startCurrent`).
 const play = (session: Session): Step => {
   switch (session.playback._tag) {
     case "Paused":
     case "Stopped":
-      return resume(session);
+      return Option.isSome(playableSource(session.current))
+        ? resume(session)
+        : startTrack(session, session.cue);
     case "Failed":
       return startTrack(session, session.cue);
     default:
@@ -606,6 +622,9 @@ const heedWishingToSound = (
 
 /** What the engine's word changes, read against what the listener last asked for. */
 const heed = (session: Session, report: EngineReport): Step => {
+  // NOTE: a track held with nothing to play has nothing in the engine. What
+  // the engine says is of the track before it, silenced: none of it is taken.
+  if (Option.isNone(playableSource(session.current))) return unchanged;
   const timed = withTiming(session, report);
   switch (session.playback._tag) {
     case "Acknowledged":

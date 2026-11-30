@@ -952,12 +952,32 @@ const changePlayerTrack =
   };
 
 /**
+ * The player is closed while the browser is already at a page still on its
+ * way: Back was pressed first, and the player kept the screen until that
+ * page's answer came. The URL is where closing leads already, so that page
+ * takes the screen at once, in placeholders until its answer comes, and
+ * nothing is asked of the history: a move back from here would be a second
+ * one, past the page the listener went back to.
+ */
+const showArriving =
+  (arrival: Readonly<{ route: AppRoute; entrance: Entrance }>): Step =>
+  (model) =>
+    combine(abandon(model), [
+      showPage(arrival.route, arrival.entrance),
+      loadForScreen(arrival.route),
+    ]);
+
+/**
  * The way out of the expanded player, whoever asks for it: back through the
  * browser's history to the page it was opened over when the app knows of
  * one, and to Home when the player's page was reached directly.
  */
-const closePlayer: Step = (model) =>
-  wayBackOn(model.trail) === undefined ? follow(AppRoute.Home())(model) : giving(model, wentBack());
+const closePlayer: Step = (model) => {
+  if (model.awaiting._tag === "Arrival") return showArriving(model.awaiting)(model);
+  return wayBackOn(model.trail) === undefined
+    ? follow(AppRoute.Home())(model)
+    : giving(model, wentBack());
+};
 
 /**
  * The player's sheet has gone, or goes at once: what was behind it has to be
@@ -966,9 +986,11 @@ const closePlayer: Step = (model) =>
  * reached directly, there was nothing under the sheet: Home takes the screen
  * without a wait, in placeholders until its answer comes, since an empty
  * screen is nothing to hold, and the focus with it: what held it left with
- * the sheet.
+ * the sheet. Where the browser is already at a page on its way, that page is
+ * what was behind the sheet (`showArriving`).
  */
 const leavePlayer: Step = (model) => {
+  if (model.awaiting._tag === "Arrival") return showArriving(model.awaiting)(model);
   if (wayBackOn(model.trail) !== undefined) return giving(model, wentBack());
   const home = AppRoute.Home();
   return combine(abandon(model), [

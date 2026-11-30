@@ -16,7 +16,7 @@ import {
   station,
   track,
 } from "./catalogFixtures.ts";
-import { PATCH_SEARCH, Shell, refusals, shownAt } from "./shell.ts";
+import { BACK, PATCH_SEARCH, Shell, refusals, shownAt } from "./shell.ts";
 
 // THE NAVIGATION, AS STORIES
 
@@ -764,6 +764,31 @@ describe("the browser moves the URL first, so only the screen can be held (navig
     shell.answer(newMusic);
     expect(shell.model.route).toEqual(newMusic);
     expect(shell.pushed).toEqual([]);
+  });
+
+  test("the player closed while the page under it is asked again shows that page, and goes back no further", () => {
+    // New could not be asked, and took the screen to say so. The island is
+    // pressed, and the player expands over it.
+    const shell = shownAt(home).link(newMusic).refuse(newMusic, "Unreachable").url(newMusic);
+    shell.tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+    shell.link(trackPage()).url(trackPage());
+    expect(shell.model.trail).toEqual([home, newMusic]);
+    // Back: the URL is at New, which is asked again, and the player keeps the screen.
+    shell.url(newMusic);
+    expect(shell.model.route).toEqual(trackPage());
+    expect(shell.model.awaiting).toMatchObject({ _tag: "Arrival", route: newMusic });
+    expect(shell.model.trail).toEqual([home]);
+    // The handle: New takes the screen. A move back from here would lead to Home.
+    shell.tell(AppMessage.RequestedClosePlayer({ reason: "CloseControl" }));
+    expect(shell.names).not.toContain(BACK);
+    expect(shell.pushed).toEqual([]);
+    expect(shell.model.route).toEqual(newMusic);
+    expect(shell.model.awaiting._tag).toBe("Nothing");
+    expect(shell.model.trail).toEqual([home]);
+    expect(shell.asked).toEqual([["OpenPage", "/new"]]);
+    // What comes of asking is said on the page.
+    shell.refuse(newMusic, "Unreachable");
+    expect(refusedAt(shell, newMusic)).toBe("Unreachable");
   });
 
   test("a track that could not be asked, or that the catalog does not have, says so on its page", () => {

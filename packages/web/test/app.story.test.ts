@@ -412,6 +412,43 @@ describe("the player expanded (playback rules 4, 9 and 10)", () => {
     expect(count(swiped, BACK)).toBe(1);
   });
 
+  test("closed while the browser is already at a page on its way, shows that page and goes back no further", () => {
+    /** Back from the player to a page the shell does not hold: the URL is at the album, the screen the player's. */
+    const arriving = (): Steps => {
+      const s = expanded();
+      s.resolve(
+        OpenPage,
+        AppMessage.SucceededOpenPage({ route: first, forScreen: true, missing: false }),
+      );
+      return leaveTheDocument(leaveTheDocument(s).send(AppMessage.ChangedRoute({ route: album })));
+    };
+    const closings: ReadonlyArray<(s: Steps) => Steps> = [
+      (s) => s.send(AppMessage.RequestedClosePlayer({ reason: "CloseControl" })),
+      (s) => s.send(AppMessage.RequestedClosePlayer({ reason: "Escape" })),
+      (s) =>
+        s.send(AppMessage.ReachedPlayerSheet({ reach: "Gone" })).send(AppMessage.LeftPlayerSheet()),
+    ];
+    for (const close of closings) {
+      const s = arriving();
+      expect(s.model.awaiting).toMatchObject({ _tag: "Arrival", route: album });
+      expect(s.model.route).toEqual(first);
+      const { trail } = s.model;
+      const pushes = count(s, PUSH);
+      close(s);
+      // The album is where the browser is: it takes the screen, and the history is left alone.
+      expect(s.model.route).toEqual(album);
+      expect(s.model.awaiting._tag).toBe("Nothing");
+      expect(s.model.trail).toEqual(trail);
+      expect(count(s, BACK)).toBe(0);
+      expect(count(s, PUSH)).toBe(pushes);
+      // It is asked for as the page on screen, so that a failure is said on it.
+      expect(s.pending.map(({ command }) => [command.name, command.args])).toContainEqual([
+        "app/OpenPage",
+        { route: album, forScreen: true },
+      ]);
+    }
+  });
+
   test("with no page behind, a sheet swiped away or closed with Escape leaves Home on screen at once", () => {
     const left = expandedAlone()
       .send(AppMessage.ReachedPlayerSheet({ reach: "Gone" }))
