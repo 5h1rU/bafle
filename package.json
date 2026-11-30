@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "A music player that keeps its music provider behind an Effect service.",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
     "dev": "alchemy dev",
