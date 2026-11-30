@@ -13,7 +13,7 @@ import type { CatalogError } from "../catalog/CatalogError.ts";
 import { AppLink } from "../components/AppLink.ts";
 import { VEIL_CLASS, flightOf, pictureFlightStyle } from "../components/Artwork.ts";
 import { PressButton } from "../components/Control.ts";
-import { CloseIcon, OpenIcon, SearchIcon } from "../components/Icon.ts";
+import { CloseIcon, MarkIcon, OpenIcon, SearchIcon } from "../components/Icon.ts";
 import { PageBox, PageData, pageTitleIdOf } from "../components/Page.ts";
 import {
   FailedWords,
@@ -204,28 +204,11 @@ const NAME_CLASSES: Readonly<Record<FieldPlace, string>> = {
     "text-[3.25rem]/[1.06] font-bold tracking-[-0.054em] search-wide:text-3xl search-wide:tracking-tight",
 };
 
-/** Bafle's mark, in the colour of the words it stands with. */
-const Mark = <M>(h: Html.H<M>, className: string) =>
-  h.svg
-    .attrs({
-      "aria-hidden": "true",
-      xmlns: "http://www.w3.org/2000/svg",
-      fill: "currentColor",
-      viewBox: "0 0 196 266",
-    })
-    .class(className)
-    .children(
-      h.path.attrs({
-        "fill-rule": "evenodd",
-        d: "M15 0h166a15 15 0 0 1 15 15v236a15 15 0 0 1-15 15H15a15 15 0 0 1-15-15V15A15 15 0 0 1 15 0Z M69 53a29 29 0 1 0 58 0a29 29 0 1 0-58 0Z M85 53a13 13 0 1 0 26 0a13 13 0 1 0-26 0Z M19 174a79 79 0 1 0 158 0a79 79 0 1 0-158 0Z M64 174a34 34 0 1 0 68 0a34 34 0 1 0-68 0Z",
-      }),
-    );
-
 const Intro = <M>(h: Html.H<M>, place: FieldPlace) =>
   h.div
     .class(INTRO_CLASSES[place])
     .children(
-      Mark(h, MARK_CLASSES[place]),
+      MarkIcon(h, MARK_CLASSES[place]),
       h.h1.attr("id", pageTitleIdOf(PAGE_ID)).class(NAME_CLASSES[place]).children(TITLE),
     );
 

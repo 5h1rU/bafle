@@ -42,6 +42,26 @@ const SolidIcon = <M>(h: Html.H<M>, className: string, paths: ReadonlyArray<stri
     .class(className)
     .children(paths.map((path) => h.path.attr("d", path)));
 
+/**
+ * Bafle's mark, the speaker, in the colour of the words it stands with. It
+ * is taller than it is wide (196 by 266), so its class says both.
+ */
+export const MarkIcon = <M>(h: Html.H<M>, className: string) =>
+  h.svg
+    .attrs({
+      "aria-hidden": "true",
+      xmlns: "http://www.w3.org/2000/svg",
+      fill: "currentColor",
+      viewBox: "0 0 196 266",
+    })
+    .class(className)
+    .children(
+      h.path.attrs({
+        "fill-rule": "evenodd",
+        d: "M15 0h166a15 15 0 0 1 15 15v236a15 15 0 0 1-15 15H15a15 15 0 0 1-15-15V15A15 15 0 0 1 15 0Z M69 53a29 29 0 1 0 58 0a29 29 0 1 0-58 0Z M85 53a13 13 0 1 0 26 0a13 13 0 1 0-26 0Z M19 174a79 79 0 1 0 158 0a79 79 0 1 0-158 0Z M64 174a34 34 0 1 0 68 0a34 34 0 1 0-68 0Z",
+      }),
+    );
+
 export const HomeIcon = <M>(h: Html.H<M>, className: string) =>
   OutlineIcon(h, className, ["M4 11.5 12 4l8 7.5", "M6 10v9.5h4.5V15h3v4.5H18V10"]);
 

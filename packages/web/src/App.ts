@@ -30,6 +30,7 @@ import { CRASH_TITLE, Crash } from "./components/Crash.ts";
 import { Credit } from "./components/Credit.ts";
 import { DockNavigation } from "./components/DockNavigation.ts";
 import { reason } from "./components/Feedback.ts";
+import { MarkIcon } from "./components/Icon.ts";
 import { Notice, type NoticeOf, type NoticeReason } from "./components/Notice.ts";
 import { pageTitleIdOf } from "./components/Page.ts";
 import { GenresPage } from "./pages/GenresPage.ts";
@@ -2351,11 +2352,14 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, player: Player) =>
         .class(HEADER_CLASSES[headerStands(model)])
         .onMount(UnlockSound())
         .children(
+          // NOTE: the app's name heads the navigation's column, with its
+          // mark before it. Narrow, there is no column, and the name is
+          // only heard.
           h.p
             .class(
-              "sr-only md:not-sr-only md:px-3 md:pb-6 md:text-2xl md:font-bold md:tracking-tight",
+              "sr-only md:not-sr-only md:flex md:items-center md:gap-2 md:px-3 md:pb-6 md:text-2xl md:font-bold md:tracking-tight",
             )
-            .children(APP_NAME),
+            .children(MarkIcon(h, "h-7 w-5 shrink-0"), APP_NAME),
           DockNavigation(h, {
             onScreen: model.route._tag,
             headedFor: maybeHeadedFor(model)?._tag,
