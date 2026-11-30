@@ -8,6 +8,7 @@ A music player whose music provider sits behind an Effect service, so the provid
 - **Server**: a Cloudflare Worker in `packages/server` that hosts the model and holds the provider adapters.
 - **App**: Effect UI (`@effect/ui` and `@effect/ui-kit`, The Elm Architecture on Effect) in `packages/web`.
 - **Infrastructure**: Alchemy, one stack in `alchemy.run.ts`, deployed to Cloudflare. Production is `https://bafle.app` (a zone in the same account, the app Worker's custom domain; `www.bafle.app` redirects to it). The Api Worker stays on workers.dev, since the app reaches it through a service binding.
+- **Blog**: what is written about Bafle, published at `https://blog.bafle.app` by a stack of its own, `blog/alchemy.run.ts`: one Worker with no script, which serves `blog/site` as it is. An article is a folder there, with its `index.html` and the files it names beside it, read at `/<folder>/`; the root leads to the latest (`blog/site/_redirects`). It is another origin because the app's service worker answers every navigation of bafle.app and keeps what comes back as the app's shell, and the manifest claims every address there for the installed app. It is another stack so that an article is published without the app's Workers. `journal/` and `posts/` are where an article is written, kept locally; what is published is the copy in `blog/site`, which the formatter and the linter leave as it was written.
 
 ## Dependencies to move off as soon as they are released
 
@@ -39,9 +40,10 @@ pnpm lint          # vp lint: Oxlint
 pnpm format        # vp fmt: lays the code out
 pnpm build         # the app, built with Vite (vp build) as the deploy builds it
 pnpm dev           # alchemy dev: Workers in local workerd, the app on Vite
+pnpm dev:blog      # the blog, served by a local Worker on :4321
 ```
 
-`pnpm deploy` publishes to the Cloudflare account of the active Alchemy profile. Ask before running it.
+`pnpm deploy` publishes to the Cloudflare account of the active Alchemy profile. Ask before running it. So does `pnpm deploy:blog`, which ships the blog and nothing of the app (`--stage prod` for blog.bafle.app).
 
 Imports of Vitest go through Vite+ (`vite-plus/test`, `vite-plus/test/browser`), and a config's `defineConfig` comes from `vite-plus`.
 
@@ -59,7 +61,7 @@ Anywhere but in CI, a Mac or a Linux machine alike, the tests compare with pictu
 
 What passes late between two parts is also checked on models, in `models/`: the player and the audio engine (`PlayerOrders`), the shell and the browser's history (`Navigation`), the queue (`PlayerQueue`) and a list the server keeps (`KeptReplies`). Each is a description of that logic in TLA+, small enough for everystate to try every order its events can come in (`npm install -g everystate`, then `everystate models/PlayerOrders.tla`), and what it finds is the shortest order that breaks a promise. The `.cfg` of a model's own name is the code as it is; each other one beside it changes one thing, said at its head: the code before a fault was fixed, kept to see the check fail, or a change that would keep a promise the code does not keep yet. Four fail on the code as it is, and are what is open: a track that Previous leaves both current and to come (`PlayerQueue`), a move forward taken for one back (`Navigation_trail`), a move back the browser has yet to make while the listener goes on (`Navigation_late`), and every visit to a list not yet kept asking the provider itself (`KeptReplies`). A model is written by hand from the code, and no test and no run of CI reads it: each says at its head the commit it was read against, and passing says nothing of code changed since.
 
-Every push to main and every pull request is formatted, linted and typed (`vp check`, and `tsc -b` besides), built (`vp run build`) and tested by that workflow, which Vite+ sets up (`voidzero-dev/setup-vp`, with Node at `.node-version`). `pnpm format` lays the code out.
+Every push to main and every pull request is formatted, linted and typed (`vp check`, and `tsc -b` besides), built (`vp run build`) and tested by that workflow, which Vite+ sets up (`voidzero-dev/setup-vp`, with Node at `.node-version`). `pnpm format` lays the code out. A push that changes nothing but an article of the blog (`blog/site`) is left out of it (`paths-ignore`): nothing there is read by a check.
 
 ## Effect UI's devtools
 

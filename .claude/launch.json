@@ -6,6 +6,12 @@
       "runtimeExecutable": "pnpm",
       "runtimeArgs": ["dev"],
       "port": 1337
+    },
+    {
+      "name": "bafle-blog",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev:blog"],
+      "port": 4321
     }
   ]
 }

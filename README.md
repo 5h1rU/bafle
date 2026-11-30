@@ -136,3 +136,9 @@ In short:
 - **A commercial license is available** for a product or a service that cannot be released under these terms. Ask for one by [opening an issue](https://github.com/5h1rU/bafle/issues/new).
 
 The license covers Bafle's code. The music and the pictures the app shows belong to their artists, and Audius serves them under its own terms.
+
+The blog at [blog.bafle.app](https://blog.bafle.app) is published from `blog/`, and what is under which terms there goes by what it is:
+
+- **The code an article runs,** its script and its style sheet, is under the same license as the rest.
+- **What an article says** is copyright Felipe Janer, all rights reserved. Link to it and quote from it freely; ask before republishing it.
+- **The album covers an article shows** belong to their authors, who released them under a Creative Commons Attribution-ShareAlike license. Each article credits them at its foot, with the license of each. The card an article is shared with shows some of them, and is under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) for that reason.

@@ -17,6 +17,7 @@ export default defineConfig({
       "**/node_modules/**",
       "**/*.d.ts",
       "packages/web/public/**",
+      "blog/site/**",
       ".agents/**",
       ".claude/**",
     ],
@@ -37,6 +38,7 @@ export default defineConfig({
   },
   fmt: {
     printWidth: 100,
-    ignorePatterns: [".agents/**", ".claude/**", "CLAUDE.md", "skills-lock.json"],
+    // An article is published as it was written (`blog/site`).
+    ignorePatterns: [".agents/**", ".claude/**", "CLAUDE.md", "skills-lock.json", "blog/site/**"],
   },
 });
