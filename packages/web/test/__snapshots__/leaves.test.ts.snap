@@ -192,14 +192,14 @@ exports[`each leaf view is drawn as it is kept > a list on its way 1`] = `
 `;
 
 exports[`each leaf view is drawn as it is kept > a page of one thing to the edge, with a class of its own, uncovered 1`] = `
-"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] relative scroll-pb-24 scroll-pt-album-bar" id="album-page" inert="" role="region" tabindex="0">
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] relative scroll-pb-24 scroll-pt-album-bar" id="album-page" inert="" role="region" tabindex="0">
   <div aria-busy="false" class="@container/track">
     <p>
       Holds Held"
 `;
 
 exports[`each leaf view is drawn as it is kept > a page of one thing, Failed 1`] = `
-"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="false">
     <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
       Album
@@ -220,14 +220,14 @@ exports[`each leaf view is drawn as it is kept > a page of one thing, Failed 1`]
 `;
 
 exports[`each leaf view is drawn as it is kept > a page of one thing, Held 1`] = `
-"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="false">
     <p>
       Holds Held"
 `;
 
 exports[`each leaf view is drawn as it is kept > a page of one thing, Idle 1`] = `
-"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="false">
     <h1 class="sr-only" id="album-page-title">
       Album
@@ -236,7 +236,7 @@ exports[`each leaf view is drawn as it is kept > a page of one thing, Idle 1`] =
 `;
 
 exports[`each leaf view is drawn as it is kept > a page of one thing, Loading 1`] = `
-"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="true">
     <h1 class="sr-only" id="album-page-title">
       Album
@@ -245,7 +245,7 @@ exports[`each leaf view is drawn as it is kept > a page of one thing, Loading 1`
 `;
 
 exports[`each leaf view is drawn as it is kept > a page of one thing, Missing 1`] = `
-"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="false">
     <div class="max-w-md">
       <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
@@ -255,14 +255,14 @@ exports[`each leaf view is drawn as it is kept > a page of one thing, Missing 1`
 `;
 
 exports[`each leaf view is drawn as it is kept > a page of one thing, Refreshing 1`] = `
-"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="true">
     <p>
       Holds Refreshing"
 `;
 
 exports[`each leaf view is drawn as it is kept > a page of one thing, Retrying 1`] = `
-"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="true">
     <h1 class="sr-only" id="album-page-title">
       Album
@@ -271,7 +271,7 @@ exports[`each leaf view is drawn as it is kept > a page of one thing, Retrying 1
 `;
 
 exports[`each leaf view is drawn as it is kept > a page of one thing, Stale 1`] = `
-"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
+"<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="false">
     <p>
       Holds Stale"
@@ -446,7 +446,7 @@ exports[`each leaf view is drawn as it is kept > a section of songs on its way 1
 `;
 
 exports[`each leaf view is drawn as it is kept > a section's page with something beside its title, kept 1`] = `
-"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" inert="" role="region" tabindex="0">
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" inert="" role="region" tabindex="0">
   <div class="flex gap-4 items-center justify-between">
     <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
       Home
@@ -458,7 +458,7 @@ exports[`each leaf view is drawn as it is kept > a section's page with something
 `;
 
 exports[`each leaf view is drawn as it is kept > a section's page, Failed 1`] = `
-"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
     Home
   <div aria-busy="false">
@@ -479,7 +479,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Failed 1`] = 
 `;
 
 exports[`each leaf view is drawn as it is kept > a section's page, Held 1`] = `
-"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
     Home
   <div aria-busy="false">
@@ -488,7 +488,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Held 1`] = `
 `;
 
 exports[`each leaf view is drawn as it is kept > a section's page, Idle 1`] = `
-"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
     Home
   <div aria-busy="false">
@@ -497,7 +497,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Idle 1`] = `
 `;
 
 exports[`each leaf view is drawn as it is kept > a section's page, Loading 1`] = `
-"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
     Home
   <div aria-busy="true">
@@ -506,7 +506,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Loading 1`] =
 `;
 
 exports[`each leaf view is drawn as it is kept > a section's page, Refreshing 1`] = `
-"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
     Home
   <div aria-busy="true">
@@ -515,7 +515,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Refreshing 1`
 `;
 
 exports[`each leaf view is drawn as it is kept > a section's page, Retrying 1`] = `
-"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
     Home
   <div aria-busy="true">
@@ -524,7 +524,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Retrying 1`] 
 `;
 
 exports[`each leaf view is drawn as it is kept > a section's page, Stale 1`] = `
-"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
     Home
   <div aria-busy="false">

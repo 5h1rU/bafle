@@ -67,8 +67,13 @@ const PAGE_CONTAINER_CLASSES: Readonly<Record<PageContainer, string | undefined>
 // The room at the page's foot, for the navigation and the island over it,
 // has a name (`--page-foot`): a page that has to know how much of its box is
 // left for what it shows reads it (an album's songs).
+//
+// The box is a stacking context of its own (`isolate`). On iOS the bar that
+// says how far a page is scrolled is drawn with the box, and without this
+// whatever in the page has a layer of its own was drawn over that bar: a
+// shelf, which scrolls sideways, an album's head, the bar it draws back to.
 const PAGE_BOX_CLASS =
-  "relative h-full overflow-x-hidden overflow-y-auto [--page-foot:calc(6rem+env(safe-area-inset-bottom))] pb-[var(--page-foot)] scroll-pb-24 group-data-player/shell:scroll-pb-40 group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] md:scroll-pb-0 md:[--page-foot:3rem] md:group-data-player/shell:scroll-pb-28 md:group-data-player/shell:[--page-foot:7rem] focus-ring-inset";
+  "relative isolate h-full overflow-x-hidden overflow-y-auto [--page-foot:calc(6rem+env(safe-area-inset-bottom))] pb-[var(--page-foot)] scroll-pb-24 group-data-player/shell:scroll-pb-40 group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] md:scroll-pb-0 md:[--page-foot:3rem] md:group-data-player/shell:scroll-pb-28 md:group-data-player/shell:[--page-foot:7rem] focus-ring-inset";
 
 /**
  * What a page says of its own box, beyond what every page's is: where its
