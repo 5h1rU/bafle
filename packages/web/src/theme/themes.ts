@@ -31,6 +31,11 @@ export const Theme = Schema.Literals([
   "TropicalPunch",
   "SteelSky",
   "RoseGold",
+  "CherryCola",
+  "ElectricDream",
+  "Peacock",
+  "GrapeSoda",
+  "MidnightBloom",
 ]);
 export type Theme = typeof Theme.Type;
 
@@ -55,6 +60,11 @@ export const THEME_NAMES: Readonly<Record<Theme, string>> = {
   TropicalPunch: "Tropical Punch",
   SteelSky: "Steel Sky",
   RoseGold: "Rosé Gold",
+  CherryCola: "Cherry Cola",
+  ElectricDream: "Electric Dream",
+  Peacock: "Peacock",
+  GrapeSoda: "Grape Soda",
+  MidnightBloom: "Midnight Bloom",
 };
 
 /** Every theme, in the order Settings offers them. */

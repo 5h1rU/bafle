@@ -199,6 +199,40 @@ const PALETTES = [
     accent: 3,
     glow: 2,
   },
+  {
+    id: "CherryCola",
+    stops: ["#ffe4e1", "#f28b82", "#c0262e", "#6e0f1a", "#2a0a0d"],
+    accent: 2,
+    glow: 1,
+  },
+  {
+    id: "ElectricDream",
+    stops: ["#00f5d4", "#00bbf9", "#4361ee", "#9b5de5", "#f15bb5"],
+    accent: 2,
+    accentDark: 0,
+    glow: 4,
+  },
+  {
+    id: "Peacock",
+    stops: ["#0b3d2e", "#0f7b6c", "#1c9bb8", "#3e5fd9", "#2a1e7a"],
+    accent: 3,
+    accentDark: 2,
+    glow: 1,
+    ink: 0,
+  },
+  {
+    id: "GrapeSoda",
+    stops: ["#f3e8ff", "#c084fc", "#9333ea", "#6b21a8", "#2e1065"],
+    accent: 2,
+    glow: 1,
+  },
+  {
+    id: "MidnightBloom",
+    stops: ["#0a0a1f", "#2a1650", "#7b2cbf", "#e05297", "#ffc2e0"],
+    accent: 2,
+    accentDark: 3,
+    glow: 3,
+  },
 ];
 
 /**

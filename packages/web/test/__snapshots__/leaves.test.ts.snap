@@ -89,6 +89,26 @@ exports[`each leaf view is drawn as it is kept > Settings 1`] = `
           <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="RoseGold">
           <span class="font-medium leading-tight pb-0.5 px-1 text-13">
             Rosé Gold
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="CherryCola">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Cherry Cola
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="ElectricDream">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Electric Dream
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="Peacock">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Peacock
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="GrapeSoda">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Grape Soda
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="MidnightBloom">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Midnight Bloom
     <section aria-labelledby="settings-author">
       <h2 class="font-semibold text-muted text-sm" id="settings-author">
         Made by
@@ -202,6 +222,26 @@ exports[`each leaf view is drawn as it is kept > Settings, in Spanish and anothe
           <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="RoseGold">
           <span class="font-medium leading-tight pb-0.5 px-1 text-13">
             Rosé Gold
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="CherryCola">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Cherry Cola
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="ElectricDream">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Electric Dream
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="Peacock">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Peacock
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="GrapeSoda">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Grape Soda
+        <button aria-checked="false" class="bg-panel cursor-pointer data-checked:ring-2 data-checked:ring-accent flex flex-col focus-ring gap-1.5 hover:bg-tile min-w-0 p-1.5 ring-1 ring-line rounded-2xl text-left" data-unchecked="" role="radio" tabindex="-1" type="button">
+          <span class="bg-theme block h-16 relative ring-1 ring-line rounded-xl" data-theme="MidnightBloom">
+          <span class="font-medium leading-tight pb-0.5 px-1 text-13">
+            Midnight Bloom
     <section aria-labelledby="settings-author">
       <h2 class="font-semibold text-muted text-sm" id="settings-author">
         Hecho por
