@@ -1,5 +1,6 @@
 import { Router } from "@effect/ui";
 import { BrowserHost } from "@effect/ui/html";
+import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
@@ -10,6 +11,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { App, type AppModel } from "../src/App.ts";
 import { rowMenuId } from "../src/components/RowMenu.ts";
 import { AppRoute } from "../src/routes.ts";
+import { SCROLL_ENDS_AFTER } from "../src/services/DocumentGestures.ts";
 import {
   allGenres,
   firstTrack,
@@ -276,7 +278,14 @@ describe("the navigation draws back only to make room for the island (navigation
         yield* app.rest;
         expect(app.model().navigation).toBe("Open");
 
+        // The island comes with the page in its middle. The way down is
+        // followed from there, once the page is at rest, and no longer from
+        // the top it was at long before: a way up is no way down.
         yield* app.playRow(firstTrack.id);
+        yield* app.wait(Duration.toMillis(SCROLL_ENDS_AFTER));
+        app.fakes.gestures.scroll("new-page", 300);
+        yield* app.rest;
+        expect(app.model().navigation).toBe("Open");
         app.fakes.gestures.scroll("new-page", 600);
         yield* app.rest;
         expect(app.model().navigation).toBe("Minimized");

@@ -418,8 +418,15 @@ const TopResult = (
 // read beside the artist on a wide page, so their order on a narrow one is
 // said. Wide, the artist stands beside the first songs, and everything else
 // goes across the page.
+//
+// NOTE: an order that is only said is only seen: the Tab key and a screen
+// reader went by the document's, from the artist down to the songs and back
+// up to the albums. `reading-flow` has them go by the order said, where a
+// browser knows it (Chromium from 137). It is a flex box's, so it says
+// nothing on a wide page, which is a grid in the document's own order.
+// Elsewhere they go by the document's, as before.
 const FOUND_CLASS =
-  "flex flex-col gap-7 *:min-w-0 search-wide:grid search-wide:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] search-wide:gap-x-7 search-wide:gap-y-8";
+  "flex flex-col gap-7 [reading-flow:flex-visual] *:min-w-0 search-wide:grid search-wide:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] search-wide:gap-x-7 search-wide:gap-y-8";
 
 const PLACES = {
   Albums: "order-2 search-wide:order-none search-wide:col-span-full",

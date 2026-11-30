@@ -1032,16 +1032,19 @@ const withSheetAnew =
     );
 
 /**
- * The menu draws back to make room for the island, which comes down into
- * the row it leaves: with nothing played there is no island, and the menu
- * stays whole however far the page goes (navigation rule 11). The expanded
- * player has no navigation under it on a narrow screen: what is scrolled in
- * it moves nothing, and the page behind it finds its navigation as it was.
+ * Whether the menu would draw back for a page going down. It draws back to
+ * make room for the island, which comes down into the row it leaves: with
+ * nothing played there is no island, and the menu stays whole however far
+ * the page goes (navigation rule 11). The expanded player has no navigation
+ * under it on a narrow screen: what is scrolled in it moves nothing, and the
+ * page behind it finds its navigation as it was.
  */
+const makesRoomForIsland = (model: AppModel): boolean =>
+  model.playingTrackId !== null && !isPlayerExpanded(model);
+
+/** The menu draws back, where it would (`makesRoomForIsland`). */
 const drawnBack = (model: AppModel): AppModel =>
-  model.playingTrackId === null || isPlayerExpanded(model)
-    ? model
-    : evolve(model, { navigation: "Minimized" });
+  makesRoomForIsland(model) ? evolve(model, { navigation: "Minimized" }) : model;
 
 /** The navigation comes out whole again, at the top of a page. */
 const broughtOut = (model: AppModel): AppModel =>
@@ -1961,6 +1964,27 @@ const rowsOf = (model: AppModel): RowsOf => {
   };
 };
 
+// NOTE: a page kept behind the one on screen is told nothing of the moment:
+// which menu is open, which page is on its way, which song was just queued.
+// None of it is the kept page's own, since a press is made on the page on
+// screen, and none of it is seen. Told all the same, every page kept was
+// drawn again at each press of a menu and each tile chosen on another page.
+// It is told again as it takes the screen.
+
+/** What a page's rows are told, by how the page stands. */
+const rowsFor = (model: AppModel, presence: Presence): RowsOf =>
+  presence === "Kept"
+    ? { ...rowsOf(model), openMenu: null, opening: null, queued: null }
+    : rowsOf(model);
+
+/** The tile a page is told is on its way, by how the page stands. */
+const tileOpeningFor = (model: AppModel, presence: Presence): string | null =>
+  presence === "Kept" ? null : tileOpening(model);
+
+/** The tile a page is told failed, by how the page stands. */
+const failedTileFor = (model: AppModel, presence: Presence): AppModel["maybeFailedTile"] =>
+  presence === "Kept" ? null : model.maybeFailedTile;
+
 /**
  * Whose page of a kind is in the document: the one on screen, else the
  * nearest one behind it. One of each kind is kept at a time.
@@ -2036,8 +2060,8 @@ const SectionPlace = <R>(
     presence === "OnScreen" || isHeld(model, route)
       ? page({
           presence,
-          opening: tileOpening(model),
-          failed: model.maybeFailedTile,
+          opening: tileOpeningFor(model, presence),
+          failed: failedTileFor(model, presence),
           refusal: loadErrorOf(model, route) ?? null,
         })
       : undefined,
@@ -2062,14 +2086,14 @@ const SearchPlace = (h: Html.H<AppMessage>, model: AppModel) => {
           props: {
             presence,
             text: route._tag === "Search" ? (route.search?.q ?? "") : "",
-            opening: tileOpening(model),
-            failed: model.maybeFailedTile,
+            opening: tileOpeningFor(model, presence),
+            failed: failedTileFor(model, presence),
             refusal:
               termKeptBehindFailure(model, route) === null
                 ? (loadErrorOf(model, route) ?? null)
                 : null,
             keptTerm: termKeptBehindFailure(model, route),
-            rows: rowsOf(model),
+            rows: rowsFor(model, presence),
           },
           onEmit: {
             ...SECTION_EVENTS,
@@ -2108,7 +2132,7 @@ const DetailPlace = <R>(
 const detailPropsOf = (model: AppModel, route: AppRoute, presence: Presence) => ({
   presence,
   refusal: loadErrorOf(model, route) ?? null,
-  rows: rowsOf(model),
+  rows: rowsFor(model, presence),
 });
 
 /** What a page of one thing says to the shell, heard alike, by the page its list is on. */
@@ -2205,7 +2229,7 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
     SectionPlace(h, model, "New", (props) =>
       NewPage(h, {
         ...STOPS_THE_APP,
-        props: { ...props, rows: rowsOf(model) },
+        props: { ...props, rows: rowsFor(model, props.presence) },
         onEmit: { ...SECTION_EVENTS, ...rowEventsFrom("New") },
       }),
     ),
@@ -2229,8 +2253,8 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
             props: {
               artistId: route.params.artistId,
               ...detailPropsOf(model, route, presence),
-              opening: tileOpening(model),
-              failed: model.maybeFailedTile,
+              opening: tileOpeningFor(model, presence),
+              failed: failedTileFor(model, presence),
             },
             onEmit: detailEventsFrom("Artist"),
           }),
@@ -2263,8 +2287,8 @@ const Pages = (h: Html.H<AppMessage>, model: AppModel, player: Player) => {
             props: {
               genreId: route.params.genreId,
               ...detailPropsOf(model, route, presence),
-              opening: tileOpening(model),
-              failed: model.maybeFailedTile,
+              opening: tileOpeningFor(model, presence),
+              failed: failedTileFor(model, presence),
             },
             onEmit: detailEventsFrom("Genre"),
           }),
@@ -2492,13 +2516,25 @@ export const AppNoDeps = Html.component({
     // whole, for the page going down; drawn back, for the page reaching its
     // top. Each change of the navigation, and each change of page, starts
     // the listening anew.
+    //
+    // NOTE: a page going down is listened for only while the menu would draw
+    // back for it (`makesRoomForIsland`). Listened for always, a page
+    // scrolled with nothing played said so at every stretch of the way, to
+    // an `update` that changed nothing. And the following had begun at the
+    // page's top, long before the first track: from then on any scroll far
+    // enough below that top drew the menu back, one going up among them. So
+    // the following begins as the island comes, from where the page stands.
     Subscription.make(
       "pageScroll",
-      [model.navigation, pageIdOf(model.route)],
-      ([navigation, pageId]): Stream.Stream<AppMessage, never, DocumentGestures> =>
-        navigation === "Minimized"
-          ? Stream.map(reachedTop(pageId), () => AppMessage.ScrolledToTop())
-          : Stream.map(wentDown(pageId), () => AppMessage.ScrolledDown()),
+      [model.navigation, pageIdOf(model.route), makesRoomForIsland(model)],
+      ([navigation, pageId, makesRoom]): Stream.Stream<AppMessage, never, DocumentGestures> => {
+        if (navigation === "Minimized") {
+          return Stream.map(reachedTop(pageId), () => AppMessage.ScrolledToTop());
+        }
+        return makesRoom
+          ? Stream.map(wentDown(pageId), () => AppMessage.ScrolledDown())
+          : Stream.empty;
+      },
     ),
   ],
   // NOTE: the page of one thing on screen gives the document its own title,
