@@ -11,11 +11,14 @@ import * as Duration from "effect/Duration";
 import * as ConfigProvider from "effect/ConfigProvider";
 import * as Effect from "effect/Effect";
 import type * as Exit from "effect/Exit";
+import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as TestClock from "effect/testing/TestClock";
 import * as Tracer from "effect/Tracer";
 import {
   ARTIST_ALBUMS,
+  ASKED_AGAIN,
+  ASKED_EVERY,
   AudiusMusicCatalog,
   GENRES_SHOWN,
   LISTS_FRESH_FOR,
@@ -30,6 +33,7 @@ import {
   PicturePlaceholders,
 } from "../src/Placeholder/PicturePlaceholders.ts";
 import {
+  type Answer,
   type Route,
   audiusAlbum,
   audiusAlbumTrack,
@@ -71,6 +75,17 @@ const catalogOver = (
     ),
   };
 };
+
+/**
+ * `asking`, with a minute gone by meanwhile: the time a list's questions take
+ * one after another, and the waits of a question asked again.
+ */
+const inTime = <A, E, R>(asking: Effect.Effect<A, E, R>) =>
+  Effect.gen(function* () {
+    const fiber = yield* Effect.forkChild(asking);
+    yield* TestClock.adjust(Duration.minutes(1));
+    return yield* Fiber.join(fiber);
+  });
 
 /** A picture as Bafle hands it over: on Audius's own node, whichever node Audius named. */
 const artwork = (cid: string) => ({
@@ -233,7 +248,7 @@ it.effect("a failing status is the catalog being unavailable", () => {
   ]);
   return Effect.gen(function* () {
     const catalog = yield* MusicCatalog;
-    const refused = yield* catalog.search({ term: "x", limit: 5 }).pipe(Effect.flip);
+    const refused = yield* inTime(catalog.search({ term: "x", limit: 5 }).pipe(Effect.flip));
     expect(refused._tag).toBe("CatalogUnavailable");
   }).pipe(Effect.provide(layer));
 });
@@ -472,7 +487,7 @@ it.effect(
     ]);
     return Effect.gen(function* () {
       const catalog = yield* MusicCatalog;
-      const { genres } = yield* catalog.genres();
+      const { genres } = yield* inTime(catalog.genres());
       expect(genres).toHaveLength(GENRES_SHOWN);
       expect(genres.slice(0, 4)).toEqual([
         { id: "hip-hop-rap", name: "Hip-Hop/Rap", picture: artwork("cover-1") },
@@ -550,7 +565,7 @@ it.effect("stations: three for each genre with music, each with a cover of its o
   ]);
   return Effect.gen(function* () {
     const catalog = yield* MusicCatalog;
-    expect(yield* catalog.stations()).toEqual({
+    expect(yield* inTime(catalog.stations())).toEqual({
       groups: [
         {
           genre: { id: "electronic", name: "Electronic" },
@@ -643,4 +658,158 @@ it.effect("what was searched for is asked of Audius and left out of what is trac
     expect(audius.asked.map((url) => url.searchParams.get("query"))).toEqual(["raar"]);
     expect(addresses).toEqual([`${AUDIUS_API}/search/full?query=REDACTED&kind=all&limit=5`]);
   }).pipe(Effect.provide(Layer.merge(layer, noting)));
+});
+
+// A QUESTION REFUSED FOR NOW
+
+// Audius answers Bafle's app ten times a second, counted across every Worker there is. A question
+// asked past that is refused (429), and answered when asked again a moment later: so it is asked
+// again, under every question there is. In production one refused question threw a whole list
+// away, which was then asked for again a minute later and refused again, without end.
+
+/** An answer that refuses `times` times, and then gives `then`. */
+const refusedFirst = (times: number, then: Answer, refusal: Answer = { body: {}, status: 429 }) => {
+  const asked = { times: 0 };
+  return (): Answer => (asked.times++ < times ? refusal : then);
+};
+
+const nothingFound = data({ tracks: [], albums: [], users: [], playlists: [], saved_tracks: [] });
+
+it.effect("a question Audius refuses for now is asked again, and answered", () => {
+  const { audius, layer } = catalogOver([
+    { path: "/search/full", answer: refusedFirst(2, nothingFound) },
+  ]);
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    const found = yield* inTime(catalog.search({ term: "raar", limit: 5 }));
+
+    expect(found.tracks).toEqual([]);
+    expect(audius.asked).toHaveLength(3);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("one still refused after that is the catalog being unavailable", () => {
+  const { audius, layer } = catalogOver([
+    { path: "/search/full", answer: { body: {}, status: 429 } },
+  ]);
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    const refused = yield* inTime(catalog.search({ term: "raar", limit: 5 }).pipe(Effect.flip));
+
+    expect(refused._tag).toBe("CatalogUnavailable");
+    expect(audius.asked).toHaveLength(1 + ASKED_AGAIN);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("when Audius says how long to wait, it is not asked again before that", () => {
+  const { audius, layer } = catalogOver([
+    {
+      path: "/search/full",
+      answer: refusedFirst(1, nothingFound, { body: {}, status: 429, retryAfter: 5 }),
+    },
+  ]);
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    const searching = yield* Effect.forkChild(catalog.search({ term: "raar", limit: 5 }));
+
+    yield* TestClock.adjust(Duration.seconds(4));
+    expect(audius.asked).toHaveLength(1);
+
+    yield* TestClock.adjust(Duration.seconds(2));
+    yield* Fiber.join(searching);
+    expect(audius.asked).toHaveLength(2);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("what Audius does not have is no refusal, and is not asked for again", () => {
+  const { audius, layer } = catalogOver([]);
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    const missing = yield* catalog.track({ trackId: TrackId.make("404") }).pipe(Effect.flip);
+
+    expect(missing._tag).toBe("TrackNotFound");
+    expect(audius.asked).toHaveLength(1);
+  }).pipe(Effect.provide(layer));
+});
+
+// THE LISTS THAT ASK A QUESTION FOR EACH GENRE
+
+const trendingAsked = (asked: ReadonlyArray<URL>) =>
+  asked.filter((url) => url.pathname.endsWith("/tracks/trending"));
+
+const eachGenre: ReadonlyArray<Route> = [
+  { path: "/genres/popular", answer: counted },
+  { path: "/tracks/trending", answer: data([trackNumbered(1)]) },
+];
+
+it.effect("Genres and Radio ask what is played most in each genre once between them", () => {
+  const { audius, layer } = catalogOver(eachGenre);
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    const [genres, radio] = yield* inTime(
+      Effect.all([catalog.genres(), catalog.stations()], { concurrency: "unbounded" }),
+    );
+
+    expect(genres.genres).toHaveLength(GENRES_SHOWN);
+    expect(radio.groups).toHaveLength(GENRES_SHOWN);
+    expect(trendingAsked(audius.asked)).toHaveLength(GENRES_SHOWN);
+    expect(audius.asked).toHaveLength(1 + GENRES_SHOWN);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("the questions for each genre are asked one after another, five a second", () => {
+  const { audius, layer } = catalogOver(eachGenre);
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    const asking = yield* Effect.forkChild(catalog.genres());
+
+    yield* TestClock.adjust(Duration.millis(900));
+    expect(trendingAsked(audius.asked)).toHaveLength(5);
+
+    yield* TestClock.adjust(Duration.seconds(1));
+    expect(trendingAsked(audius.asked)).toHaveLength(10);
+    expect(Duration.toMillis(ASKED_EVERY)).toBe(200);
+
+    yield* TestClock.adjust(Duration.minutes(1));
+    yield* Fiber.join(asking);
+    expect(trendingAsked(audius.asked)).toHaveLength(GENRES_SHOWN);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("a list refused part of the way is not thrown away: that question is asked again", () => {
+  const { audius, layer } = catalogOver([
+    { path: "/genres/popular", answer: counted },
+    {
+      path: "/tracks/trending",
+      params: { genre: "Electronic" },
+      answer: refusedFirst(1, data([trackNumbered(2)])),
+    },
+    { path: "/tracks/trending", answer: data([trackNumbered(1)]) },
+  ]);
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    const { genres } = yield* inTime(catalog.genres());
+
+    expect(genres).toHaveLength(GENRES_SHOWN);
+    expect(genres.find((genre) => genre.id === "electronic")?.picture).toEqual(artwork("cover-2"));
+    expect(trendingAsked(audius.asked)).toHaveLength(GENRES_SHOWN + 1);
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("answers that failed are not shared: the list asked next asks Audius again", () => {
+  const popular = refusedFirst(1 + ASKED_AGAIN, counted);
+  const { audius, layer } = catalogOver([
+    { path: "/genres/popular", answer: popular },
+    { path: "/tracks/trending", answer: data([trackNumbered(1)]) },
+  ]);
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    const refused = yield* inTime(catalog.genres().pipe(Effect.flip));
+    expect(refused._tag).toBe("CatalogUnavailable");
+
+    const radio = yield* inTime(catalog.stations());
+    expect(radio.groups).toHaveLength(GENRES_SHOWN);
+    const counts = audius.asked.filter((url) => url.pathname.endsWith("/genres/popular"));
+    expect(counts).toHaveLength(1 + ASKED_AGAIN + 1);
+  }).pipe(Effect.provide(layer));
 });

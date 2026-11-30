@@ -3,10 +3,14 @@ import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as Layer from "effect/Layer";
 
-/** What a fake Audius answers with: a JSON body, and a status when it isn't 200. */
+/**
+ * What a fake Audius answers with: a JSON body, a status when it isn't 200,
+ * and how long it says to wait before asking again, when it says so.
+ */
 export interface Answer {
   readonly body: unknown;
   readonly status?: number;
+  readonly retryAfter?: number;
 }
 
 /**
@@ -55,7 +59,12 @@ export const fakeAudius = (routes: ReadonlyArray<Route>) => {
           request,
           new Response(JSON.stringify(answer.body), {
             status: answer.status ?? 200,
-            headers: { "content-type": "application/json" },
+            headers: {
+              "content-type": "application/json",
+              ...(answer.retryAfter === undefined
+                ? {}
+                : { "retry-after": String(answer.retryAfter) }),
+            },
           }),
         );
       }),

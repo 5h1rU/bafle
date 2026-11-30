@@ -16,11 +16,13 @@ import * as Array from "effect/Array";
 import * as Config from "effect/Config";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientResponse from "effect/http/HttpClientResponse";
 import * as UrlParams from "effect/http/UrlParams";
 import * as Random from "effect/Random";
 import * as Redacted from "effect/Redacted";
+import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import { KeptReplies } from "../Kept/KeptReplies.ts";
 import { artworksIn, withPlaceholders } from "../Placeholder/artworks.ts";
@@ -96,6 +98,45 @@ export const LISTS_KEPT_FOR = Duration.days(1);
 export const TRENDING_FRESH_FOR = Duration.minutes(10);
 
 /**
+ * How many more times a question is asked when Audius refuses it for now: a
+ * quota spent (429), or a fault of its own that passes (a 5xx). Audius
+ * answers Bafle's app ten times a second, counted across every Worker there
+ * is, so a question is refused whenever others were asked in the same
+ * moment, and is answered when asked again a moment later.
+ */
+export const ASKED_AGAIN = 3;
+
+/**
+ * How long a refused question waits before it is asked again: a third of a
+ * second, then twice that each time, a little more or less each time so that
+ * questions refused together are not asked again together. When Audius says
+ * how long to wait (`Retry-After`), the wait is at least that.
+ *
+ * NOTE: three waits are some two seconds in all, inside the eight a question
+ * is given and the ten a listener waits for a page.
+ */
+const REFUSED_WAITS = Schedule.exponential(Duration.millis(300)).pipe(Schedule.jittered);
+
+/**
+ * How far apart the questions of a list that asks one for each genre are:
+ * five a second, half of what Audius answers, so that a page asked for
+ * meanwhile finds Audius with room for it.
+ *
+ * NOTE: it is the pace that keeps under Audius's count, and not how many
+ * are asked at once. Audius answers in a tenth of a second, so two at a time
+ * were eighteen a second, and the two lists that ask so, asked together,
+ * thirty-six: every such list was refused part of the way, and thrown away.
+ */
+export const ASKED_EVERY = Duration.millis(200);
+
+/**
+ * How long the answers to the questions asked for each genre are held to be
+ * shared: Genres and Radio both ask what is played most in each genre this
+ * week, and are no longer fresh at the same moment.
+ */
+const SHARED_FOR = Duration.minutes(1);
+
+/**
  * The bearer token of Bafle's app on Audius (audius.co/settings, Create App),
  * which every question to its API carries. Read without one, Audius refuses
  * a burst of questions; with one, it answers ten a second.
@@ -121,7 +162,17 @@ const SEARCHED_FOR = ["query"];
  */
 export const AudiusMusicCatalog = MusicCatalog.toLayer(
   Effect.gen(function* () {
-    const client = yield* HttpClient.HttpClient;
+    // NOTE: a question Audius refuses for now is asked again by the client,
+    // under every question there is: the lists', which are thrown away whole
+    // for one answer missing, and a page's. One still refused after that is
+    // the catalog being unavailable, as it was.
+    const client = (yield* HttpClient.HttpClient).pipe(
+      HttpClient.retryTransient({
+        retryOn: "response-only",
+        schedule: REFUSED_WAITS,
+        times: ASKED_AGAIN,
+      }),
+    );
     const replies = yield* KeptReplies;
     const placeholders = yield* PicturePlaceholders;
     const token = yield* AUDIUS_BEARER_TOKEN;
@@ -214,11 +265,11 @@ export const AudiusMusicCatalog = MusicCatalog.toLayer(
 
     const together = { concurrency: "unbounded" } as const;
 
-    /**
-     * Two at a time, for a list that asks a question for each of its genres,
-     * so that it stays under the ten a second Audius answers Bafle's app.
-     */
-    const fewAtATime = { concurrency: 2 } as const;
+    /** A question that takes at least as long as questions are apart (`ASKED_EVERY`). */
+    const paced = <A, E, R>(question: Effect.Effect<A, E, R>) =>
+      Effect.all([question, Effect.sleep(ASKED_EVERY)], together).pipe(
+        Effect.map(([answer]) => answer),
+      );
 
     /**
      * Whether an id can be one of Audius's: a number, and not zero. Audius
@@ -229,6 +280,28 @@ export const AudiusMusicCatalog = MusicCatalog.toLayer(
     /** The genres there is the most music in, most first. */
     const mostFiled = list("/genres/popular", AudiusGenreCount, { limit: 100 }).pipe(
       Effect.map((counted) => genresByCount(counted, GENRES_SHOWN)),
+    );
+
+    /**
+     * What is played most this week in each genre shown, most filed first:
+     * what Genres draws each genre's picture from and Radio its stations'.
+     * One question for each genre, one after another at Audius's pace, and
+     * asked once for both lists: whichever asks second, while the first is
+     * still being answered or within a minute of it, is given the same
+     * answers. Answers that failed are not held: the next to ask, asks.
+     */
+    const playedMostInEach = yield* Effect.cachedWithTTL(
+      mostFiled.pipe(
+        Effect.flatMap((shown) =>
+          Effect.forEach(
+            shown,
+            (genre) =>
+              paced(playedMost(genre, COVERS)).pipe(Effect.map((week) => ({ genre, week }))),
+            { concurrency: 1 },
+          ),
+        ),
+      ),
+      (exit) => (Exit.isSuccess(exit) ? SHARED_FOR : Duration.zero),
     );
 
     /**
@@ -295,15 +368,8 @@ export const AudiusMusicCatalog = MusicCatalog.toLayer(
         freshFor: LISTS_FRESH_FOR,
         keptFor: LISTS_KEPT_FOR,
       },
-      mostFiled.pipe(
-        Effect.flatMap((shown) =>
-          Effect.forEach(
-            shown,
-            (genre) => playedMost(genre, 1).pipe(Effect.map((top) => toGenre(genre, top))),
-            fewAtATime,
-          ),
-        ),
-        Effect.map((all) => ({ genres: all })),
+      playedMostInEach.pipe(
+        Effect.map((each) => ({ genres: each.map(({ genre, week }) => toGenre(genre, week)) })),
       ),
     );
 
@@ -314,16 +380,12 @@ export const AudiusMusicCatalog = MusicCatalog.toLayer(
         freshFor: LISTS_FRESH_FOR,
         keptFor: LISTS_KEPT_FOR,
       },
-      mostFiled.pipe(
-        Effect.flatMap((shown) =>
-          Effect.forEach(
-            shown,
-            (genre) =>
-              playedMost(genre, COVERS).pipe(Effect.map((week) => toStationGroup(genre, week))),
-            fewAtATime,
-          ),
-        ),
-        Effect.map((groups) => ({ groups: groups.filter((group) => group !== null) })),
+      playedMostInEach.pipe(
+        Effect.map((each) => ({
+          groups: each
+            .map(({ genre, week }) => toStationGroup(genre, week))
+            .filter((group) => group !== null),
+        })),
       ),
     );
 
