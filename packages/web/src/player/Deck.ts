@@ -50,6 +50,7 @@ const Transport = <M>(h: Html.H<M>, words: Words, session: Session, messages: Co
     .class(TRANSPORT_CLASS)
     .children(
       StepControl(h, {
+        way: "Previous",
         label: previousLabel(words, session),
         isEnabled: hasEarlier(session),
         onPress: messages.ClickedPrevious(),
@@ -58,6 +59,7 @@ const Transport = <M>(h: Html.H<M>, words: Words, session: Session, messages: Co
       }),
       MainControl(h, words, session, "OnSheet", messages),
       StepControl(h, {
+        way: "Next",
         label: nextLabel(words, session),
         isEnabled: hasLater(session),
         onPress: messages.ClickedNext(),

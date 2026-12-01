@@ -1,11 +1,12 @@
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import type { View } from "@effect/ui";
+import { Mount, type View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { coverTransitionName } from "../components/Artwork.ts";
 import { PressButton } from "../components/Control.ts";
-import { NoteIcon, PauseIcon, PlayIcon, RetryIcon, SpinnerIcon } from "../components/Icon.ts";
+import { NoteIcon, PauseIcon, PlayIcon, RetryIcon } from "../components/Icon.ts";
 import { PlayerProviderMessage } from "./PlayerProvider.ts";
 import {
   type Playback,
@@ -99,17 +100,35 @@ const glyphOf = (playback: Playback): Glyph => {
 };
 
 /**
- * What is happening, round the main control: a turning mark while the engine
- * has not answered for long enough to say so, and a breathing one while it
- * waits for more of a track that was sounding.
+ * What is happening, round the main control: a light that goes round its rim
+ * while the engine has not answered for long enough to say so, and a breathing
+ * ring while it waits for more of a track that was sounding.
  */
-const ActivityMark = <M>(h: Html.H<M>, playback: Playback) => {
+// NOTE: the light is a stretch of the rim that fades from a bright head into
+// nothing (a conic gradient, cut to the rim by a mask) and turns; the second
+// is the first again, shorter and fainter, half a turn behind. Both are in
+// the colour of the control's glyph. The rim is as wide as the place says.
+const RIM_LIGHT_CLASS =
+  "absolute inset-0 rounded-full animate-rim-light motion-reduce:animate-pulse [mask:radial-gradient(farthest-side,transparent_calc(100%_-_var(--rim)),#000_calc(100%_-_var(--rim)_+_0.5px))]";
+const ActivityMark = <M>(h: Html.H<M>, playback: Playback, rim: string) => {
   if (isShowingActivity(playback)) {
     return h.span
       .key("starting")
       .attr("data-activity", "starting")
-      .class("absolute inset-0")
-      .children(SpinnerIcon(h, "size-full animate-spin motion-reduce:animate-pulse"));
+      .class("absolute inset-0", rim)
+      .children(
+        h.span.class(
+          "absolute inset-0 rounded-full [box-shadow:inset_0_0_0_var(--rim)_color-mix(in_srgb,currentColor_16%,transparent)]",
+        ),
+        h.span.class(
+          RIM_LIGHT_CLASS,
+          "opacity-35 [animation-delay:-750ms] [background:conic-gradient(from_0deg,transparent_0deg,currentColor_140deg,transparent_141deg)]",
+        ),
+        h.span.class(
+          RIM_LIGHT_CLASS,
+          "[background:conic-gradient(from_0deg,transparent_0deg,color-mix(in_srgb,currentColor_10%,transparent)_110deg,color-mix(in_srgb,currentColor_45%,transparent)_190deg,currentColor_255deg,transparent_256deg)] [filter:drop-shadow(0_0_4px_color-mix(in_srgb,currentColor_70%,transparent))]",
+        ),
+      );
   }
   return playback._tag === "Waiting"
     ? h.span
@@ -135,24 +154,26 @@ export type MainControlPlace = "OnIsland" | "OnSheet";
 // island swells under a press: quickly in, and back on the island's own
 // spring. It has the one colour in both places.
 const MAIN_CONTROL_LOOKS: Readonly<
-  Record<MainControlPlace, Readonly<{ disc: string; glyph: string; stopped: string }>>
+  Record<MainControlPlace, Readonly<{ disc: string; glyph: string; stopped: string; rim: string }>>
 > = {
   OnIsland: {
     disc: "size-12 cursor-pointer bg-island-control text-on-island-control hover:brightness-110",
     glyph: "size-6",
     stopped: "ring-2 ring-island-light ring-offset-1 ring-offset-island",
+    rim: "[--rim:3.5px]",
   },
   OnSheet: {
     disc: "size-[5.25rem] cursor-pointer bg-island-control text-on-island-control hover:brightness-110 motion-safe:transition-[scale] motion-safe:duration-280 motion-safe:ease-(--ease-island-out) motion-safe:active:scale-[0.935] motion-safe:active:duration-85 motion-safe:active:ease-[ease-out]",
     glyph: "size-[2.625rem]",
     stopped: "ring-2 ring-island-light ring-offset-2 ring-offset-canvas",
+    rim: "[--rim:5px]",
   },
 };
 
 /**
  * The one control that starts and stops the sound. It shows what a press
- * will do, and around that, what is happening: nothing for sound, a turning
- * mark for a slow start, a breathing one for a stall, a ring when the system
+ * will do, and around that, what is happening: nothing for sound, a light
+ * going round its rim for a slow start, a breathing one for a stall, a ring when the system
  * stopped the sound and a press is what brings it back.
  */
 // NOTE: each glyph is keyed, so that changing from one to another puts a new
@@ -180,9 +201,16 @@ export const MainControl = <M>(
       h.span
         .key(glyph)
         .attr("data-glyph", glyph)
-        .class(GLYPH_CLASS, look.glyph, GLYPHS[glyph].look)
+        .class(
+          GLYPH_CLASS,
+          look.glyph,
+          GLYPHS[glyph].look,
+          isShowingActivity(playback)
+            ? "animate-wished-breathes motion-reduce:animate-none"
+            : undefined,
+        )
         .children(GLYPHS[glyph].icon(h, "size-full")),
-      ActivityMark(h, playback),
+      ActivityMark(h, playback, look.rim),
     );
 };
 
@@ -194,6 +222,65 @@ const STEP_STATES = {
   Disabled: "cursor-default opacity-40",
 } as const;
 
+/** Which way a step leads, and so which way its glyph is pulled. */
+export type StepWay = "Next" | "Previous";
+
+const PULLS: Readonly<Record<StepWay, 1 | -1>> = { Next: 1, Previous: -1 };
+
+/** How long a pull takes, and the shape of it: out with the glyph stretched, then back with a few rebounds. */
+const PULL_MILLISECONDS = 380;
+const PULL: ReadonlyArray<
+  Readonly<{ at: number; push: number; stretch: readonly [number, number]; easing: string }>
+> = [
+  { at: 0, push: 0, stretch: [1, 1], easing: "cubic-bezier(0.2, 0.8, 0.3, 1)" },
+  { at: 0.18, push: 0.135, stretch: [1.3, 0.86], easing: "ease-in-out" },
+  { at: 0.42, push: -0.068, stretch: [0.9, 1.08], easing: "ease-in-out" },
+  { at: 0.64, push: 0.032, stretch: [1.04, 0.98], easing: "ease-out" },
+  { at: 1, push: 0, stretch: [1, 1], easing: "linear" },
+];
+
+/**
+ * Bound to a step control: a press pulls its glyph the way the step leads, as
+ * if by an elastic, and lets it go. It is the document's to do, and not the
+ * Model's: the player re-draws the control as the sound goes on, which would
+ * take away a class that was written on it half way, and an animation of the
+ * element's own is not touched by that. A step that is not to be pressed does
+ * not pull, and neither does a listener who asked for less motion.
+ */
+export const PullOnPress = Mount.make(
+  "PullOnPress",
+  { args: { way: Schema.Literals(["Next", "Previous"]) } },
+  (button: HTMLElement, first) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const pull = (): void => {
+          const glyph = button.firstElementChild;
+          if (
+            glyph === null ||
+            button.getAttribute("aria-disabled") === "true" ||
+            matchMedia("(prefers-reduced-motion: reduce)").matches
+          ) {
+            return;
+          }
+          const direction = PULLS[first.way];
+          const width = glyph.getBoundingClientRect().width;
+          glyph.animate(
+            PULL.map(({ at, push, stretch, easing }) => ({
+              offset: at,
+              translate: `${direction * push * width}px`,
+              scale: `${stretch[0]} ${stretch[1]}`,
+              easing,
+            })),
+            { duration: PULL_MILLISECONDS },
+          );
+        };
+        button.addEventListener("click", pull);
+        return pull;
+      }),
+      (pull) => Effect.sync(() => button.removeEventListener("click", pull)),
+    ).pipe(Effect.andThen(Effect.never)),
+);
+
 /**
  * A control that goes to the track before or after. A step that leads
  * nowhere is not to be pressed, and says so, and stays in the order of
@@ -203,6 +290,7 @@ const STEP_STATES = {
 export const StepControl = <M, C extends View.Children<M>>(
   h: Html.H<M>,
   options: Readonly<{
+    way: StepWay;
     label: string;
     isEnabled: boolean;
     onPress: M;
@@ -217,6 +305,7 @@ export const StepControl = <M, C extends View.Children<M>>(
       options.isEnabled ? STEP_STATES.Enabled : STEP_STATES.Disabled,
       options.lookClass,
     )
+    .onMount(PullOnPress({ way: options.way }))
     .children(options.icon);
 
 /** Where Previous leads: the track before. The first track has none behind it. */

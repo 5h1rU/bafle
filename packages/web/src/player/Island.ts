@@ -238,6 +238,7 @@ const Transport = (h: Html.H<IslandMessage>, words: Words, { session, screen }: 
     .children(
       screen === "Desktop"
         ? StepControl(h, {
+            way: "Previous",
             label: previousLabel(words, session),
             isEnabled: hasEarlier(session),
             onPress: IslandMessage.ClickedPrevious(),
@@ -255,6 +256,7 @@ const Transport = (h: Html.H<IslandMessage>, words: Words, { session, screen }: 
         .class(TAIL_CLASS)
         .children(
           StepControl(h, {
+            way: "Next",
             label: nextLabel(words, session),
             isEnabled: hasLater(session),
             onPress: IslandMessage.ClickedNext(),

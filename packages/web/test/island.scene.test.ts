@@ -16,6 +16,7 @@ import {
   statusOf,
 } from "../src/player/session.ts";
 import { DrawFigure, FollowPress, PaceLight } from "../src/player/islandMounts.ts";
+import { PullOnPress } from "../src/player/controls.ts";
 import type { Screen } from "../src/screen.ts";
 import { AppRoute } from "../src/routes.ts";
 import { explicitTrack, silentTrack, track, trending } from "./catalogFixtures.ts";
@@ -51,14 +52,20 @@ const islandProps = (held: Session, light: Light = "Travelling"): IslandProps =>
   isUnderSheet: false,
 });
 
-/** The island drawn, with what measures and draws its figure, hears its presses and paces its light started. */
+/**
+ * The island drawn, with what measures and draws its figure, hears its presses
+ * and paces its light started, and each step that is drawn ready to pull its glyph.
+ */
 const drawn = (props: IslandProps) =>
-  Effect.map(HtmlScene.make(Island, props), (s) =>
-    s
+  Effect.map(HtmlScene.make(Island, props), (s) => {
+    const placed = s
       .expectMount(DrawFigure())
       .expectMount(FollowPress())
-      .expectMount(PaceLight({ light: props.light })),
-  );
+      .expectMount(PaceLight({ light: props.light }));
+    return (
+      props.screen === "Desktop" ? placed.expectMount(PullOnPress({ way: "Previous" })) : placed
+    ).expectMount(PullOnPress({ way: "Next" }));
+  });
 
 const main = Locator.inside(Locator.tag("section"), Locator.attr("data-glyph"));
 const said = HtmlLocator.role("status");
@@ -144,6 +151,15 @@ describe("the island says what the engine has said, and each way of not sounding
           .toHaveAttributes({ "data-glyph": glyph })
           .expect(said)
           .toHaveText(aloud);
+        // What shows that it is loading is drawn in the control's own button, round its disc, and nowhere else.
+        if (busy === true) {
+          s.expect(
+            Locator.inside(
+              HtmlLocator.role("button", { name: new RegExp(`^${control}`) }),
+              Locator.attr("data-activity"),
+            ),
+          ).toHaveAttributes({ "data-activity": "starting" });
+        }
         // A few words stand where the artist was only when a control alone cannot explain it.
         if (notice === undefined) s.expect(Locator.attr("data-notice")).toBeAbsent();
         else s.expect(Locator.attr("data-notice")).toHaveText(notice);
