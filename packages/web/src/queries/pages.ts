@@ -112,6 +112,7 @@ export const pageEntryOf = (route: AppRoute): PageEntry | undefined =>
       entryOf("GenreDetail", GenreDetail, params, (value) => ({ kind: "Genre", value })),
     Station: ({ params }) =>
       entryOf("StationDetail", StationDetail, params, (value) => ({ kind: "Station", value })),
+    Settings: () => undefined,
     NotFound: () => undefined,
   });
 

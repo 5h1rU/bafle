@@ -8,7 +8,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import { TestClock } from "effect/testing";
-import { expect } from "vite-plus/test";
+import { expect, onTestFinished } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import type { Box, Piece, Scheme, ScreenName, Stage } from "./frame.ts";
 import { frameDrawn, pictured } from "./picture.ts";
@@ -16,10 +16,11 @@ import type { Scenario, Step } from "./scenarios.ts";
 import { App, type AppModel } from "../../src/App.ts";
 import { CrashFallback } from "../../src/components/Crash.ts";
 import { MEASURES_AFTER } from "../../src/components/Marquee.ts";
-import { ACTION_LOOKS } from "../../src/components/Menu.ts";
+import { wordsOf } from "../../src/words/words.ts";
 import { QUEUE_PANEL_ID } from "../../src/player/Deck.ts";
 import { QUEUE_CONTROL_ID } from "../../src/player/Queue.ts";
 import { AppRoute } from "../../src/routes.ts";
+import { THEME_ATTRIBUTE } from "../../src/theme/themes.ts";
 import { PAGE_IDS, pageIdOf } from "../../src/view/documentIds.ts";
 import { type CatalogScript, type Fakes, makeFakes, withHeldClock } from "../layers.ts";
 
@@ -376,7 +377,7 @@ const take = async (step: Step, { container, fakes, model }: Drawn): Promise<voi
     case "ChoseFromPlayerMenu":
       press("#player-more-button");
       await cameToRest(model, container);
-      chooseItem(ACTION_LOOKS[step.action].label);
+      chooseItem(wordsOf(undefined).actions[step.action]);
       return;
     case "EngineSaid": {
       const { durationSeconds, ...said } = step.said;
@@ -534,6 +535,21 @@ export const stoppedLooksAs = (name: string, screen: ScreenName): Promise<void> 
  */
 export const pressed = (name: string | RegExp) => async (): Promise<void> => {
   await userEvent.click(page.getByRole("button", { name }));
+};
+
+/**
+ * The choice called `name` taken, in Settings, as a listener would take it.
+ *
+ * NOTE: a theme chosen is said on the document itself, which outlives the
+ * app a test drew: it is taken back as the test ends, so that the next
+ * picture is drawn in the mark's own.
+ */
+export const chosen = (name: string) => async (): Promise<void> => {
+  onTestFinished(() => {
+    document.documentElement.removeAttribute(THEME_ATTRIBUTE);
+    document.documentElement.lang = "en";
+  });
+  await userEvent.click(page.getByRole("radio", { name }));
 };
 
 /**

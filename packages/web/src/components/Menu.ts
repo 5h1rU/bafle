@@ -1,5 +1,6 @@
 import type { Html } from "@effect/ui/html";
 import { AlbumIcon, DetailsIcon, PlayLastIcon, PlayNextIcon } from "./Icon.ts";
+import type { Words } from "../words/words.ts";
 
 // MENUS
 
@@ -57,18 +58,24 @@ export type TrackAction = "PlayNext" | "AddToQueue" | "OpenAlbum" | "OpenSong" |
 /** What a thing a menu offers is called, and its mark. */
 export type ActionLook = Readonly<{ label: string; icon: typeof DetailsIcon }>;
 
+const ACTION_ICONS: Readonly<Record<TrackAction, typeof DetailsIcon>> = {
+  PlayNext: PlayNextIcon,
+  AddToQueue: PlayLastIcon,
+  OpenAlbum: AlbumIcon,
+  OpenSong: DetailsIcon,
+  SongDetails: DetailsIcon,
+};
+
 /**
  * What can be done with a track, wherever it is offered: at the end of its
  * row, under the player's controls, on its own page. One name and one mark
- * for each, so the same thing is called the same everywhere.
+ * for each, so the same thing is called the same everywhere
+ * (`words.actions`).
  */
-export const ACTION_LOOKS: Readonly<Record<TrackAction, ActionLook>> = {
-  PlayNext: { label: "Play next", icon: PlayNextIcon },
-  AddToQueue: { label: "Add to queue", icon: PlayLastIcon },
-  OpenAlbum: { label: "Go to album", icon: AlbumIcon },
-  OpenSong: { label: "Song details", icon: DetailsIcon },
-  SongDetails: { label: "Song details", icon: DetailsIcon },
-};
+export const actionLookOf = (words: Words, action: TrackAction): ActionLook => ({
+  label: words.actions[action],
+  icon: ACTION_ICONS[action],
+});
 
 /** An item as it is at rest: its name, and its mark at the far end. */
 export const MenuItemContent = <M>(h: Html.H<M>, look: ActionLook) =>

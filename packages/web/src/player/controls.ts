@@ -14,6 +14,7 @@ import {
   isUnderWay,
   wantsToSound,
 } from "./session.ts";
+import type { Words } from "../words/words.ts";
 
 // THE PLAYER'S CONTROLS
 
@@ -79,16 +80,16 @@ const GLYPHS: Readonly<Record<Glyph, Readonly<{ icon: typeof PlayIcon; look?: st
   retry: { icon: RetryIcon },
 };
 
-/** What a press of the main control asks for, in the words that name the control. */
+/** What a press of the main control asks for, by what the control is called (`words.player.main`). */
 const ACTIONS = {
   Pause: "ClickedPause",
   Play: "ClickedPlay",
-  "Try again": "ClickedTryAgain",
+  TryAgain: "ClickedTryAgain",
 } as const;
 
 const mainActionOf = (playback: Playback): keyof typeof ACTIONS => {
   if (wantsToSound(playback)) return "Pause";
-  return playback._tag === "Failed" ? "Try again" : "Play";
+  return playback._tag === "Failed" ? "TryAgain" : "Play";
 };
 
 /** Solid only on the engine's word: a wish to sound is drawn fainter than sound. */
@@ -158,6 +159,7 @@ const MAIN_CONTROL_LOOKS: Readonly<
 // element in the document and its arrival is seen.
 export const MainControl = <M>(
   h: Html.H<M>,
+  words: Words,
   session: Session,
   place: MainControlPlace,
   messages: ControlMessages<M>,
@@ -169,7 +171,7 @@ export const MainControl = <M>(
 
   return PressButton(h, messages[ACTIONS[action]]())
     .attrs({
-      "aria-label": `${action}: ${current.title}`,
+      "aria-label": `${words.player.main[action]}: ${current.title}`,
       "aria-busy": isShowingActivity(playback) ? "true" : "false",
       "data-playback": playback._tag,
     })
@@ -218,14 +220,14 @@ export const StepControl = <M, C extends View.Children<M>>(
     .children(options.icon);
 
 /** Where Previous leads: the track before. The first track has none behind it. */
-export const previousLabel = (session: Session): string => {
+export const previousLabel = (words: Words, session: Session): string => {
   const before = session.earlier.at(-1);
-  return before === undefined ? "Previous track" : `Previous track: ${before.title}`;
+  return before === undefined ? words.player.previous : words.player.previousTo(before.title);
 };
 
-export const nextLabel = (session: Session): string => {
+export const nextLabel = (words: Words, session: Session): string => {
   const after = session.later[0];
-  return after === undefined ? "Next track" : `Next track: ${after.title}`;
+  return after === undefined ? words.player.next : words.player.nextTo(after.title);
 };
 
 // THE COVER
@@ -282,55 +284,51 @@ export const PlayerCover = <M>(
  * to what a capsule has room for. The whole sentence is said to assistive
  * technology (`announcement`).
  */
-export const shortNotice = (playback: Playback): string | undefined => {
+export const shortNotice = (words: Words, playback: Playback): string | undefined =>
+  noticeOf(words.player.short, playback);
+
+/** The words for the two states a control alone cannot explain, of those a place has room for. */
+const noticeOf = (
+  of: Readonly<{ Refused: string; Stopped: string; Failed: string }>,
+  playback: Playback,
+): string | undefined => {
   switch (playback._tag) {
     case "Stopped":
-      return playback.cause === "Refused" ? "Press play to start" : "Stopped. Press play";
+      return playback.cause === "Refused" ? of.Refused : of.Stopped;
     case "Failed":
-      return "Could not be played";
+      return of.Failed;
     default:
       return undefined;
   }
 };
 
 /** The whole of what the island says in a few words: the expanded player has the room for it. */
-export const wholeNotice = (playback: Playback): string | undefined => {
-  switch (playback._tag) {
-    case "Stopped":
-      return playback.cause === "Refused"
-        ? "Your browser did not let the sound start. Press play."
-        : "The sound was stopped. Press play to go on.";
-    case "Failed":
-      return "This song could not be played.";
-    default:
-      return undefined;
-  }
-};
+export const wholeNotice = (words: Words, playback: Playback): string | undefined =>
+  noticeOf(words.player.whole, playback);
 
 /**
  * Said to assistive technology when the state changes, and only then: the
  * words name the track and the state, never the position, so a second of
  * progress changes nothing here.
  */
-export const announcement = ({ current, playback }: Session): string => {
+export const announcement = (words: Words, { current, playback }: Session): string => {
   const { title } = current;
+  const { said } = words.player;
   switch (playback._tag) {
     case "Acknowledged":
       return "";
     case "Starting":
     case "Recovering":
-      return `Loading ${title}`;
+      return said.loading(title);
     case "Sounding":
-      return `Now playing: ${title} by ${current.artist.name}`;
+      return said.nowPlaying(title, current.artist.name);
     case "Waiting":
-      return `Waiting for more of ${title}`;
+      return said.waiting(title);
     case "Paused":
-      return `Paused: ${title}`;
+      return said.paused(title);
     case "Stopped":
-      return playback.cause === "Refused"
-        ? `Your browser did not let ${title} start. Press play.`
-        : `${title} was stopped. Press play to go on.`;
+      return playback.cause === "Refused" ? said.refused(title) : said.stopped(title);
     case "Failed":
-      return `${title} could not be played.`;
+      return said.failed(title);
   }
 };

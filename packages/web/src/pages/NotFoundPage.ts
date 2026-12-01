@@ -4,6 +4,7 @@ import { pillClass } from "../components/Control.ts";
 import { PageBox, PageTitle } from "../components/Page.ts";
 import { AppRoute } from "../routes.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
+import type { Words } from "../words/words.ts";
 
 // A PAGE THAT IS NOT THERE
 
@@ -13,14 +14,17 @@ import { PAGE_IDS } from "../view/documentIds.ts";
 
 const PAGE_ID = PAGE_IDS.NotFound;
 
-export const NOT_FOUND_TITLE = "Page not found";
-
 const GO_HOME_CLASS = `mt-6 inline-block ${pillClass("Filled", "Short")}`;
 
 /** The page at `path`, which leads nowhere. */
-export const NotFoundPage = <M>(h: Html.H<M>, path: string, onLink: (route: AppRoute) => M) =>
+export const NotFoundPage = <M>(
+  h: Html.H<M>,
+  words: Words,
+  path: string,
+  onLink: (route: AppRoute) => M,
+) =>
   PageBox(h, PAGE_ID, "OnScreen").children(
-    PageTitle(h, PAGE_ID, NOT_FOUND_TITLE),
-    h.p.class("mt-4 break-all text-muted").children(`Nothing lives at ${path}.`),
-    AppLink(h, AppRoute.Home(), onLink).class(GO_HOME_CLASS).children("Go to Home"),
+    PageTitle(h, PAGE_ID, words.pages.NotFound),
+    h.p.class("mt-4 break-all text-muted").children(words.notFound.nothingAt(path)),
+    AppLink(h, AppRoute.Home(), onLink).class(GO_HOME_CLASS).children(words.notFound.goHome),
   );

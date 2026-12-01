@@ -6,6 +6,7 @@ import { AsyncResult } from "effect/reactivity";
 import { type CatalogError, Unreachable } from "../catalog/CatalogError.ts";
 import type { Presence } from "../view/layout.ts";
 import { Failure, type FailurePlace } from "./Failure.ts";
+import type { Words } from "../words/words.ts";
 
 // PAGES
 
@@ -133,7 +134,11 @@ const isAskedAgain = <A>(failure: AsyncResult.Failure<A, CatalogError>): boolean
   failure.waiting && Option.isNone(failure.previousSuccess);
 
 /** What a page shows for each state of its data. */
-export const PageData = <A, M>(h: Html.H<M>, data: PageDataOf<A, M>): View.Content<M> =>
+export const PageData = <A, M>(
+  h: Html.H<M>,
+  words: Words,
+  data: PageDataOf<A, M>,
+): View.Content<M> =>
   AsyncResult.match(data.result, {
     onInitial: () => data.placeholder(),
     // NOTE: what is held is shown as it is, whether fresh, refreshing, or
@@ -144,7 +149,7 @@ export const PageData = <A, M>(h: Html.H<M>, data: PageDataOf<A, M>): View.Conte
         onNone: () =>
           isAskedAgain(failure)
             ? data.placeholder()
-            : Failure(h, {
+            : Failure(h, words, {
                 what: data.what,
                 error: errorOf(failure.cause),
                 place: data.place ?? "Page",
@@ -181,6 +186,7 @@ export const Sections = <M>(
  */
 export const SectionPage = <A, M>(
   h: Html.H<M>,
+  words: Words,
   page: Readonly<{
     pageId: string;
     title: string;
@@ -195,7 +201,9 @@ export const SectionPage = <A, M>(
       : h.div
           .class("flex items-center justify-between gap-4")
           .children(PageTitle(h, page.pageId, page.title), page.beside),
-    h.div.attr("aria-busy", busy(data.result)).children(PageData(h, { ...data, what: page.title })),
+    h.div
+      .attr("aria-busy", busy(data.result))
+      .children(PageData(h, words, { ...data, what: page.title })),
   );
 
 // THE PAGE OF ONE THING
@@ -213,8 +221,11 @@ export type DetailKind = Readonly<{
   gone: string;
 }>;
 
-/** What most things are said to be when the catalog has none: an artist is "them". */
-export const GONE = "The catalog no longer has it, or the link to it is wrong.";
+/** A kind of thing with a page of its own, in the words of a language (`words.kinds`). */
+export const kindOf = (words: Words, kind: keyof Words["kinds"], pageId: string): DetailKind => ({
+  pageId,
+  ...words.kinds[kind],
+});
 
 /** The catalog's reply for one thing: the thing, or that it has none such. */
 export type DetailResult<A> = AsyncResult.AsyncResult<Option.Option<A>, CatalogError>;
@@ -278,6 +289,7 @@ const Untitled = <A, M>(h: Html.H<M>, kind: DetailKind, result: DetailResult<A>)
  */
 export const DetailPage = <A, M>(
   h: Html.H<M>,
+  words: Words,
   page: Readonly<{
     kind: DetailKind;
     key: string;
@@ -300,7 +312,7 @@ export const DetailPage = <A, M>(
         .class(page.bodyClass)
         .children(
           Untitled(h, page.kind, data.result),
-          PageData(h, {
+          PageData(h, words, {
             result: data.result,
             what: page.kind.name,
             placeholder: data.placeholder,
@@ -392,6 +404,3 @@ export const DetailHeadPlaceholder = <M>(
             : h.div.class("animate-pulse bg-tile motion-reduce:animate-none h-9 w-3/5 rounded"),
         ),
     );
-
-/** How many songs, in words: "1 song", "12 songs". */
-export const songCount = (count: number): string => `${count} ${count === 1 ? "song" : "songs"}`;

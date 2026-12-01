@@ -18,6 +18,7 @@ import { AppRoute, addressOf } from "../routes.ts";
 import { PlayerProviderMessage } from "../player/PlayerProvider.ts";
 import type { Presence } from "../view/layout.ts";
 import { QueuePlace, type TrackStatus } from "../view/track.ts";
+import type { Words } from "../words/words.ts";
 
 // WHAT THE ROWS OF EVERY LIST ARE TOLD
 
@@ -202,7 +203,7 @@ const choiceOf = <M>(messages: RowMessages<M>, track: TrackSummary, action: RowA
  * One row of a list, with its menu, saying what the player does with its
  * track and what the shell knows of the pages it leads to.
  */
-export const ListRow = <M>(h: Html.H<M>, row: TrackRowOf, list: ListOf<M>) => {
+export const ListRow = <M>(h: Html.H<M>, words: Words, row: TrackRowOf, list: ListOf<M>) => {
   const { track } = row;
   const { messages } = list;
   const says: RowSays = {
@@ -213,12 +214,12 @@ export const ListRow = <M>(h: Html.H<M>, row: TrackRowOf, list: ListOf<M>) => {
     maybeQueued: queuedPlaceOf(list.rows, list.from, track.id),
   };
   const menuId = rowMenuId(list.from, track.id);
-  return TrackRow(h, {
+  return TrackRow(h, words, {
     row,
     says,
     onPlay: messages.ClickedRow({ trackId: track.id, list: list.tracks }),
     menuControl: [
-      RowMenu(h, {
+      RowMenu(h, words, {
         track,
         says,
         from: list.from,

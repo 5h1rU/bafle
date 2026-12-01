@@ -27,6 +27,7 @@ import {
   Wash,
   recordStateOf,
 } from "./Record.ts";
+import type { Words } from "../words/words.ts";
 
 export type { TileState } from "./Record.ts";
 
@@ -129,12 +130,12 @@ export const playlistTile =
 
 /** An artist's tile: their name, over what they are. */
 export const artistTile =
-  (stateOf: ArtistTileState, presence: Presence) =>
+  (words: Words, stateOf: ArtistTileState, presence: Presence) =>
   (artist: ArtistSummary): TileOf =>
     tileOf("Artist", presence, {
       id: artist.id,
       title: artist.name,
-      subtitle: "Artist",
+      subtitle: words.tile.artist,
       picture: artist.picture,
       route: AppRoute.Artist({ params: { artistId: artist.id } }),
       state: stateOf(artist.id),
@@ -206,6 +207,7 @@ const TILE_LINK_CLASS = "group/tile block touch-manipulation rounded-lg focus-ri
 /** What a tile shows: its picture, a sleeve with its record behind it, over its title and what else it says. */
 const TileContent = <M>(
   h: Html.H<M>,
+  words: Words,
   tile: TileOf,
   shape: ArtworkShape,
   loading: PictureLoading,
@@ -225,13 +227,13 @@ const TileContent = <M>(
             Artwork(h, { maybeArtwork: tile.maybeArtwork, shape, size: "medium", loading }),
             Wash(h, tile.state, shape),
           ),
-        tile.state === "Failed" ? FailureOver(h, "Tile") : undefined,
+        tile.state === "Failed" ? FailureOver(h, words, "Tile") : undefined,
       ),
     h.p.class("mt-3 truncate text-sm font-medium").children(tile.title),
     tile.subtitle === ""
       ? undefined
       : h.p.class("truncate text-sm text-muted").children(tile.subtitle),
-    tile.state === "Failed" ? FailedWords(h) : undefined,
+    tile.state === "Failed" ? FailedWords(h, words) : undefined,
   ];
 };
 
@@ -244,6 +246,7 @@ const TileContent = <M>(
  */
 export const Tile = <M>(
   h: Html.H<M>,
+  words: Words,
   options: Readonly<{
     tile: TileOf;
     shape: ArtworkShape;
@@ -264,6 +267,6 @@ export const Tile = <M>(
           [`data-${TILE_ATTRIBUTES[tile.kind]}`]: tile.id,
         })
         .class(TILE_LINK_CLASS)
-        .children(TileContent(h, tile, options.shape, options.loading)),
+        .children(TileContent(h, words, tile, options.shape, options.loading)),
     );
 };

@@ -10,12 +10,16 @@ import * as TestClock from "effect/testing/TestClock";
 import { afterEach, beforeEach, describe, vi } from "vite-plus/test";
 import * as Timing from "../src/timing.ts";
 import { FocusElement, LetGoOfSearchField, PaintSystemBar, ScrollPageToTop } from "../src/App.ts";
-import { CRASH_TITLE, CrashFallback } from "../src/components/Crash.ts";
+import { CrashFallback } from "../src/components/Crash.ts";
 import { TurnRow } from "../src/components/Turning.ts";
 import { MicrotaskScheduler } from "../src/scheduler.ts";
 import { PAGE_IDS, SEARCH_FIELD_ID } from "../src/view/documentIds.ts";
 import { PICTURE_WAIT, preparePictures } from "../src/view/pictures.ts";
 import { track } from "./catalogFixtures.ts";
+import { wordsOf } from "../src/words/words.ts";
+
+/** What the page that says the app stopped is titled, in the language a test's document speaks. */
+const CRASH_TITLE = wordsOf(undefined).crash.title;
 
 // WHAT THE COMMANDS DO TO THE DOCUMENT
 

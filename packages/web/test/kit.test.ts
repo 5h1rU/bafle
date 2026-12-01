@@ -7,19 +7,19 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import { afterEach, describe, expect, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { About } from "../src/components/About.ts";
 import { Marquee } from "../src/components/Marquee.ts";
 import { RowMenu, rowMenuId } from "../src/components/RowMenu.ts";
 import { AT_REST, type RowSays } from "../src/components/TrackRow.ts";
 import { firstTrack } from "./visual/catalog.ts";
 
 import "../src/styles.css";
+import { wordsOf } from "../src/words/words.ts";
 
 // THE KIT'S PIECES, IN THE DOCUMENT
 
-// The row's menu and Home's About are view functions over ui-kit's `Menu` and
-// `Popover`, which own what the keys and the pointer do and leave whether they
-// are open to their owner; a marquee measures itself in the document. Each is
+// The row's menu is a view function over ui-kit's `Menu`, which owns what the
+// keys and the pointer do and leaves whether it is open to its owner; a
+// marquee measures itself in the document. Each is
 // drawn here by a small owner of its own, in the real document, and driven as
 // a listener would: what the owner hears, and what the document says.
 
@@ -27,13 +27,10 @@ const HostMessage = UiSchema.TaggedEnum({
   RequestedOpenRowMenu: {},
   RequestedCloseRowMenu: {},
   ChoseRowAction: { action: Schema.String },
-  RequestedOpenAbout: {},
-  RequestedCloseAbout: {},
 });
 
 const HostModel = Schema.Struct({
   rowMenuOpen: Schema.Boolean,
-  aboutOpen: Schema.Boolean,
   chosen: Schema.Array(Schema.String),
 });
 
@@ -48,7 +45,7 @@ const OPENING_SONG: RowSays = { ...SAYS, pages: { ...AT_REST, song: { _tag: "Ope
 
 const HostProps = Schema.Struct({ songOpening: Schema.Boolean });
 
-/** An owner of a row's menu, of Home's About and of a marquee too narrow for its words, as the app is. */
+/** An owner of a row's menu and of a marquee too narrow for its words, as the app is. */
 const Host = Html.component({
   name: "Host",
   props: HostProps,
@@ -56,19 +53,17 @@ const Host = Html.component({
   message: HostMessage,
   restore: false,
 }).make({
-  init: () => ({ rowMenuOpen: false, aboutOpen: false, chosen: [] }),
+  init: () => ({ rowMenuOpen: false, chosen: [] }),
   update: {
     RequestedOpenRowMenu: ($) => $.evolve({ rowMenuOpen: true }),
     RequestedCloseRowMenu: ($) => $.evolve({ rowMenuOpen: false }),
     ChoseRowAction: ($, { action }) => $.evolve({ chosen: (chosen) => [...chosen, action] }),
-    RequestedOpenAbout: ($) => $.evolve({ aboutOpen: true }),
-    RequestedCloseAbout: ($) => $.evolve({ aboutOpen: false }),
   },
   view: (h, model) =>
     h.div.class("font-sans text-ink").children(
       h.div.class("flex w-80 items-center").children(
         h.span.class("flex-1").children(firstTrack.title),
-        RowMenu(h, {
+        RowMenu(h, wordsOf(undefined), {
           track: firstTrack,
           says: h.props.songOpening ? OPENING_SONG : SAYS,
           from: "New",
@@ -79,11 +74,6 @@ const Host = Html.component({
           onRequestedClose: HostMessage.RequestedCloseRowMenu(),
         }),
       ),
-      About(h, {
-        isOpen: model.aboutOpen,
-        onRequestedOpen: HostMessage.RequestedOpenAbout(),
-        onRequestedClose: HostMessage.RequestedCloseAbout(),
-      }),
       h.div
         .class("w-24")
         .children(
@@ -191,21 +181,6 @@ describe("a row's menu", () => {
     await userEvent.click(page.getByRole("button", { name: `More: ${firstTrack.title}` }));
     await expect.poll(() => model().rowMenuOpen).toBe(true);
     await expect.poll(() => document.querySelector('[data-item-state="opening"]')).not.toBeNull();
-  });
-});
-
-describe("who made the app, from Home's head", () => {
-  test("its control opens the words, and Escape closes them", async () => {
-    const model = await drawn();
-    await userEvent.click(page.getByRole("button", { name: "About Bafle" }));
-    await expect.poll(() => model().aboutOpen).toBe(true);
-    await expect
-      .poll(() => document.querySelector("dialog:popover-open")?.textContent)
-      .toContain("Made byFelipe Janer");
-    expect(document.getElementById("about-button")?.hasAttribute("data-open")).toBe(true);
-
-    await userEvent.keyboard("{Escape}");
-    await expect.poll(() => model().aboutOpen).toBe(false);
   });
 });
 

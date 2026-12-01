@@ -1,6 +1,8 @@
 import type { Html } from "@effect/ui/html";
 import waveform from "../assets/crash-waveform.png?inline";
 import { RetryIcon } from "./Icon.ts";
+import { saidLanguage } from "../words/languages.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // THE PAGE THAT SAYS THE APP STOPPED
 
@@ -21,12 +23,9 @@ const SPEAKER_CLASS =
 const RELOAD_CLASS =
   "mt-auto flex min-h-[3.625rem] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-crash-orchid px-5 py-2 text-2xl font-semibold tracking-tight text-crash-canvas hover:brightness-95 active:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-crash-orchid";
 
-/** The document's title while the page stands. */
-export const CRASH_TITLE = "Bafle stopped.";
-
 /** The page that says the app stopped, and the one way on from it: reloading. */
 // The stopped signal has the same night palette in either colour scheme.
-export const Crash = <M>(h: Html.H<M>) =>
+export const Crash = <M>(h: Html.H<M>, words: Words) =>
   h.main.class("bg-crash-canvas font-sans text-crash-ink antialiased scheme-dark").children(
     h.div.class(LAYOUT_CLASS).children(
       h.p
@@ -43,10 +42,10 @@ export const Crash = <M>(h: Html.H<M>) =>
             .children(
               h.h1
                 .class("text-[2.625rem] leading-[1.1] font-extrabold tracking-tight")
-                .children(CRASH_TITLE),
+                .children(words.crash.title),
               h.p
                 .class("mt-1.5 text-[1.375rem] leading-snug text-crash-muted")
-                .children("Reload the app to keep listening."),
+                .children(words.crash.reload),
             ),
         ),
       h.button
@@ -58,7 +57,7 @@ export const Crash = <M>(h: Html.H<M>) =>
           onclick: "location.reload()",
         })
         .class(RELOAD_CLASS)
-        .children(RetryIcon(h, "size-10 shrink-0"), "Reload Bafle"),
+        .children(RetryIcon(h, "size-10 shrink-0"), words.crash.reloadControl),
     ),
   );
 
@@ -72,11 +71,14 @@ export const Crash = <M>(h: Html.H<M>) =>
  * `@effect/ui/src/html/internal/head.ts`). So the document is titled at once,
  * and again in a task of its own, after that drawing.
  */
+// NOTE: the shell is gone, and its Model with it, so the page speaks the
+// language the document says it is in (`saidLanguage`).
 export const CrashFallback = <M>(h: Html.H<M>) => {
+  const words = wordsOf(saidLanguage());
   const title = (): void => {
-    document.title = CRASH_TITLE;
+    document.title = words.crash.title;
   };
   title();
   setTimeout(title);
-  return Crash(h);
+  return Crash(h, words);
 };

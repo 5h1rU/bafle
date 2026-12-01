@@ -175,6 +175,9 @@ export const genresWaiting: Scenario = { url: "/genres", catalog: {} };
 export const radio: Scenario = { url: "/radio", catalog: { StationList: [value(allStations)] } };
 export const radioWaiting: Scenario = { url: "/radio", catalog: {} };
 
+/** Settings asks nothing of the catalog. */
+export const settings: Scenario = { url: "/settings", catalog: {} };
+
 // SEARCH
 
 export const searchEmpty: Scenario = { url: "/search", catalog: {} };

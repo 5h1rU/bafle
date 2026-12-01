@@ -3,6 +3,7 @@ import type { CatalogError } from "../catalog/CatalogError.ts";
 import { Pill } from "./Control.ts";
 import { reason } from "./Feedback.ts";
 import { RetryIcon } from "./Icon.ts";
+import type { Words } from "../words/words.ts";
 
 // A PAGE THAT COULD NOT LOAD
 
@@ -89,6 +90,7 @@ const PAGE_FAILURE_CLASS =
  */
 export const Failure = <M>(
   h: Html.H<M>,
+  words: Words,
   options: Readonly<{ what: string; error: CatalogError; place: FailurePlace; onTryAgain: M }>,
 ) => {
   const { what, error, onTryAgain } = options;
@@ -102,12 +104,12 @@ export const Failure = <M>(
             .children(
               h.p
                 .class("text-3xl font-bold tracking-tight text-balance md:text-4xl")
-                .children(`${what} could not load.`),
-              h.p.class("mt-2 text-pretty text-muted").children(reason(error)),
+                .children(words.failure.couldNotLoad(what)),
+              h.p.class("mt-2 text-pretty text-muted").children(reason(words, error)),
             ),
           Pill(h, { look: "Filled", size: "Tall", onPress: onTryAgain }).children(
             RetryIcon(h, "size-4.5"),
-            "Try again",
+            words.tryAgain,
           ),
         )
     : h.div
@@ -116,11 +118,11 @@ export const Failure = <M>(
           h.div
             .attr("role", "alert")
             .children(
-              h.p.class("font-semibold").children(`${what} could not load.`),
-              h.p.class("mt-1 text-sm text-muted").children(reason(error)),
+              h.p.class("font-semibold").children(words.failure.couldNotLoad(what)),
+              h.p.class("mt-1 text-sm text-muted").children(reason(words, error)),
             ),
           Pill(h, { look: "Filled", size: "Short", onPress: onTryAgain, place: "mt-4" }).children(
-            "Try again",
+            words.tryAgain,
           ),
         );
 };

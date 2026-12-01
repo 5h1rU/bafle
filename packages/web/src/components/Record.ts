@@ -2,6 +2,7 @@ import type { Html } from "@effect/ui/html";
 import * as Match from "effect/Match";
 import type { ArtworkShape } from "./Artwork.ts";
 import { RetryIcon } from "./Icon.ts";
+import type { Words } from "../words/words.ts";
 
 // A SLEEVE AND ITS RECORD
 
@@ -256,7 +257,7 @@ const FAILURE_OVER_CLASSES: Readonly<Record<FailureOver, string>> = {
  * what stands here is only seen, and the tile's own words say it
  * (`FAILED_WORDS`).
  */
-export const FailureOver = <M>(h: Html.H<M>, over: FailureOver) =>
+export const FailureOver = <M>(h: Html.H<M>, words: Words, over: FailureOver) =>
   h.span
     .attr("aria-hidden", "true")
     .class(FAILURE_OVER_CLASSES[over])
@@ -265,16 +266,14 @@ export const FailureOver = <M>(h: Html.H<M>, over: FailureOver) =>
         .class(
           "mx-auto mb-0.75 block w-max rounded-[3px] bg-failure-chip px-1.25 py-px text-11 leading-normal font-semibold text-on-night",
         )
-        .children("Couldn’t load"),
+        .children(words.tile.couldntLoad),
       h.span
         .class(
           "inline-flex min-h-11 items-center justify-center gap-1.25 rounded-full bg-failure-pill px-3 text-13 font-semibold whitespace-nowrap text-on-failure-pill shadow-failure-pill sm:min-h-9.5",
         )
-        .children(RetryIcon(h, "size-3.5"), "Try again"),
+        .children(RetryIcon(h, "size-3.5"), words.tryAgain),
     );
 
-/** What a tile whose page could not be asked says to assistive technology, after its own words. */
-export const FAILED_WORDS = "Could not open. Activate to try again.";
-
-/** Those words, heard and not seen. */
-export const FailedWords = <M>(h: Html.H<M>) => h.span.class("sr-only").children(FAILED_WORDS);
+/** What a tile whose page could not be asked says to assistive technology, after its own words: heard and not seen. */
+export const FailedWords = <M>(h: Html.H<M>, words: Words) =>
+  h.span.class("sr-only").children(words.tile.failed);

@@ -32,6 +32,7 @@ const radio = AppRoute.Radio();
 const blankSearch = AppRoute.Search();
 const searchFor = (q: string) => AppRoute.Search({ search: { q } });
 const nowhere = AppRoute.NotFound({ params: { "*": "nowhere" } });
+const settings = AppRoute.Settings();
 
 const trackPage = (trackId = track.id) => AppRoute.Track({ params: { trackId } });
 const albumPage = (albumId = album.id) => AppRoute.Album({ params: { albumId } });
@@ -1024,17 +1025,72 @@ describe("the navigation draws back as a page goes down, and comes out again (na
   });
 });
 
-describe("what is only for a moment, or goes with its page", () => {
-  test("what Home's control opened goes with Home", () => {
-    const shell = shownAt(home).tell(AppMessage.RequestedOpenAbout());
-    expect(shell.model.aboutOpen).toBe(true);
-    expect(shell.link(blankSearch).model.aboutOpen).toBe(false);
-    expect(
-      shownAt(home).tell(AppMessage.RequestedOpenAbout()).tell(AppMessage.RequestedCloseAbout())
-        .model.aboutOpen,
-    ).toBe(false);
+describe("Settings", () => {
+  test("is waited for by nobody: it asks nothing of the catalog, and takes the screen and its history entry at once", () => {
+    const shell = shownAt(home).link(settings);
+    expect(shell.model.route).toEqual(settings);
+    expect(shell.model.awaiting._tag).toBe("Nothing");
+    expect(shell.pushed).toEqual([addressOf(settings)]);
+    expect(shell.names).not.toContain("app/OpenPage");
+    // Reached by its address, it is launched with nothing asked.
+    const direct = new Shell(settings);
+    expect(direct.model.launch).toBe("Launched");
+    expect(direct.names).not.toContain("app/OpenPage");
   });
 
+  test("the language chosen is the Model's at once, is kept on the device and said on the document", () => {
+    const shell = shownAt(settings);
+    expect(shell.model.language).toBe("en");
+    shell.tell(AppMessage.ChoseLanguage({ language: "es" }));
+    expect(shell.model.language).toBe("es");
+    expect(shell.names).toEqual(["app/KeepLanguage", "SayLanguage"]);
+    expect(shell.argsOf("app/KeepLanguage")).toEqual([{ language: "es" }]);
+    expect(shell.argsOf("SayLanguage")).toEqual([{ language: "es" }]);
+    // Chosen again, it is the one the app speaks already: nothing is done.
+    expect(shell.tell(AppMessage.ChoseLanguage({ language: "es" })).given).toEqual([]);
+  });
+
+  test("the theme chosen is the Model's at once, is kept on the device and painted on the document", () => {
+    const shell = shownAt(settings);
+    expect(shell.model.theme).toBe("Aubergine");
+    shell.tell(AppMessage.ChoseTheme({ theme: "MangoTango" }));
+    expect(shell.model.theme).toBe("MangoTango");
+    expect(shell.names).toEqual(["app/KeepTheme", "PaintTheme"]);
+    expect(shell.argsOf("app/KeepTheme")).toEqual([{ theme: "MangoTango" }]);
+    expect(shell.argsOf("PaintTheme")).toEqual([{ theme: "MangoTango" }]);
+    expect(shell.tell(AppMessage.ChoseTheme({ theme: "MangoTango" })).given).toEqual([]);
+  });
+
+  test("what was chosen stays as the listener goes on through the app", () => {
+    const shell = shownAt(settings)
+      .tell(AppMessage.ChoseLanguage({ language: "es" }))
+      .tell(AppMessage.ChoseTheme({ theme: "Volcanic" }))
+      .link(home);
+    expect(shell.model.language).toBe("es");
+    expect(shell.model.theme).toBe("Volcanic");
+  });
+
+  test("on a desktop's screen going there and leaving it is a change of place; on a compact one, a step deeper and back", () => {
+    const wide = shownAt(home).tell(AppMessage.ChangedScreen({ screen: "Desktop" }));
+    const before = wide.model;
+    expect(transitionOf(before, wide.link(settings).model)).toEqual(["switch-section"]);
+    const there = wide.model;
+    expect(transitionOf(there, wide.url(home).model)).toEqual(["switch-section"]);
+
+    const narrow = shownAt(home);
+    const from = narrow.model;
+    expect(transitionOf(from, narrow.link(settings).model)).toEqual(["open-detail"]);
+    const opened = narrow.model;
+    expect(transitionOf(opened, narrow.url(home).model)).toEqual(["close-detail"]);
+  });
+
+  test("left by the browser's Back, the focus is given back to the way there", () => {
+    const back = shownAt(home).link(settings).url(home);
+    expect(back.focused).toEqual(["#home-page #settings-control"]);
+  });
+});
+
+describe("what is only for a moment, or goes with its page", () => {
   test("a row says its track was queued, until its moment ends; another's takes its place", () => {
     const queue = (of: typeof track) =>
       AppMessage.QueuedRowTrack({ from: "New", track: of, place: "Next" });

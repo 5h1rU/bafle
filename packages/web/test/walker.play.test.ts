@@ -22,6 +22,7 @@ import {
 } from "./visual/catalog.ts";
 import { Answer, type CatalogScript } from "./layers.ts";
 import { type Played, played } from "./played.ts";
+import { type Words, wordsOf } from "../src/words/words.ts";
 
 // THE APP, WALKED AT RANDOM
 
@@ -172,6 +173,8 @@ const doables = (app: Played, said: Said, random: () => number): ReadonlyArray<D
   });
   return [
     ...pressing("the navigation", 4, false, 'nav a[href^="/"]'),
+    ...pressing("the way to Settings", 1, false, 'a[href="/settings"]'),
+    ...pressing("a choice in Settings", 12, false, '#settings-page [role="radio"]'),
     // Each kind of tile as likely as another, however many of each there are.
     ...["album", "artist", "playlist", "genre", "station"].flatMap((kind) =>
       pressing(`a tile of ${kind}`, 6, false, `main a[data-${kind}-tile]`),
@@ -243,6 +246,28 @@ const doables = (app: Played, said: Said, random: () => number): ReadonlyArray<D
       }),
     },
   ];
+};
+
+/**
+ * Whether what is said is one of the three things the shell says of a page,
+ * in the language the app speaks, which a walk may have changed in Settings:
+ * that it is on its way, that it is on screen, or that it could not open.
+ */
+const saysOfPage = (said: string, words: Words): boolean => {
+  const NAME = "\u0000";
+  const around = (made: string): readonly [before: string, after: string] => {
+    const [before = "", after = ""] = made.split(NAME);
+    return [before, after.trim()];
+  };
+  const fits = ([before, after]: readonly [string, string]): boolean =>
+    said.startsWith(before) &&
+    said.length > before.length &&
+    (after === "" || said.indexOf(after, before.length + 1) > 0);
+  return [
+    around(words.status.loading(NAME)),
+    around(words.status.showing(NAME)),
+    around(words.status.couldNotOpen(NAME, "")),
+  ].some(fits);
 };
 
 const choose = (from: ReadonlyArray<Doable>, random: () => number): Doable => {
@@ -336,7 +361,7 @@ const broken = (app: Played, said: Said, before: Seen, did: Doable): ReadonlyArr
     ],
     [
       "one place says what is on screen, and always says something",
-      /^(Showing|Loading) .|could not open/.test(app.says()),
+      saysOfPage(app.says(), wordsOf(app.model().language)),
     ],
     ["the app stands", app.container.querySelector("[data-navigation]") !== null],
     [
@@ -390,6 +415,12 @@ const brokenAtRest = (
 
 describe("no walk through the app breaks its rules", () => {
   afterAll(() => showScreen("Compact"));
+  // NOTE: what a walk chose in Settings is said on the document itself, which
+  // outlives the app it was chosen in.
+  afterAll(() => {
+    document.documentElement.removeAttribute("data-theme");
+    document.documentElement.lang = "en";
+  });
 
   test.each(WALKS)(
     "from the seed $seed, on a screen that is $screen",
@@ -433,6 +464,7 @@ describe("no walk through the app breaks its rules", () => {
       ...["the navigation", "a row's menu", "an item of a menu", "a row", "the island"],
       ...["a control of the player", "the handle of the player", "Try again", "Back", "Forward"],
       ...["typing", "the engine", "time", "the connection"],
+      ...["the way to Settings", "a choice in Settings"],
       ...["Intention", "Arrival", "Failed tile", "Expanded"],
     ];
     expect(meant.filter((each) => !reached.has(each))).toEqual([]);

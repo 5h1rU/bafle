@@ -16,7 +16,7 @@
 
 /** A place in the app, written as plain data. `term` is Search's, `null` when the address has none. */
 export type Place =
-  | Readonly<{ _tag: "Home" | "New" | "Genres" | "Radio" }>
+  | Readonly<{ _tag: "Home" | "New" | "Genres" | "Radio" | "Settings" }>
   | Readonly<{ _tag: "Search"; term: string | null }>
   | Readonly<{ _tag: "Track"; trackId: string }>
   | Readonly<{ _tag: "Album"; albumId: string }>
@@ -38,6 +38,9 @@ export const ADDRESSES: ReadonlyArray<Address> = [
   { given: "/new/", place: { _tag: "New" }, written: "/new" },
   { given: "/genres/", place: { _tag: "Genres" }, written: "/genres" },
   { given: "/new?x=1", place: { _tag: "New" }, written: "/new" },
+  same("/settings", { _tag: "Settings" }),
+  { given: "/settings/", place: { _tag: "Settings" }, written: "/settings" },
+  same("/settings/language", { _tag: "NotFound", path: "/settings/language" }),
 
   same("/search", { _tag: "Search", term: null }),
   same("/search?q=", { _tag: "Search", term: "" }),

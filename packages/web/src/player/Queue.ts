@@ -16,6 +16,8 @@ import {
 import { QueueReorder } from "../kit/QueueReorder.ts";
 import { PlayerProvider, PlayerProviderMessage } from "./PlayerProvider.ts";
 import type { Session } from "./session.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // THE QUEUE
 
@@ -32,8 +34,8 @@ import type { Session } from "./session.ts";
 // the player's, which is told.
 
 /** What plays next, in a line: the song and who it is by, or that there is none. */
-export const nextLine = (next: TrackSummary | null): string =>
-  next === null ? "No upcoming songs" : `${next.title} · ${next.artist.name}`;
+export const nextLine = (words: Words, next: TrackSummary | null): string =>
+  next === null ? words.queue.none : `${next.title} · ${next.artist.name}`;
 
 /** A song's place in all that is played: the current one's, and on from there. */
 const placeLabel = (place: number): string => String(place).padStart(2, "0");
@@ -116,11 +118,17 @@ const GRIPS: Readonly<
   },
 };
 
-const Grip = (h: H, { track, rowId }: QueueRow, face: QueueFace, reorder: Reorder) => {
+const Grip = (
+  h: H,
+  words: Words,
+  { track, rowId }: QueueRow,
+  face: QueueFace,
+  reorder: Reorder,
+) => {
   const { className, icon, iconClass } = GRIPS[face];
   return reorder
     .handle(h.button, rowId)
-    .attr("aria-label", `Move: ${track.title}`)
+    .attr("aria-label", words.queue.move(track.title))
     .class(className)
     .children(icon(h, iconClass));
 };
@@ -167,9 +175,9 @@ const Ghost = (
 // A SONG OF THE QUEUE
 
 /** The control that plays a song of the queue: the whole of its row, or its card, but the handle. */
-const Play = (h: H, { track, index }: QueueRow) =>
+const Play = (h: H, words: Words, { track, index }: QueueRow) =>
   PressButton(h, QueueMessage.ClickedSong({ index, trackId: track.id })).attrs({
-    "aria-label": `Play: ${track.title} by ${track.artist.name}`,
+    "aria-label": words.queue.play(track.title, track.artist.name),
     ...ROW_PLAY_ATTRIBUTES,
   });
 
@@ -194,9 +202,9 @@ const ColumnLength = (h: H, track: TrackSummary) =>
  * row has the song's length. In the column: its place, its title over who it
  * is by, and its length.
  */
-const RowSong = (h: H, row: QueueRow, place: number, face: QueueFace) =>
+const RowSong = (h: H, words: Words, row: QueueRow, place: number, face: QueueFace) =>
   face === "OnSheet"
-    ? Play(h, row)
+    ? Play(h, words, row)
         .class(ROW_PLAY_CLASS, ROW_TOUCH_CLASS, "-ml-2 min-h-14.25 gap-3.5 pl-2")
         .children(
           h.span
@@ -207,7 +215,7 @@ const RowSong = (h: H, row: QueueRow, place: number, face: QueueFace) =>
             .class("min-w-0 flex-1 truncate text-left text-lg font-demi tracking-[-0.03em]")
             .children(row.track.title),
         )
-    : Play(h, row)
+    : Play(h, words, row)
         .class(ROW_PLAY_CLASS, "-ml-2 min-h-13 gap-3 pl-2 text-left")
         .children(
           h.span
@@ -232,28 +240,36 @@ const ROW_SURFACES: Readonly<Record<QueueFace, Readonly<{ ground: string; height
 };
 
 /** A song of those to come: what the face shows of it, and the handle it is moved by. */
-const Row = (h: H, row: QueueRow, place: number, face: QueueFace, reorder: Reorder) =>
+const Row = (h: H, words: Words, row: QueueRow, place: number, face: QueueFace, reorder: Reorder) =>
   reorder
     .item(h.li.key(row.rowId), row.rowId)
     .class(ROW_CLASSES.InColumn, MOVE_CLASS)
     .children(
       h.div
         .class(ROW_SURFACES[face].ground, ROW_SURFACES[face].height)
-        .children(RowSong(h, row, place, face), Grip(h, row, face, reorder)),
+        .children(RowSong(h, words, row, place, face), Grip(h, words, row, face, reorder)),
     );
 
 // THE QUEUE ON THE SHEET
 
 /** The songs to come, each with its place in all that is played and the handle it is moved by. */
-const SheetList = (h: H, rows: ReadonlyArray<QueueRow>, firstPlace: number, reorder: Reorder) =>
+const SheetList = (
+  h: H,
+  words: Words,
+  rows: ReadonlyArray<QueueRow>,
+  firstPlace: number,
+  reorder: Reorder,
+) =>
   Array.match(rows, {
-    onEmpty: () => h.p.key("none").class("mt-3 text-sm text-muted").children("No upcoming songs."),
+    onEmpty: () => h.p.key("none").class("mt-3 text-sm text-muted").children(words.queue.noneSaid),
     onNonEmpty: (some) =>
       reorder
         .list(h.ol.key("songs"))
-        .attr("aria-label", "Upcoming songs")
+        .attr("aria-label", words.queue.upcoming)
         .class("mt-2")
-        .children(some.map((row) => Row(h, row, firstPlace + row.index, "OnSheet", reorder))),
+        .children(
+          some.map((row) => Row(h, words, row, firstPlace + row.index, "OnSheet", reorder)),
+        ),
   });
 
 // THE QUEUE BESIDE THE PAGE
@@ -273,7 +289,7 @@ const COLUMN_HEADING_CLASS = "text-15 font-[650] tracking-[-0.015em]";
  */
 // NOTE: the card has a ground of its own, and is lit as the column's rows
 // are, with the ink's colour and not the panel's, which is the column's own.
-const NextCard = (h: H, row: QueueRow, reorder: Reorder) => {
+const NextCard = (h: H, words: Words, row: QueueRow, reorder: Reorder) => {
   const { track } = row;
   const { cover } = track.album;
   return reorder
@@ -285,7 +301,7 @@ const NextCard = (h: H, row: QueueRow, reorder: Reorder) => {
           "flex min-h-21 items-center rounded-[0.875rem] border border-line bg-ink/5 py-2.5 pr-1.5 pl-2.5 transition-[background-color] duration-150 has-[[data-row-play]:active]:bg-ink/12 has-[[data-row-play]:hover:not(:active)]:bg-ink/8",
         )
         .children(
-          Play(h, row)
+          Play(h, words, row)
             .class(ROW_PLAY_CLASS, "gap-3.5 text-left")
             .children(
               h.span
@@ -308,12 +324,10 @@ const NextCard = (h: H, row: QueueRow, reorder: Reorder) => {
               ),
               ColumnLength(h, track),
             ),
-          Grip(h, row, "InColumn", reorder),
+          Grip(h, words, row, "InColumn", reorder),
         ),
     );
 };
-
-const songCount = (count: number): string => `${String(count)} ${count === 1 ? "song" : "songs"}`;
 
 /**
  * What the column lists: the song that plays next, on its card, and under it
@@ -321,32 +335,40 @@ const songCount = (count: number): string => `${String(count)} ${count === 1 ? "
  * put down in, so a song is carried between the card and the list as it is
  * within the list.
  */
-const ColumnList = (h: H, rows: ReadonlyArray<QueueRow>, firstPlace: number, reorder: Reorder) =>
+const ColumnList = (
+  h: H,
+  words: Words,
+  rows: ReadonlyArray<QueueRow>,
+  firstPlace: number,
+  reorder: Reorder,
+) =>
   reorder
     .list(h.div)
     .class("min-h-0 flex-1 overflow-y-auto overscroll-contain px-5.5 pt-5 pb-8")
     .children(
       Array.match(rows, {
-        onEmpty: () => [h.p.class("text-sm text-muted").children("No upcoming songs.")],
+        onEmpty: () => [h.p.class("text-sm text-muted").children(words.queue.noneSaid)],
         onNonEmpty: (some) => {
           const rest = Array.tailNonEmpty(some);
           return [
-            h.h3.class(COLUMN_HEADING_CLASS).children("Up next"),
-            NextCard(h, Array.headNonEmpty(some), reorder),
+            h.h3.class(COLUMN_HEADING_CLASS).children(words.queue.upNext),
+            NextCard(h, words, Array.headNonEmpty(some), reorder),
             ...(rest.length === 0
               ? []
               : [
                   h.div
                     .class("mt-7 flex items-baseline justify-between")
                     .children(
-                      h.h3.class(COLUMN_HEADING_CLASS).children("Later"),
-                      h.span.class("text-xs text-muted").children(songCount(rest.length)),
+                      h.h3.class(COLUMN_HEADING_CLASS).children(words.queue.later),
+                      h.span.class("text-xs text-muted").children(words.songCount(rest.length)),
                     ),
                   h.ol
-                    .attr("aria-label", "Later")
+                    .attr("aria-label", words.queue.later)
                     .class("mt-1")
                     .children(
-                      rest.map((row) => Row(h, row, firstPlace + row.index, "InColumn", reorder)),
+                      rest.map((row) =>
+                        Row(h, words, row, firstPlace + row.index, "InColumn", reorder),
+                      ),
                     ),
                 ]),
           ];
@@ -367,6 +389,7 @@ export const Queue = Html.component({
   props: QueueProps,
   model: Schema.Struct({}),
   message: QueueMessage,
+  reads: { language: SPOKEN },
   restore: false,
 }).make({
   init: () => ({}),
@@ -377,6 +400,7 @@ export const Queue = Html.component({
       $.send(PlayerProvider, PlayerProviderMessage.RequestedMoveInQueue({ from, to })),
   },
   view: (h) => {
+    const words = wordsOf(h.reads.language);
     const { face, later, firstPlace } = h.props;
     const rows = rowsOf(later);
     const List = face === "OnSheet" ? SheetList : ColumnList;
@@ -386,7 +410,7 @@ export const Queue = Html.component({
       view: (reorder) =>
         h.div
           .class("contents")
-          .children(List(h, rows, firstPlace, reorder), Ghost(h, rows, face, reorder)),
+          .children(List(h, words, rows, firstPlace, reorder), Ghost(h, rows, face, reorder)),
     });
   },
 });
@@ -397,7 +421,7 @@ export const Queue = Html.component({
  * itself. The page beside it and the navigation each scroll by themselves
  * too.
  */
-export const QueueColumn = <M>(h: Html.H<M>, session: Session, onClose: M) =>
+export const QueueColumn = <M>(h: Html.H<M>, words: Words, session: Session, onClose: M) =>
   h.aside
     .attrs({ id: QUEUE_COLUMN_ID, "aria-labelledby": COLUMN_TITLE_ID })
     .class(
@@ -412,8 +436,8 @@ export const QueueColumn = <M>(h: Html.H<M>, session: Session, onClose: M) =>
           h.h2
             .attr("id", COLUMN_TITLE_ID)
             .class("text-[1.6875rem] leading-[1.2] font-bold tracking-[-0.04em]")
-            .children("Queue"),
-          IconButton(h, { look: "OnPanel", label: "Close the queue", onPress: onClose }).children(
+            .children(words.queue.name),
+          IconButton(h, { look: "OnPanel", label: words.queue.close, onPress: onClose }).children(
             CloseIcon(h, "size-4"),
           ),
         ),

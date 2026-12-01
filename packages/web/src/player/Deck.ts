@@ -14,6 +14,7 @@ import { type PlayerAction, PlayerMenu } from "./PlayerMenu.ts";
 import { nextLine } from "./Queue.ts";
 import { type Session, hasEarlier, hasLater } from "./session.ts";
 import { SheetProgress } from "./SoundProgress.ts";
+import type { Words } from "../words/words.ts";
 
 // THE DECK OF THE EXPANDED PLAYER
 
@@ -42,22 +43,22 @@ const STEP_GLYPH_CLASS = "size-[2.3125rem]";
 const TRANSPORT_CLASS =
   "mt-4.25 flex h-21.75 items-center justify-center gap-[clamp(1.5rem,13cqw,3.25rem)]";
 
-const Transport = <M>(h: Html.H<M>, session: Session, messages: ControlMessages<M>) =>
+const Transport = <M>(h: Html.H<M>, words: Words, session: Session, messages: ControlMessages<M>) =>
   h.div
     .key("transport")
-    .attrs({ role: "group", "aria-label": "Playback" })
+    .attrs({ role: "group", "aria-label": words.player.playback })
     .class(TRANSPORT_CLASS)
     .children(
       StepControl(h, {
-        label: previousLabel(session),
+        label: previousLabel(words, session),
         isEnabled: hasEarlier(session),
         onPress: messages.ClickedPrevious(),
         lookClass: STEP_CLASS,
         icon: [PreviousIcon(h, STEP_GLYPH_CLASS)],
       }),
-      MainControl(h, session, "OnSheet", messages),
+      MainControl(h, words, session, "OnSheet", messages),
       StepControl(h, {
-        label: nextLabel(session),
+        label: nextLabel(words, session),
         isEnabled: hasLater(session),
         onPress: messages.ClickedNext(),
         lookClass: STEP_CLASS,
@@ -66,11 +67,19 @@ const Transport = <M>(h: Html.H<M>, session: Session, messages: ControlMessages<
     );
 
 /** The progress of the sound, or the words of a state a control alone cannot explain. */
-const ProgressOrNotice = <M>(h: Html.H<M>, session: Session, messages: ControlMessages<M>) => {
-  const words = wholeNotice(session.playback);
-  return words === undefined
-    ? h.div.key("progress").children(SheetProgress(h, session, messages))
-    : h.p.key("notice").class("flex h-[2.4375rem] items-center text-sm text-muted").children(words);
+const ProgressOrNotice = <M>(
+  h: Html.H<M>,
+  words: Words,
+  session: Session,
+  messages: ControlMessages<M>,
+) => {
+  const notice = wholeNotice(words, session.playback);
+  return notice === undefined
+    ? h.div.key("progress").children(SheetProgress(h, words, session, messages))
+    : h.p
+        .key("notice")
+        .class("flex h-[2.4375rem] items-center text-sm text-muted")
+        .children(notice);
 };
 
 /**
@@ -78,8 +87,14 @@ const ProgressOrNotice = <M>(h: Html.H<M>, session: Session, messages: ControlMe
  * leads back to the song; on any other it leads to the queue. What plays
  * next is said to assistive technology.
  */
-const QueueControl = <M>(h: Html.H<M>, { later }: Session, isOpen: boolean, onPress: M) =>
-  IconButton(h, { look: "OnSheet", label: "Playing Next", onPress })
+const QueueControl = <M>(
+  h: Html.H<M>,
+  words: Words,
+  { later }: Session,
+  isOpen: boolean,
+  onPress: M,
+) =>
+  IconButton(h, { look: "OnSheet", label: words.player.playingNext, onPress })
     .attrs({
       "aria-describedby": QUEUE_NEXT_ID,
       "aria-expanded": isOpen ? "true" : "false",
@@ -91,7 +106,7 @@ const QueueControl = <M>(h: Html.H<M>, { later }: Session, isOpen: boolean, onPr
       h.span
         .attr("id", QUEUE_NEXT_ID)
         .class("sr-only")
-        .children(nextLine(later[0] ?? null)),
+        .children(nextLine(words, later[0] ?? null)),
     );
 
 /** What the deck is drawn with beside what plays: the face it is on, its menu, and what each of its own controls says. */
@@ -126,18 +141,19 @@ const DECK_CLASSES: Readonly<Record<"Song" | "Face", string>> = {
  */
 export const Deck = <M>(
   h: Html.H<M>,
+  words: Words,
   session: Session,
   deck: DeckOf<M>,
   messages: ControlMessages<M>,
 ) =>
   h.div.class(DECK_CLASSES[deck.face === "Artwork" ? "Song" : "Face"]).children(
-    ProgressOrNotice(h, session, messages),
-    Transport(h, session, messages),
+    ProgressOrNotice(h, words, session, messages),
+    Transport(h, words, session, messages),
     h.div
       .key("actions")
       .class("mt-2 flex items-center justify-between px-1")
       .children(
-        PlayerMenu(h, {
+        PlayerMenu(h, words, {
           track: session.current,
           place: "OnSheet",
           actions: ACTIONS[deck.face],
@@ -147,6 +163,6 @@ export const Deck = <M>(
           onRequestedOpen: deck.onRequestedOpenMenu,
           onRequestedClose: deck.onRequestedCloseMenu,
         }),
-        QueueControl(h, session, deck.face === "Queue", deck.onQueue),
+        QueueControl(h, words, session, deck.face === "Queue", deck.onQueue),
       ),
   );

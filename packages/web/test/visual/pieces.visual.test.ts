@@ -58,6 +58,10 @@ import {
   appLooksAs,
   pieceLooksAs,
 } from "./draw.ts";
+import { wordsOf } from "../../src/words/words.ts";
+
+/** The pieces are pictured in English. */
+const WORDS = wordsOf(undefined);
 
 // THE PIECES OF THE APP, LOOKED AT ONE BY ONE
 
@@ -134,7 +138,7 @@ const TILE_PLACES: Readonly<
   },
   Artist: {
     row: artists,
-    tileOf: (thing, state) => artistTile(() => state, "OnScreen")(oneOf(artists, thing.id)),
+    tileOf: (thing, state) => artistTile(WORDS, () => state, "OnScreen")(oneOf(artists, thing.id)),
     shape: "Round",
     list: { _tag: "Shelf", id: "home-top-artists", title: "Top artists", place: "Below" },
   },
@@ -234,13 +238,13 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
         view: (h) => {
           const drawn =
             list._tag === "Grid"
-              ? TileGrid(h, {
+              ? TileGrid(h, WORDS, {
                   labelledBy: list.labelledBy,
                   shape: place.shape,
                   tiles,
                   onLink: () => "ClickedLink",
                 })
-              : Shelf(h, {
+              : Shelf(h, WORDS, {
                   id: list.id,
                   title: list.title,
                   shape: place.shape,
@@ -298,12 +302,12 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
             };
       const rowView = (h: Html.H<PieceMessage>, row: TrackRowOf) => {
         const says = saysOf(row.track);
-        return TrackRow(h, {
+        return TrackRow(h, WORDS, {
           row,
           says,
           onPlay: "PressedPlay",
           menuControl: [
-            RowMenu(h, {
+            RowMenu(h, WORDS, {
               track: row.track,
               says,
               from: state.list,
@@ -330,7 +334,7 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
               }),
             );
           }
-          const drawn = TrackSection(h, place.section, {
+          const drawn = TrackSection(h, WORDS, place.section, {
             tracks: place.tracks,
             row: (row) => rowView(h, row),
             onTurn: (way) => `Turned${way}`,

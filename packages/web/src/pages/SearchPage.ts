@@ -42,6 +42,8 @@ import {
   RowsOf,
 } from "./rows.ts";
 import { Refusal, shownResult, tileStateOf } from "./section.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // SEARCH
 
@@ -63,7 +65,6 @@ import { Refusal, shownResult, tileStateOf } from "./section.ts";
 // sent to the player.
 
 const PAGE_ID = PAGE_IDS.Search;
-const TITLE = "Search";
 
 /** How long the listener must stop typing before Search asks the catalog for a term. */
 export const TYPING_PAUSE = Duration.millis(300);
@@ -204,12 +205,15 @@ const NAME_CLASSES: Readonly<Record<FieldPlace, string>> = {
     "text-[3.25rem]/[1.06] font-bold tracking-[-0.054em] search-wide:text-3xl search-wide:tracking-tight",
 };
 
-const Intro = <M>(h: Html.H<M>, place: FieldPlace) =>
+const Intro = <M>(h: Html.H<M>, words: Words, place: FieldPlace) =>
   h.div
     .class(INTRO_CLASSES[place])
     .children(
       MarkIcon(h, MARK_CLASSES[place]),
-      h.h1.attr("id", pageTitleIdOf(PAGE_ID)).class(NAME_CLASSES[place]).children(TITLE),
+      h.h1
+        .attr("id", pageTitleIdOf(PAGE_ID))
+        .class(NAME_CLASSES[place])
+        .children(words.pages.Search),
     );
 
 // THE FIELD
@@ -256,9 +260,9 @@ const INPUT_CLASS =
   "h-full min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-ink outline-none placeholder:text-muted placeholder:opacity-100 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:hidden [&::-webkit-search-decoration]:appearance-none";
 
 /** The control that empties the field: it answers a press over a finger's width, and shows a smaller disc. */
-const Clear = (h: Html.H<SearchPageMessage>) =>
+const Clear = (h: Html.H<SearchPageMessage>, words: Words) =>
   PressButton(h, SearchPageMessage.ClickedClear())
-    .attr("aria-label", "Clear search")
+    .attr("aria-label", words.search.clear)
     .class(
       "-mr-3 grid size-11 flex-none cursor-pointer touch-manipulation place-items-center rounded-full text-ink focus-ring-inset-4",
     )
@@ -277,12 +281,13 @@ const Clear = (h: Html.H<SearchPageMessage>) =>
  */
 const Field = (
   h: Html.H<SearchPageMessage>,
+  words: Words,
   text: string,
   isListening: boolean,
   place: FieldPlace,
 ) =>
   h.search.class(BAR_CLASSES[place]).children(
-    h.label.attr("for", SEARCH_FIELD_ID).class("sr-only").children("Search the catalog"),
+    h.label.attr("for", SEARCH_FIELD_ID).class("sr-only").children(words.search.label),
     h.div
       .attrs({
         [`data-${SEARCH_FIELD_BOX_ATTRIBUTE}`]: "",
@@ -295,7 +300,7 @@ const Field = (
           .attrs({
             id: SEARCH_FIELD_ID,
             type: "search",
-            placeholder: "Artists, songs, albums, playlists",
+            placeholder: words.search.placeholder,
             autocomplete: "off",
             spellcheck: "false",
             // A phone keyboard would capitalize and "correct" artist names.
@@ -312,7 +317,7 @@ const Field = (
             { preventDefault: true },
           )
           .class(INPUT_CLASS),
-        text === "" ? undefined : Clear(h),
+        text === "" ? undefined : Clear(h, words),
       ),
   );
 
@@ -345,6 +350,7 @@ const TOP_SECTION_CLASSES: Readonly<Record<CardCompany, string>> = {
  */
 const TopResult = (
   h: Html.H<SearchPageMessage>,
+  words: Words,
   artist: ArtistSummary,
   state: TileState,
   company: CardCompany,
@@ -353,7 +359,9 @@ const TopResult = (
   const flight = pictureFlightStyle("Artist", artist.id, presence);
   const record = recordStateOf(state);
   return h.section.class(TOP_SECTION_CLASSES[company]).children(
-    h.h2.class(SECTION_HEADING_CLASS, "sr-only search-wide:not-sr-only").children("Top result"),
+    h.h2
+      .class(SECTION_HEADING_CLASS, "sr-only search-wide:not-sr-only")
+      .children(words.headings.topResult),
     AppLink(h, AppRoute.Artist({ params: { artistId: artist.id } }), (route) =>
       SearchPageMessage.ClickedLink({ route }),
     )
@@ -389,7 +397,7 @@ const TopResult = (
                       // A portrait's face is in its upper part: that is what a wide card keeps.
                       .class("size-full object-cover object-[center_30%]"),
                   ),
-            h.span.class("text-13 font-demi text-on-night/80").children("Artist"),
+            h.span.class("text-13 font-demi text-on-night/80").children(words.tile.artist),
             h.span
               .class(
                 "max-w-[78%] text-4xl/[1.08] font-bold tracking-[-0.045em] text-balance wrap-anywhere search-wide:max-w-[68%] search-wide:text-[3.0625rem] search-wide:tracking-[-0.047em]",
@@ -405,8 +413,8 @@ const TopResult = (
               .children(OpenIcon(h, "size-4")),
             Wash(h, state, "Card"),
           ),
-        state === "Failed" ? FailureOver(h, "Card") : undefined,
-        state === "Failed" ? FailedWords(h) : undefined,
+        state === "Failed" ? FailureOver(h, words, "Card") : undefined,
+        state === "Failed" ? FailedWords(h, words) : undefined,
       ),
   );
 };
@@ -437,6 +445,8 @@ const PLACES = {
   Playlists: "order-6 search-wide:order-none search-wide:col-span-full",
 } as const;
 
+const SONGS_BESIDE_ARTIST_ID = "search-songs";
+
 /**
  * The songs found. Beside an artist's card there is room for a few, so the
  * first few are listed there and the rest further down, under a heading of
@@ -444,29 +454,33 @@ const PLACES = {
  * to stand beside, the songs are one list in columns. `place` says where
  * each stands on the page.
  */
-const SONGS_BESIDE_ARTIST: TrackSectionOf = {
-  id: "search-songs",
-  title: "Songs",
+const songsBesideArtistIn = (words: Words): TrackSectionOf => ({
+  id: SONGS_BESIDE_ARTIST_ID,
+  title: words.headings.songs,
   order: "Unranked",
   spread: "Single",
   place: PLACES.SongsBesideArtist,
-};
+});
 
-const MORE_SONGS: TrackSectionOf = {
-  id: "search-more-songs",
-  title: "More songs",
+const MORE_SONGS_ID = "search-more-songs";
+
+const moreSongsIn = (words: Words): TrackSectionOf => ({
+  id: MORE_SONGS_ID,
+  title: words.headings.moreSongs,
   order: "Unranked",
   spread: "Columns",
   place: PLACES.MoreSongs,
-};
+});
 
-const ALL_SONGS: TrackSectionOf = {
-  id: "search-songs",
-  title: "Songs",
+const ALL_SONGS_ID = "search-songs";
+
+const allSongsIn = (words: Words): TrackSectionOf => ({
+  id: ALL_SONGS_ID,
+  title: words.headings.songs,
   order: "Unranked",
   spread: "Columns",
   place: PLACES.AllSongs,
-};
+});
 
 const onLink = (route: AppRoute): SearchPageMessage => SearchPageMessage.ClickedLink({ route });
 
@@ -482,16 +496,17 @@ const onTurnOf =
  */
 const SongSection = (
   h: Html.H<SearchPageMessage>,
+  words: Words,
   section: TrackSectionOf,
   tracks: ReadonlyArray<TrackSummary>,
   found: ReadonlyArray<TrackSummary>,
   props: SearchPageProps,
   player: PlayerReads,
 ) =>
-  TrackSection(h, section, {
+  TrackSection(h, words, section, {
     tracks,
     row: (row) =>
-      ListRow(h, row, {
+      ListRow(h, words, row, {
         from: FROM,
         presence: props.presence,
         rows: props.rows,
@@ -512,6 +527,7 @@ const SongSection = (
  */
 const Found = (
   h: Html.H<SearchPageMessage>,
+  words: Words,
   answer: SearchAnswer,
   props: SearchPageProps,
   player: PlayerReads,
@@ -523,17 +539,26 @@ const Found = (
     shelved === undefined ? undefined : h.div.class(place).children(shelved);
   const songs =
     topArtist === undefined
-      ? [SongSection(h, ALL_SONGS, tracks, tracks, props, player), undefined]
+      ? [SongSection(h, words, allSongsIn(words), tracks, tracks, props, player), undefined]
       : [
           SongSection(
             h,
-            SONGS_BESIDE_ARTIST,
+            words,
+            songsBesideArtistIn(words),
             tracks.slice(0, SONGS_AT_HEAD),
             tracks,
             props,
             player,
           ),
-          SongSection(h, MORE_SONGS, tracks.slice(SONGS_AT_HEAD), tracks, props, player),
+          SongSection(
+            h,
+            words,
+            moreSongsIn(words),
+            tracks.slice(SONGS_AT_HEAD),
+            tracks,
+            props,
+            player,
+          ),
         ];
 
   return h.div.class(FOUND_CLASS).children(
@@ -541,6 +566,7 @@ const Found = (
       ? undefined
       : TopResult(
           h,
+          words,
           topArtist,
           state(AppRoute.Artist({ params: { artistId: topArtist.id } })),
           tracks.length === 0 ? "Alone" : "WithSongs",
@@ -549,9 +575,9 @@ const Found = (
     songs[0],
     shelf(
       PLACES.Albums,
-      Shelf(h, {
+      Shelf(h, words, {
         id: "search-albums",
-        title: "Albums",
+        title: words.headings.albums,
         shape: "Square",
         tiles: albums.map(
           albumTile((albumId) => state(AppRoute.Album({ params: { albumId } })), props.presence),
@@ -565,12 +591,13 @@ const Found = (
     songs[1],
     shelf(
       PLACES.Artists,
-      Shelf(h, {
+      Shelf(h, words, {
         id: "search-artists",
-        title: "Artists",
+        title: words.headings.artists,
         shape: "Round",
         tiles: otherArtists.map(
           artistTile(
+            words,
             (artistId) => state(AppRoute.Artist({ params: { artistId } })),
             props.presence,
           ),
@@ -583,9 +610,9 @@ const Found = (
     ),
     shelf(
       PLACES.Playlists,
-      Shelf(h, {
+      Shelf(h, words, {
         id: "search-playlists",
-        title: "Playlists",
+        title: words.headings.playlists,
         shape: "Square",
         tiles: playlists.map(
           playlistTile(
@@ -611,13 +638,15 @@ const hasResults = (answer: SearchAnswer): boolean =>
   ].some((group) => group.length > 0);
 
 // The term the answer is for: while a newer term loads, the field already says something else.
-const noResults = (answer: SearchAnswer): string => `No results for “${answer.term}”`;
+const noResults = (words: Words, answer: SearchAnswer): string =>
+  words.search.noResults(answer.term);
 
 /** Said to assistive technology when an answer arrives: nothing else on the page tells it one did. */
-const outcomeOf = (result: SearchResult): string =>
+const outcomeOf = (words: Words, result: SearchResult): string =>
   Option.match(heldAnswer(result), {
     onNone: () => "",
-    onSome: (answer) => (hasResults(answer) ? `Results for “${answer.term}”` : noResults(answer)),
+    onSome: (answer) =>
+      hasResults(answer) ? words.search.resultsFor(answer.term) : noResults(words, answer),
   });
 
 // NOTE: dimmed while the answer is for another term than the field's: still
@@ -631,6 +660,7 @@ const RESULTS_CLASSES: Readonly<Record<"Current" | "OutOfDate", string>> = {
 
 const Results = (
   h: Html.H<SearchPageMessage>,
+  words: Words,
   result: SearchResult,
   term: string,
   props: SearchPageProps,
@@ -640,25 +670,25 @@ const Results = (
   const isOutOfDate = Option.exists(heldAnswer(result), (answer) => answer.term !== term);
   return h.section
     .attrs({
-      "aria-label": "Results",
+      "aria-label": words.search.results,
       "aria-busy": AsyncResult.isWaiting(result) ? "true" : "false",
     })
     .class(RESULTS_CLASSES[isOutOfDate ? "OutOfDate" : "Current"])
     .children(
-      PageData(h, {
+      PageData(h, words, {
         result,
-        what: TITLE,
+        what: words.pages.Search,
         // NOTE: never drawn: the results stand under the field only once
         // there is an answer to show (`hasSearchAnswer`).
         placeholder: () => h.div,
         content: (answer) =>
           hasResults(answer)
-            ? Found(h, answer, props, player)
+            ? Found(h, words, answer, props, player)
             : h.p
                 .class(
                   "text-center text-[0.875rem] text-pretty text-muted search-wide:mt-8 search-wide:text-start search-wide:text-[1rem]",
                 )
-                .children(noResults(answer)),
+                .children(noResults(words, answer)),
         onTryAgain: SearchPageMessage.ClickedTryAgain(),
       }),
     );
@@ -709,7 +739,7 @@ export const SearchPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: SearchPageMessage,
   events: SearchPageEvents,
-  reads: { player: PlayerProvider },
+  reads: { player: PlayerProvider, language: SPOKEN },
   queries: { results: { query: CatalogSearch, args: searchArgs, debounce: TYPING_PAUSE } },
   restore: false,
 }).make({
@@ -734,6 +764,7 @@ export const SearchPageNoDeps = Html.component({
     }),
   view: (h) => {
     const { props } = h;
+    const words = wordsOf(h.reads.language);
     const term = termOf(props.text);
     const result = shownResult(h.queries.results, props.refusal);
     const place: FieldPlace = hasSearchAnswer(term, result) ? "Docked" : "Centered";
@@ -749,17 +780,17 @@ export const SearchPageNoDeps = Html.component({
         )
         .children(
           h.div.children(
-            Intro(h, place),
-            Field(h, props.text, term !== undefined && AsyncResult.isWaiting(result), place),
+            Intro(h, words, place),
+            Field(h, words, props.text, term !== undefined && AsyncResult.isWaiting(result), place),
             // NOTE: the place is the page's and not the results', which are
             // only there once the catalog has answered: it is there before it
             // has anything to say, so that what it says is heard as a change.
             h.p
               .attrs({ role: "status", "data-search-outcome": "" })
               .class("sr-only")
-              .children(outcomeOf(result)),
+              .children(outcomeOf(words, result)),
             term !== undefined && place === "Docked"
-              ? Results(h, result, term, props, h.reads.player)
+              ? Results(h, words, result, term, props, h.reads.player)
               : undefined,
           ),
         )

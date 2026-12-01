@@ -23,10 +23,16 @@
 @import "./page/album.css" layer(components);
 @import "./view/record.css" layer(components);
 
+/* The palettes are in no layer: a palette's word for a token is the token's
+   value, over what `@theme` gives it. */
+@import "./theme/palettes.css";
+
 /* Aubergine. One neutral scale that leans to it, and one accent taken from
    the mark: the deep aubergine of the speaker (#46203f) and the pale orchid
-   it stands on (#efdfec). Each token is a variable, so the dark scheme only
-   has to change the values, never the classes. */
+   it stands on (#efdfec). Each token is a variable, so the dark scheme and
+   another palette only have to change the values, never the classes: the
+   colours a palette decides are said again, for each palette and each
+   scheme, in theme/palettes.css. */
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
@@ -133,11 +139,23 @@
   );
   --background-image-vinyl-light: conic-gradient(
     from 20deg,
-    rgb(255 255 255 / 0%) 0 8%,
-    rgb(255 255 255 / 24%) 12%,
-    rgb(255 255 255 / 0%) 18% 55%,
-    rgb(255 255 255 / 17%) 62%,
-    rgb(255 255 255 / 0%) 70% 100%
+    rgb(var(--shine-channels) / 0%) 0 8%,
+    rgb(var(--shine-channels) / 24%) 12%,
+    rgb(var(--shine-channels) / 0%) 18% 55%,
+    rgb(var(--shine-channels) / 17%) 62%,
+    rgb(var(--shine-channels) / 0%) 70% 100%
+  );
+
+  /* The palette as it was designed, five colours from one end to the other:
+     how Settings pictures a theme. This one is Aubergine's, and each palette
+     says its own (theme/palettes.css). */
+  --background-image-theme: linear-gradient(
+    to bottom,
+    #efdfec 0%,
+    #e3a6d8 25%,
+    #c45bb4 50%,
+    #6e2763 75%,
+    #46203f 100%
   );
 
   /* The veil over a picture that has words over its foot: clear where the
@@ -246,8 +264,8 @@
      its foot what the title stands on (`--player-veil-foot`). */
   --background-image-player-veil: linear-gradient(
     to bottom,
-    rgb(8 7 11 / 50%) 0%,
-    rgb(18 15 23 / 3%) 20%,
+    rgb(var(--crown-channels) / 50%) 0%,
+    rgb(var(--crown-channels) / 3%) 20%,
     rgb(var(--night-channels) / 0%) 44%,
     rgb(var(--night-channels) / 21%) 66%,
     rgb(var(--night-channels) / 67%) 84%,
@@ -272,7 +290,7 @@
   --shadow-carried: 0 0 0 1px var(--color-line), 0 0.75rem 2rem rgb(var(--night-channels) / 28%);
 
   /* What lifts a menu off the page. */
-  --shadow-menu: 0 10px 38px rgb(0 0 0 / 0.22);
+  --shadow-menu: 0 10px 38px rgb(var(--shade-channels) / 0.22);
 
   /* The bars of the "now playing" mark, each rising and falling out of step. */
   --animate-equalize: equalize 900ms ease-in-out infinite;
@@ -333,31 +351,12 @@
    was done (`data-input`). */
 @custom-variant keyboard (&:where([data-input="Keyboard"] *));
 
+/* What the dark page changes in every palette: what went wrong is paler on
+   it. The colours a palette decides for the dark page are the palette's to
+   say (theme/palettes.css). */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-canvas: #160f15;
-    --color-panel: #201620;
-    --color-ink: #f5edf3;
-    --color-muted: #b2a3af;
-    --color-line: #34262f;
-    --color-tile: #2c2029;
-    --color-accent: #e3a6d8;
-    --color-accent-wash: #3b2036;
-    --color-on-accent: #24121f;
     --color-danger: #ffb4ab;
-    /* Lighter than the page, or the record would be lost against it. */
-    --color-record: #33262f;
-    /* Lighter than the page, or the figure would be lost against it. */
-    --color-island: #2b1f29;
-    --color-on-island: #f7f0f5;
-    --color-island-muted: #b8aab5;
-    /* The mark's aubergine would be lost on a dark figure: its orchid stands in for it. */
-    --color-island-control: #efc5e6;
-    --color-on-island-control: #37162f;
-    --color-island-light: #e48ad6;
-    --color-island-light-head: #fff0fb;
-    --color-player-rail: #594753;
-    --color-player-time: #d5c7d2;
   }
 }
 
@@ -395,12 +394,19 @@
   }
 }
 
-/* The night once more, as its three channels, for a veil: a gradient of
-   shares of it. A browser draws a gradient between colours written this way
+/* A colour once more, as its three channels, for a veil or a shadow: a
+   share of it. A browser draws a gradient between colours written this way
    a shade apart from one between colours that were mixed, and a veil is the
-   one place a shade apart is a different picture. */
+   one place a shade apart is a different picture. The night's are the
+   palette's to say (`--night-channels`, in theme/palettes.css), and so are
+   those of the shadow under the island on the light page
+   (`--shadow-channels`). These are every palette's: the shade that dims,
+   the light on a record, and the crown of the veil over the expanded
+   player's cover, darker than the night, where the sheet's handle stands. */
 :root {
-  --night-channels: 22 15 21;
+  --shade-channels: 0 0 0;
+  --shine-channels: 255 255 255;
+  --crown-channels: 8 7 11;
 }
 
 /* What the veil over the expanded player's cover ends in. On the dark page
@@ -425,7 +431,7 @@
 /* The shadow that tells a floating piece from the page: the island, and the
    arrows that turn a row. */
 :root {
-  --island-shadow: 0 6px 16px rgb(70 32 63 / 0.18);
+  --island-shadow: 0 6px 16px rgb(var(--shadow-channels) / 0.18);
 }
 
 /* On the dark page, deeper: a dark figure on a dark page is told from it by
@@ -433,7 +439,7 @@
    on both pages. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --island-shadow: 0 6px 16px rgb(0 0 0 / 0.45);
+    --island-shadow: 0 6px 16px rgb(var(--shade-channels) / 0.45);
   }
 }
 

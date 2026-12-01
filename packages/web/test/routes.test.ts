@@ -18,6 +18,7 @@ const routeOf = (place: Place): AppRoute =>
     New: () => AppRoute.New(),
     Genres: () => AppRoute.Genres(),
     Radio: () => AppRoute.Radio(),
+    Settings: () => AppRoute.Settings(),
     Search: ({ term }) =>
       term === null ? AppRoute.Search() : AppRoute.Search({ search: { q: term } }),
     Track: ({ trackId }) => AppRoute.Track({ params: { trackId: TrackId.make(trackId) } }),

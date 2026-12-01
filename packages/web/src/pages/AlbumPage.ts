@@ -15,10 +15,9 @@ import {
   type DetailKind,
   DetailPage,
   type DetailResult,
-  GONE,
   detailTitleOf,
+  kindOf,
   pageTitleIdOf,
-  songCount,
 } from "../components/Page.ts";
 import { TrackListPlaceholder } from "../components/Placeholders.ts";
 import { TrackList, type TrackListOf } from "../components/TrackList.ts";
@@ -39,6 +38,7 @@ import {
 } from "./detail.ts";
 import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult } from "./section.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // AN ALBUM
 
@@ -49,18 +49,11 @@ import { shownResult } from "./section.ts";
 // the pieces by the classes that say nothing of their look (`album-hero`,
 // `album-caption`, `album-toolbar`, `album-compact`, `album-detail`).
 
-const KIND: DetailKind = {
-  pageId: PAGE_IDS.Album,
-  name: "Album",
-  notAvailable: "This album is not available",
-  gone: GONE,
-};
+const kindIn = (words: Words): DetailKind => kindOf(words, "Album", PAGE_IDS.Album);
 
 /** What the page is called: the album's title once the catalog has told it. */
-export const titleOf = (album: DetailResult<Album>): string =>
-  detailTitleOf(KIND, album, (found) => found.title);
-
-const SONGS = "Songs";
+export const titleOf = (words: Words, album: DetailResult<Album>): string =>
+  detailTitleOf(kindIn(words), album, (found) => found.title);
 
 /** The page a row's list is on, which tells its menu from the same track's elsewhere. */
 const FROM = "Album";
@@ -168,7 +161,7 @@ type AlbumPageMessage = typeof AlbumPageMessage.Type;
 
 export const AlbumPageEvents = UiSchema.TaggedEnum(DETAIL_EVENTS);
 
-const Placeholder = <M>(h: Html.H<M>) =>
+const Placeholder = <M>(h: Html.H<M>, words: Words) =>
   h.div.children(
     h.div
       .attr("aria-hidden", "true")
@@ -184,24 +177,29 @@ const Placeholder = <M>(h: Html.H<M>) =>
     h.section
       .class(SONGS_CLASS)
       .children(
-        h.h2.class(SONGS_HEADING_CLASS).children(SONGS),
+        h.h2.class(SONGS_HEADING_CLASS).children(words.headings.songs),
         TrackListPlaceholder(h, SONGS_LIST.spread),
       ),
   );
 
 /** The year an album came out, and how many songs it has: only what the catalog knows. */
-const Facts = <M>(h: Html.H<M>, album: Album) =>
+const Facts = <M>(h: Html.H<M>, words: Words, album: Album) =>
   h.p.class("mt-[0.3rem] text-sm/[1.5] text-on-night/87").children(
     Option.match(Option.fromNullishOr(album.releaseDate), {
-      onNone: () => [songCount(album.tracks.length)],
+      onNone: () => [words.songCount(album.tracks.length)],
       onSome: (releaseDate) => [
         h.time.attr("datetime", releaseDate).children(releaseDate.slice(0, 4)),
-        ` · ${songCount(album.tracks.length)}`,
+        ` · ${words.songCount(album.tracks.length)}`,
       ],
     }),
   );
 
-const Head = <M>(h: Html.H<M>, album: Album, presence: AlbumPageProps["presence"]) => {
+const Head = <M>(
+  h: Html.H<M>,
+  words: Words,
+  album: Album,
+  presence: AlbumPageProps["presence"],
+) => {
   const flight = albumHeadFlight(album.id, presence);
   return h.header
     .attr("data-flight", flightOf(flight))
@@ -211,13 +209,13 @@ const Head = <M>(h: Html.H<M>, album: Album, presence: AlbumPageProps["presence"
       AlbumCover(h, Option.fromNullishOr(album.cover)),
       h.div.class(CAPTION_CLASS).children(
         h.h1
-          .attr("id", pageTitleIdOf(KIND.pageId))
+          .attr("id", pageTitleIdOf(PAGE_IDS.Album))
           .class(HEAD_TITLE_CLASS)
-          .children(album.title, album.explicit ? ExplicitMarker(h) : undefined),
+          .children(album.title, album.explicit ? ExplicitMarker(h, words) : undefined),
         h.p
           .class("mt-[0.2rem] text-[clamp(1.25rem,5.7vw,1.65rem)]/[1.25] font-demi tracking-tight")
           .children(album.artist.name),
-        Facts(h, album),
+        Facts(h, words, album),
       ),
     );
 };
@@ -246,24 +244,28 @@ const Toolbar = <M>(h: Html.H<M>, album: Album) =>
 
 const Found = (
   h: Html.H<AlbumPageMessage>,
+  words: Words,
   album: Album,
   props: AlbumPageProps,
   player: PlayerReads,
 ) =>
   h.div.class("album-detail").children(
     Toolbar(h, album),
-    Head(h, album, props.presence),
+    Head(h, words, album, props.presence),
     album.tracks.length === 0
-      ? h.p.class(NO_SONGS_CLASS).children("The catalog lists no songs for this album.")
+      ? h.p.class(NO_SONGS_CLASS).children(words.nothing.Album)
       : h.section.class(SONGS_CLASS).children(
           // NOTE: there is no control here to play the album. Any row does
           // it: pressed, it plays its song and the songs under it are what
           // comes next (playback rule 1).
-          h.h2.attr("id", SONGS_LIST.labelledBy).class(SONGS_HEADING_CLASS).children(SONGS),
-          TrackList(h, SONGS_LIST, {
+          h.h2
+            .attr("id", SONGS_LIST.labelledBy)
+            .class(SONGS_HEADING_CLASS)
+            .children(words.headings.songs),
+          TrackList(h, words, SONGS_LIST, {
             tracks: album.tracks,
             row: (row) =>
-              ListRow(h, row, {
+              ListRow(h, words, row, {
                 from: FROM,
                 presence: props.presence,
                 rows: props.rows,
@@ -321,14 +323,19 @@ export const AlbumPageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(AlbumPageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(props.presence, titleOf(shownResult(queries.album, props.refusal))),
+    titleOnScreen(
+      props.presence,
+      titleOf(wordsOf(props.language), shownResult(queries.album, props.refusal)),
+    ),
   view: (h) => {
+    const words = wordsOf(h.props.language);
     const result = shownResult(h.queries.album, h.props.refusal);
     const hasHead = holdsFound(result) || showsPlaceholders(result);
     return DetailPage(
       h,
+      words,
       {
-        kind: KIND,
+        kind: kindIn(words),
         key: h.props.albumId,
         presence: h.props.presence,
         edges: "ToEdge",
@@ -336,8 +343,8 @@ export const AlbumPageNoDeps = Html.component({
       },
       {
         result,
-        placeholder: () => Placeholder(h),
-        found: (album) => Found(h, album, h.props, h.reads.player),
+        placeholder: () => Placeholder(h, words),
+        found: (album) => Found(h, words, album, h.props, h.reads.player),
         onTryAgain: AlbumPageMessage.ClickedTryAgain(),
       },
     );

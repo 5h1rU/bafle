@@ -9,6 +9,8 @@ import { SongCredits } from "../components/SongCredits.ts";
 import { askedUnlessRefusedAt } from "../pages/detail.ts";
 import { Refusal, shownResult } from "../pages/section.ts";
 import { TrackDetail } from "../queries/TrackDetail.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { wordsOf } from "../words/words.ts";
 
 // THE SONG'S DETAILS, IN THE EXPANDED PLAYER
 
@@ -49,6 +51,7 @@ export const SongDetailsNoDeps = Html.component({
   model: Schema.Struct({}),
   message: SongDetailsMessage,
   events: SongDetailsEvents,
+  reads: { language: SPOKEN },
   queries: {
     track: {
       query: TrackDetail,
@@ -62,22 +65,20 @@ export const SongDetailsNoDeps = Html.component({
     ClickedTryAgain: ($) => $.emit(SongDetailsEvents.RequestedTryAgain()),
   },
   view: (h) => {
+    const words = wordsOf(h.reads.language);
     const result = shownResult(h.queries.track, h.props.refusal);
     return h.div.attr("aria-busy", AsyncResult.isWaiting(result) ? "true" : "false").children(
-      PageData(h, {
+      PageData(h, words, {
         result,
-        what: "The song's details",
+        what: words.player.theSongsDetails,
         place: "Face",
         placeholder: () => Placeholder(h),
         content: Option.match({
-          onNone: () =>
-            h.p
-              .class("text-sm text-muted")
-              .children("The catalog has nothing more about this song."),
+          onNone: () => h.p.class("text-sm text-muted").children(words.player.nothingMore),
           onSome: (found) =>
             h.div.children(
               h.p.class("text-lg text-muted").children(found.album.title),
-              SongCredits(h, found),
+              SongCredits(h, words, found),
             ),
         }),
         onTryAgain: SongDetailsMessage.ClickedTryAgain(),

@@ -58,7 +58,7 @@ const placeholders = Locator.attr("aria-hidden", "true");
 const tryAgain = HtmlLocator.role("button", { name: "Try again" });
 
 describe("Home", () => {
-  const props = { ...NO_TILE, presence: "OnScreen", refusal: null, aboutOpen: false } as const;
+  const props = { ...NO_TILE, presence: "OnScreen", refusal: null } as const;
 
   it.effect("opens as its three shelves, titled, and the catalog fills them", () =>
     Effect.gen(function* () {
@@ -66,7 +66,11 @@ describe("Home", () => {
       for (const title of ["Editors' picks", "Top playlists", "Top artists"]) {
         s.expect(Locator.text(title)).toExist();
       }
-      s.expect(HtmlLocator.role("link")).toBeAbsent();
+      // Before the catalog has answered, the one link is the way to Settings.
+      s.expect(HtmlLocator.role("link")).toHaveAttributes({
+        href: "/settings",
+        "aria-label": "Settings",
+      });
 
       s.loaded("home", featured)
         .expect(link(album.title))

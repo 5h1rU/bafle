@@ -8,7 +8,8 @@
     "dev": "vp dev",
     "build": "vp build",
     "test": "vp test run",
-    "draw-pictures": "vp test run test/visual --update"
+    "draw-pictures": "vp test run test/visual --update",
+    "palettes": "node scripts/palettes.mjs && vp fmt src/theme/palettes.css index.html scripts/palettes.mjs"
   },
   "dependencies": {
     "@alchemy.run/domain": "catalog:",

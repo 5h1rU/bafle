@@ -9,7 +9,6 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import { describe, expect, test } from "vite-plus/test";
 import { type CatalogError, Unreachable } from "../src/catalog/CatalogError.ts";
-import { Credit } from "../src/components/Credit.ts";
 import { Crash } from "../src/components/Crash.ts";
 import { DockNavigation, type DockOf } from "../src/components/DockNavigation.ts";
 import { Failure } from "../src/components/Failure.ts";
@@ -30,6 +29,9 @@ import {
   TrackSectionPlaceholder,
   UntitledShelfPlaceholder,
 } from "../src/components/Placeholders.ts";
+import { SettingsControl, SettingsRow } from "../src/components/SettingsLink.ts";
+import { SettingsPage } from "../src/pages/SettingsPage.ts";
+import { wordsOf } from "../src/words/words.ts";
 import {
   BESIDE_WORDS,
   type CatalogFailure,
@@ -47,6 +49,9 @@ import {
   SHELF_TITLE,
   contentWords,
 } from "./leaves.ts";
+
+/** The words the leaves are drawn in but where a case says another language: English, which the markup kept is in. */
+const WORDS = wordsOf(undefined);
 
 // THE LEAF VIEWS, HELD TO THEIR MARKUP
 
@@ -198,6 +203,7 @@ const leafView =
       case "SectionPage":
         return SectionPage(
           h,
+          WORDS,
           {
             pageId: "home-page",
             title: SECTION_TITLE,
@@ -214,6 +220,7 @@ const leafView =
       case "DetailPage":
         return DetailPage(
           h,
+          WORDS,
           {
             kind: DETAIL_KIND,
             key: "a1",
@@ -244,14 +251,14 @@ const leafView =
           NOTHING_WORDS,
         );
       case "Failure":
-        return Failure(h, {
+        return Failure(h, WORDS, {
           what: SECTION_TITLE,
           error: errorOf(leaf.error),
           place: leaf.place,
           onTryAgain: "TryAgain",
         });
       case "Notice":
-        return Notice(h, {
+        return Notice(h, WORDS, {
           notice: { isShown: leaf.isShown, reason: leaf.reason, holdsEarlier: leaf.holdsEarlier },
           onTryAgain: "TryAgain",
           onDismiss: "Dismiss",
@@ -275,9 +282,21 @@ const leafView =
           place: leaf.place,
         });
       case "Crash":
-        return Crash(h);
-      case "Credit":
-        return Credit(h);
+        return Crash(h, WORDS);
+      case "SettingsRow":
+        return SettingsRow(h, wordsOf(leaf.language), {
+          isOnScreen: leaf.isOnScreen,
+          onLink: () => "ClickedLink",
+        });
+      case "SettingsControl":
+        return SettingsControl(h, wordsOf(leaf.language), () => "ClickedLink");
+      case "SettingsPage":
+        return SettingsPage(h, wordsOf(leaf.language), {
+          language: leaf.language,
+          theme: leaf.theme,
+          onLanguage: () => "ChoseLanguage",
+          onTheme: () => "ChoseTheme",
+        });
     }
   };
 
@@ -314,7 +333,7 @@ describe("the navigation is drawn as it is kept", () => {
   for (const [name, stands] of NAVIGATIONS) {
     test(name, async () => {
       const navigation = await drawnAlone((h) =>
-        DockNavigation(h, {
+        DockNavigation(h, WORDS, {
           ...stands,
           onShowNavigation: "ShowNavigation",
           onLink: () => "ClickedLink",

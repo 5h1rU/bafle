@@ -5,13 +5,14 @@ import * as Schema from "effect/Schema";
 import { iconControlClass } from "../components/Control.ts";
 import { MoreIcon } from "../components/Icon.ts";
 import {
-  ACTION_LOOKS,
   MENU_BACKDROP_CLASS,
   MENU_CLASS,
   MENU_ITEM_CLASS,
   MENU_POSITIONER_CLASS,
   MenuItemContent,
+  actionLookOf,
 } from "../components/Menu.ts";
+import type { Words } from "../words/words.ts";
 
 // THE PLAYER'S MENU
 
@@ -56,6 +57,7 @@ const PLACES = {
  */
 export const PlayerMenu = <M>(
   h: Html.H<M>,
+  words: Words,
   options: Readonly<{
     track: TrackSummary;
     place: PlayerMenuPlace;
@@ -76,7 +78,7 @@ export const PlayerMenu = <M>(
       open: isOpen,
       id: `${MENU_ID}-items`,
       modal: false,
-      items: actions.map((action) => ({ value: action, label: ACTION_LOOKS[action].label })),
+      items: actions.map((action) => ({ value: action, label: words.actions[action] })),
       ...PLACES[place],
     },
     onEmit: {
@@ -94,7 +96,7 @@ export const PlayerMenu = <M>(
             element: h.button
               .attrs({
                 id: `${MENU_ID}-button`,
-                "aria-label": `More: ${options.track.title}`,
+                "aria-label": words.menu.more(options.track.title),
                 "aria-busy": isPageOpening ? "true" : "false",
                 // NOTE: lit by its owner's own word that the menu is open,
                 // which is taken back the moment it is closed. What the kit
@@ -120,7 +122,7 @@ export const PlayerMenu = <M>(
                       menu
                         .item({ element: h.div, value: action })
                         .class(MENU_ITEM_CLASS)
-                        .children(MenuItemContent(h, ACTION_LOOKS[action])),
+                        .children(MenuItemContent(h, actionLookOf(words, action))),
                     ),
                   ),
               )
