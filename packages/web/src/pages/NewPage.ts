@@ -160,7 +160,7 @@ export const NewPageNoDeps = Html.component({
     return SectionPage(
       h,
       words,
-      { pageId: PAGE_ID, title: words.pages.New, presence: h.props.presence },
+      { pageId: PAGE_ID, title: words.pages.New, presence: h.props.presence, onLink },
       {
         result: shownResult(h.queries.trending, h.props.refusal),
         placeholder: () => Placeholder(h, words),

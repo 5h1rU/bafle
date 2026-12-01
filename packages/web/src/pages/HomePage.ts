@@ -5,7 +5,6 @@ import * as Schema from "effect/Schema";
 import { TurnWay } from "../turn.ts";
 import { PAGE_SECTIONS_CLASS, SectionPage, Sections } from "../components/Page.ts";
 import { ShelfPlaceholder } from "../components/Placeholders.ts";
-import { SettingsControl } from "../components/SettingsLink.ts";
 import { Shelf } from "../components/Shelf.ts";
 import { albumTile, artistTile, playlistTile } from "../components/Tile.ts";
 import { TurnRow, turningRowIdOf } from "../components/Turning.ts";
@@ -19,8 +18,7 @@ import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./s
 // HOME
 
 // The first section (`/`): what the catalog recommends today, on three
-// shelves, and on a narrow screen the way to Settings ("How it looks and
-// installs", 14). A component that watches its own query entry
+// shelves. A component that watches its own query entry
 // (`HomeFeed`). The shell writes it only once it has asked for Home, so its
 // watch joins what the shell asked (navigation rule 1, spike 5f).
 
@@ -141,9 +139,7 @@ export const HomePageNoDeps = Html.component({
         pageId: PAGE_IDS.Home,
         title: words.pages.Home,
         presence: h.props.presence,
-        // NOTE: Home is where the way to Settings is, on a narrow screen: a
-        // cog at the far end of its title's row (`components/SettingsLink.ts`).
-        beside: SettingsControl(h, words, onLink),
+        onLink,
       },
       {
         result: shownResult(h.queries.home, h.props.refusal),

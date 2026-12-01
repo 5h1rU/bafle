@@ -5,7 +5,9 @@ import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import { type CatalogError, Unreachable } from "../catalog/CatalogError.ts";
 import type { Presence } from "../view/layout.ts";
+import type { AppRoute } from "../routes.ts";
 import { Failure, type FailurePlace } from "./Failure.ts";
+import { SettingsControl } from "./SettingsLink.ts";
 import type { Words } from "../words/words.ts";
 
 // PAGES
@@ -180,9 +182,11 @@ export const Sections = <M>(
 // A SECTION'S PAGE
 
 /**
- * A section: its title, which never depends on the catalog, over what the
- * catalog said for it. `beside` is what stands at the far end of the title's
- * row, on the one section that has something there.
+ * A section: its head, which never depends on the catalog, over what the
+ * catalog said for it. The head is the section's title and, at the far end
+ * of its row, the way to Settings, on a narrow screen ("How it looks and
+ * installs", 14): drawn here once, it is on every section drawn in this
+ * frame. Search has a head of its own, its field, and none of this.
  */
 export const SectionPage = <A, M>(
   h: Html.H<M>,
@@ -191,16 +195,15 @@ export const SectionPage = <A, M>(
     pageId: string;
     title: string;
     presence: Presence;
-    beside?: View.Content<M>;
+    /** What a link in the head says when it is pressed, as every link of the page does. */
+    onLink: (route: AppRoute) => M;
   }>,
   data: Omit<PageDataOf<A, M>, "what" | "place">,
 ) =>
   PageBox(h, page.pageId, page.presence).children(
-    page.beside === undefined
-      ? PageTitle(h, page.pageId, page.title)
-      : h.div
-          .class("flex items-center justify-between gap-4")
-          .children(PageTitle(h, page.pageId, page.title), page.beside),
+    h.header
+      .class("flex items-center justify-between gap-4")
+      .children(PageTitle(h, page.pageId, page.title), SettingsControl(h, words, page.onLink)),
     h.div
       .attr("aria-busy", busy(data.result))
       .children(PageData(h, words, { ...data, what: page.title })),

@@ -711,22 +711,16 @@ exports[`each leaf view is drawn as it is kept > a section of songs on its way 1
       <div class="animate-pulse bg-tile h-4 motion-reduce:animate-none rounded w-8">"
 `;
 
-exports[`each leaf view is drawn as it is kept > a section's page with something beside its title, kept 1`] = `
-"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" inert="" role="region" tabindex="0">
-  <div class="flex gap-4 items-center justify-between">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
-      Home
-    <span>
-      Beside
-  <div aria-busy="false">
-    <p>
-      Holds Held"
-`;
-
 exports[`each leaf view is drawn as it is kept > a section's page, Failed 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
-  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
-    Home
+  <header class="flex gap-4 items-center justify-between">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+      Home
+    <div class="md:hidden">
+      <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
+        <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round">
   <div aria-busy="false">
     <div class="flex flex-col gap-6 items-center justify-center min-h-[calc(100dvh-var(--page-foot)-5rem)] py-8 text-center">
       <svg aria-hidden="true" class="h-18 w-auto" fill="none" stroke-width="9" viewBox="0 0 650 238" xmlns="http://www.w3.org/2000/svg">
@@ -746,8 +740,14 @@ exports[`each leaf view is drawn as it is kept > a section's page, Failed 1`] = 
 
 exports[`each leaf view is drawn as it is kept > a section's page, Held 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
-  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
-    Home
+  <header class="flex gap-4 items-center justify-between">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+      Home
+    <div class="md:hidden">
+      <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
+        <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round">
   <div aria-busy="false">
     <p>
       Holds Held"
@@ -755,8 +755,14 @@ exports[`each leaf view is drawn as it is kept > a section's page, Held 1`] = `
 
 exports[`each leaf view is drawn as it is kept > a section's page, Idle 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
-  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
-    Home
+  <header class="flex gap-4 items-center justify-between">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+      Home
+    <div class="md:hidden">
+      <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
+        <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round">
   <div aria-busy="false">
     <p>
       On its way"
@@ -764,8 +770,14 @@ exports[`each leaf view is drawn as it is kept > a section's page, Idle 1`] = `
 
 exports[`each leaf view is drawn as it is kept > a section's page, Loading 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
-  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
-    Home
+  <header class="flex gap-4 items-center justify-between">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+      Home
+    <div class="md:hidden">
+      <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
+        <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round">
   <div aria-busy="true">
     <p>
       On its way"
@@ -773,8 +785,14 @@ exports[`each leaf view is drawn as it is kept > a section's page, Loading 1`] =
 
 exports[`each leaf view is drawn as it is kept > a section's page, Refreshing 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
-  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
-    Home
+  <header class="flex gap-4 items-center justify-between">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+      Home
+    <div class="md:hidden">
+      <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
+        <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round">
   <div aria-busy="true">
     <p>
       Holds Refreshing"
@@ -782,8 +800,14 @@ exports[`each leaf view is drawn as it is kept > a section's page, Refreshing 1`
 
 exports[`each leaf view is drawn as it is kept > a section's page, Retrying 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
-  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
-    Home
+  <header class="flex gap-4 items-center justify-between">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+      Home
+    <div class="md:hidden">
+      <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
+        <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round">
   <div aria-busy="true">
     <p>
       On its way"
@@ -791,11 +815,32 @@ exports[`each leaf view is drawn as it is kept > a section's page, Retrying 1`] 
 
 exports[`each leaf view is drawn as it is kept > a section's page, Stale 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
-  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
-    Home
+  <header class="flex gap-4 items-center justify-between">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+      Home
+    <div class="md:hidden">
+      <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
+        <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round">
   <div aria-busy="false">
     <p>
       Holds Stale"
+`;
+
+exports[`each leaf view is drawn as it is kept > a section's page, kept 1`] = `
+"<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" inert="" role="region" tabindex="0">
+  <header class="flex gap-4 items-center justify-between">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+      Home
+    <div class="md:hidden">
+      <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
+        <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round">
+  <div aria-busy="false">
+    <p>
+      Holds Held"
 `;
 
 exports[`each leaf view is drawn as it is kept > a shelf on its way 1`] = `
@@ -933,9 +978,9 @@ exports[`each leaf view is drawn as it is kept > the page that says the app stop
       Reload Bafle"
 `;
 
-exports[`each leaf view is drawn as it is kept > the way to Settings, at Home's head 1`] = `
+exports[`each leaf view is drawn as it is kept > the way to Settings, at a section's head 1`] = `
 "<div class="md:hidden">
-  <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" href="/settings" id="settings-control">
+  <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
     <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
       <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" stroke-linecap="round" stroke-linejoin="round">
       <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" stroke-linecap="round" stroke-linejoin="round">"

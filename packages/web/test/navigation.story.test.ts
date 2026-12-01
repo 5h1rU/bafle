@@ -1086,7 +1086,7 @@ describe("Settings", () => {
 
   test("left by the browser's Back, the focus is given back to the way there", () => {
     const back = shownAt(home).link(settings).url(home);
-    expect(back.focused).toEqual(["#home-page #settings-control"]);
+    expect(back.focused).toEqual(["#home-page [data-settings-control]"]);
   });
 });
 

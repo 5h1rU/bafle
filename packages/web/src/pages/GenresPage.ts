@@ -83,7 +83,7 @@ export const GenresPageNoDeps = Html.component({
     return SectionPage(
       h,
       words,
-      { pageId: PAGE_ID, title: words.pages.Genres, presence: h.props.presence },
+      { pageId: PAGE_ID, title: words.pages.Genres, presence: h.props.presence, onLink },
       {
         result: shownResult(h.queries.genres, h.props.refusal),
         // Blocks where the tiles will be, in the grid they will stand in.

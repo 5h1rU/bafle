@@ -33,7 +33,6 @@ import { SettingsControl, SettingsRow } from "../src/components/SettingsLink.ts"
 import { SettingsPage } from "../src/pages/SettingsPage.ts";
 import { wordsOf } from "../src/words/words.ts";
 import {
-  BESIDE_WORDS,
   type CatalogFailure,
   DETAIL_KIND,
   HEAD_FACTS,
@@ -208,7 +207,7 @@ const leafView =
             pageId: "home-page",
             title: SECTION_TITLE,
             presence: leaf.presence,
-            ...(leaf.beside ? { beside: h.span.children(BESIDE_WORDS) } : {}),
+            onLink: () => "ClickedLink",
           },
           {
             result: resultOf(leaf.held, contentWords(leaf.held)),

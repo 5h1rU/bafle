@@ -126,8 +126,11 @@ describe("Genres", () => {
       const s = yield* HtmlScene.make(GenresPageNoDeps, ON_SCREEN);
       s.expect(HtmlLocator.role("heading", { name: "Genres" }))
         .toExist()
+        // The one link is the head's, to Settings: nothing of the catalog's is there yet.
         .expect(HtmlLocator.role("link"))
-        .toBeAbsent()
+        .toHaveCount(1)
+        .expect(HtmlLocator.role("link", { name: "Settings" }))
+        .toExist()
         .keepPending("genres");
     }),
   );
@@ -184,8 +187,11 @@ describe("Radio", () => {
       const s = yield* HtmlScene.make(RadioPageNoDeps, ON_SCREEN);
       s.expect(HtmlLocator.role("heading", { name: "Radio" }))
         .toExist()
+        // The one link is the head's, to Settings: nothing of the catalog's is there yet.
         .expect(HtmlLocator.role("link"))
-        .toBeAbsent()
+        .toHaveCount(1)
+        .expect(HtmlLocator.role("link", { name: "Settings" }))
+        .toExist()
         .keepPending("stations");
     }),
   );

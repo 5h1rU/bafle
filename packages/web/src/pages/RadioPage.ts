@@ -123,7 +123,7 @@ export const RadioPageNoDeps = Html.component({
     return SectionPage(
       h,
       words,
-      { pageId: PAGE_ID, title: words.pages.Radio, presence: h.props.presence },
+      { pageId: PAGE_ID, title: words.pages.Radio, presence: h.props.presence, onLink },
       {
         result: shownResult(h.queries.stations, h.props.refusal),
         placeholder: () => Placeholder(h),

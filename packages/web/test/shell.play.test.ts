@@ -111,20 +111,34 @@ describe("the shell", () => {
       }),
     ));
 
-  test("leads to Settings from the foot of the navigation's column and from Home's head, each a link", () =>
+  test("leads to Settings from the foot of the navigation's column and from every section's head but Search's, each a link", () =>
     played("/", everySection, (app) =>
       Effect.gen(function* () {
         const row = app.find("header #settings-row");
         expect(row?.getAttribute("href")).toBe("/settings");
         expect(row?.closest("nav")).toBeNull();
         expect(row?.getAttribute("aria-current")).toBeNull();
-        const control = app.find("#home-page #settings-control");
-        expect(control?.getAttribute("href")).toBe("/settings");
-        expect(control?.getAttribute("aria-label")).toBe("Settings");
-        // Home alone has the cog: another section's head has none.
+        // Each section's head has the cog, and one alone is in reach at a time.
+        for (const [path, pageId] of [
+          ["/", "home-page"],
+          ["/new", "new-page"],
+          ["/genres", "genres-page"],
+          ["/radio", "radio-page"],
+        ] as const) {
+          yield* app.press(item(path));
+          const control = app.find("[data-settings-control]");
+          expect(control?.closest(`#${pageId} > header`)).not.toBeNull();
+          expect(control?.getAttribute("href")).toBe("/settings");
+          expect(control?.getAttribute("aria-label")).toBe("Settings");
+          expect(app.container.querySelectorAll(`#${pageId} [data-settings-control]`)).toHaveLength(
+            1,
+          );
+        }
+        // Search's head is its field: it has none.
+        yield* app.press(item("/search"));
+        expect(app.find("#search-page")).toBeDefined();
+        expect(app.find("[data-settings-control]")).toBeUndefined();
         yield* app.press(item("/new"));
-        expect(app.find("#new-page")).toBeDefined();
-        expect(app.find("#settings-control")).toBeUndefined();
 
         yield* app.press("#settings-row");
         expect(app.history.entries().at(-1)).toBe("/settings");
@@ -185,7 +199,7 @@ describe("the shell", () => {
         expect(
           Array.from(app.container.querySelectorAll("#home-page h2"), (each) => each.textContent),
         ).toEqual(["Selección editorial", "Playlists populares", "Artistas populares"]);
-        expect(app.find("#home-page #settings-control")?.getAttribute("aria-label")).toBe(
+        expect(app.find("#home-page [data-settings-control]")?.getAttribute("aria-label")).toBe(
           "Ajustes",
         );
         expect(app.says()).toBe("Mostrando Inicio");

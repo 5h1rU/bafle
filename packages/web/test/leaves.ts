@@ -31,7 +31,7 @@ export type Presence = "OnScreen" | "Uncovered" | "Kept";
 export type CatalogFailure = "Unreachable" | "CatalogUnavailable";
 
 export type Leaf =
-  | Readonly<{ leaf: "SectionPage"; held: Held; presence: Presence; beside: boolean }>
+  | Readonly<{ leaf: "SectionPage"; held: Held; presence: Presence }>
   | Readonly<{
       leaf: "DetailPage";
       held: HeldDetail;
@@ -83,12 +83,9 @@ const HELD: ReadonlyArray<Held> = [
 export const LEAVES: ReadonlyArray<readonly [name: string, leaf: Leaf]> = [
   ...HELD.map((held): readonly [string, Leaf] => [
     `a section's page, ${held}`,
-    { leaf: "SectionPage", held, presence: "OnScreen", beside: false },
+    { leaf: "SectionPage", held, presence: "OnScreen" },
   ]),
-  [
-    "a section's page with something beside its title, kept",
-    { leaf: "SectionPage", held: "Held", presence: "Kept", beside: true },
-  ],
+  ["a section's page, kept", { leaf: "SectionPage", held: "Held", presence: "Kept" }],
   ...[...HELD, "Missing" as const].map((held): readonly [string, Leaf] => [
     `a page of one thing, ${held}`,
     { leaf: "DetailPage", held, presence: "OnScreen", edges: "Margins", bodyClass: undefined },
@@ -150,7 +147,7 @@ export const LEAVES: ReadonlyArray<readonly [name: string, leaf: Leaf]> = [
     "the way to Settings, with Settings on screen, in Spanish",
     { leaf: "SettingsRow", isOnScreen: true, language: "es" },
   ],
-  ["the way to Settings, at Home's head", { leaf: "SettingsControl", language: "en" }],
+  ["the way to Settings, at a section's head", { leaf: "SettingsControl", language: "en" }],
   ["Settings", { leaf: "SettingsPage", language: "en", theme: "Aubergine" }],
   [
     "Settings, in Spanish and another theme",
@@ -163,7 +160,6 @@ export const PLACEHOLDER_WORDS = "On its way";
 export const contentWords = (held: string): string => `Holds ${held}`;
 export const SECTION_TITLE = "Home";
 export const NOTHING_WORDS = "Nothing here yet.";
-export const BESIDE_WORDS = "Beside";
 
 /** The kind of thing the page of one thing is the page of, in its words. */
 export const DETAIL_KIND = {

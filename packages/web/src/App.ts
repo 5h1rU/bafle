@@ -32,7 +32,11 @@ import { reason } from "./components/Feedback.ts";
 import { MarkIcon } from "./components/Icon.ts";
 import { Notice, type NoticeOf, type NoticeReason } from "./components/Notice.ts";
 import { pageTitleIdOf } from "./components/Page.ts";
-import { SETTINGS_CONTROL_ID, SETTINGS_ROW_ID, SettingsRow } from "./components/SettingsLink.ts";
+import {
+  SETTINGS_CONTROL_ATTRIBUTE,
+  SETTINGS_ROW_ID,
+  SettingsRow,
+} from "./components/SettingsLink.ts";
 import { GenresPage } from "./pages/GenresPage.ts";
 import { HomePage } from "./pages/HomePage.ts";
 import { NewPage } from "./pages/NewPage.ts";
@@ -560,7 +564,7 @@ const focusRow = (pageId: string, trackId: string) =>
  * album: the row whose menu it was asked from, else its tile on a shelf.
  * Back from an artist or a playlist it is the tile, the only way to either,
  * and so it is back from a genre, on Genres, and from a station, on Radio.
- * Back from Settings it is the way there: the cog on Home, where a narrow
+ * Back from Settings it is the way there: the cog of the section gone back to, where a narrow
  * screen draws it, or else the row at the foot of the navigation's column.
  * A page of one thing takes it itself, and so does Settings. Search gives it
  * to its field, ready to be typed into.
@@ -606,7 +610,7 @@ const focusOn = (
       // drawn cannot hold the focus: the row takes it then (`focusWhenShown`).
       return [
         FocusElement.make({
-          selector: `#${pageId} #${SETTINGS_CONTROL_ID}`,
+          selector: `#${pageId} [${SETTINGS_CONTROL_ATTRIBUTE}]`,
           orElse: `#${SETTINGS_ROW_ID}`,
           preventScroll: true,
         }),
@@ -2490,7 +2494,7 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
           }),
           // NOTE: the way to Settings stands at the column's foot, apart
           // from the menu: it is no section. Narrow, there is no column, and
-          // Home has it at its head (`components/SettingsLink.ts`).
+          // every section has it at its head (`SectionPage` in `Page.ts`).
           SettingsRow(h, words, {
             isOnScreen: model.route._tag === "Settings",
             onLink: (route) => AppMessage.ClickedLink({ route }),
