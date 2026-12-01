@@ -239,8 +239,13 @@ describe("a track's own page", () => {
             trackId: secondTrack.id,
             place: "Last",
           });
+          // Its words stay, so the pill keeps its width, and what was done
+          // is said to assistive technology.
           const control = page.getByRole("button", { name: /^Add to queue/ });
-          expect(control.element().textContent).toBe("Added to the queue");
+          expect(control.element().textContent).toBe("Add to queue");
+          expect(app.container.querySelector("#track-page [role=status]")?.textContent).toBe(
+            "Added to the queue.",
+          );
 
           const orders = app.fakes.engine.orders.length;
           yield* Effect.promise(() =>

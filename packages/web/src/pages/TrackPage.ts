@@ -4,7 +4,7 @@ import { Html } from "@effect/ui/html";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Cover } from "../components/Artwork.ts";
-import { Pill } from "../components/Control.ts";
+import { FOLDING_LINE_CLASS, FoldingPill, FoldingWords, Pill } from "../components/Control.ts";
 import { SongCredits } from "../components/SongCredits.ts";
 import { Said } from "../components/Feedback.ts";
 import { CheckIcon, PauseIcon, PlayIcon, RetryIcon, SpinnerIcon } from "../components/Icon.ts";
@@ -162,18 +162,23 @@ const QueueControl = (
   queued: QueuePlace | null,
 ) => {
   const look = queueLookOf(words, place);
-  return Pill(h, {
-    look: "Outlined",
-    size: "Tall",
-    onPress: TrackPageMessage.ClickedQueueTrack({ track: summaryOf(track), place }),
-  })
-    .key(place)
-    .attr("aria-label", `${look.label}: ${track.title}`)
-    .children(
-      queued === place
-        ? [CheckIcon(h, "size-5 text-accent"), look.done]
-        : [look.icon(h, "size-5 text-muted"), look.label],
-    );
+  return (
+    Pill(h, {
+      look: "Outlined",
+      size: "Tall",
+      onPress: TrackPageMessage.ClickedQueueTrack({ track: summaryOf(track), place }),
+    })
+      .key(place)
+      .attr("aria-label", `${look.label}: ${track.title}`)
+      // NOTE: done, its mark is a tick and its words stay: words that grew
+      // ("Added to the queue") made the pill wider for that moment, and on a
+      // phone pushed it off the line. What was done is said in words to
+      // assistive technology (`Said`, below).
+      .children(
+        queued === place ? CheckIcon(h, "size-5 text-accent") : look.icon(h, "size-5 text-muted"),
+        look.label,
+      )
+  );
 };
 
 /** What the player does with the page's track, and whether it can be, or has just been, put in the queue. */
@@ -182,6 +187,13 @@ type Playing = Readonly<{
   canQueue: boolean;
   queued: QueuePlace | null;
 }>;
+
+/**
+ * The line the page's controls stand in, and the two ways to the queue
+ * within it: set close where the line is short, on a phone's screen, where
+ * the three share its width.
+ */
+const CONTROLS_CLASS = "flex flex-wrap items-center gap-x-2 gap-y-3 @md/line:gap-x-4";
 
 /**
  * The page's own control for its track. While the player holds the track it
@@ -202,26 +214,42 @@ const PlayControl = (
   const face = playFaceOf(words, status);
   const isQueueOffered = canQueue && !isInPlayer(status);
 
-  return h.div.class("mt-6 flex flex-wrap items-center gap-x-4 gap-y-2").children(
-    Pill(h, {
-      look: "Filled",
-      size: "Tall",
-      onPress: TrackPageMessage.ClickedPlay({ track: summaryOf(track) }),
-    })
-      .key("play")
-      .attrs({
-        "aria-label": `${face.words}: ${track.title}`,
-        "aria-busy": status === "Starting" ? "true" : "false",
-      })
-      .children(face.icon(h, face.iconClass), face.words),
-    isQueueOffered ? QueueControl(h, words, track, "Next", queued) : undefined,
-    isQueueOffered ? QueueControl(h, words, track, "Last", queued) : undefined,
-    status === "Failed"
-      ? h.p.key("failed").class("text-sm text-muted").children(words.row.notPlayed)
-      : undefined,
-    // Said to assistive technology: the control's own words change, and a
-    // change of name is not always read out.
-    Said(h, queued === null ? "" : `${words.track.queued[queued]}.`).key("said"),
+  const label = `${face.words}: ${track.title}`;
+  const onPress = TrackPageMessage.ClickedPlay({ track: summaryOf(track) });
+  const busy = status === "Starting" ? "true" : "false";
+
+  // NOTE: with the two ways to the queue beside it, the control that plays
+  // folds to its mark where the line is short: with its word, the three did
+  // not fit on a phone's line, and one was left under the others. By itself
+  // it always has the room, and is whole. The two are one piece beside it:
+  // on a screen too narrow even so, they go under it together.
+  return h.div.class("mt-6", FOLDING_LINE_CLASS).children(
+    h.div.class(CONTROLS_CLASS).children(
+      isQueueOffered
+        ? FoldingPill(h, { label, onPress })
+            .key("play")
+            .attr("aria-busy", busy)
+            .children(face.icon(h, face.iconClass), FoldingWords(h, face.words))
+        : Pill(h, { look: "Filled", size: "Tall", onPress })
+            .key("play")
+            .attrs({ "aria-label": label, "aria-busy": busy })
+            .children(face.icon(h, face.iconClass), face.words),
+      isQueueOffered
+        ? h.div
+            .key("queue")
+            .class(CONTROLS_CLASS)
+            .children(
+              QueueControl(h, words, track, "Next", queued),
+              QueueControl(h, words, track, "Last", queued),
+            )
+        : undefined,
+      status === "Failed"
+        ? h.p.key("failed").class("text-sm text-muted").children(words.row.notPlayed)
+        : undefined,
+      // Said to assistive technology: the control's own words change, and a
+      // change of name is not always read out.
+      Said(h, queued === null ? "" : `${words.track.queued[queued]}.`).key("said"),
+    ),
   );
 };
 

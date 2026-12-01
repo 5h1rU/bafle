@@ -111,10 +111,14 @@ const PILL_LOOKS: Readonly<Record<PillLook, string>> = {
   Words: "text-accent underline underline-offset-2 hover:no-underline focus-ring",
 };
 
+// NOTE: an outlined pill is set a little closer on a phone's screen: two of
+// them stand in one line beside a track's page's control that plays ("How it
+// looks and installs", 12).
 const PILL_SIZES: Readonly<Record<PillSize, Readonly<Record<PillLook, string>>>> = {
   Tall: {
     Filled: "inline-flex h-11 min-w-28 touch-manipulation items-center justify-center gap-2 px-5",
-    Outlined: "inline-flex h-11 touch-manipulation items-center justify-center gap-2 px-4",
+    Outlined:
+      "inline-flex h-11 shrink-0 touch-manipulation items-center justify-center gap-2 px-3 whitespace-nowrap sm:px-4",
     Words: "inline-flex h-11 touch-manipulation items-center justify-center gap-2 px-2",
   },
   Short: {
@@ -137,3 +141,29 @@ export const Pill = <M>(
   h: Html.H<M>,
   options: Readonly<{ look: PillLook; size: PillSize; onPress: M; place?: string | undefined }>,
 ) => PressButton(h, options.onPress).class(options.place, pillClass(options.look, options.size));
+
+// A PILL THAT FOLDS
+
+// A filled pill that stands in a line with others, where the line may be too
+// short for them all: it is its mark alone, on a disc, until the line is wide
+// enough for its words, and a whole pill from there. Which of the two goes by
+// the line's own width and not the screen's, so the line says that it is one
+// (`FOLDING_LINE_CLASS`, a container) and the pill and its words read it.
+
+/** What the line a folding pill stands in says of itself: its width is what the pill folds by. */
+export const FOLDING_LINE_CLASS = "@container/line";
+
+const FOLDING_PILL_CLASS =
+  "inline-flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-on-accent hover:opacity-90 focus-ring @md/line:w-auto @md/line:min-w-28 @md/line:px-5";
+
+/**
+ * A filled pill that is its mark alone where its line is short. `label` is
+ * what it is called to whoever cannot see it, folded or whole. The caller
+ * gives it the mark and its words (`FoldingWords`) as its children.
+ */
+export const FoldingPill = <M>(h: Html.H<M>, options: Readonly<{ label: string; onPress: M }>) =>
+  PressButton(h, options.onPress).attr("aria-label", options.label).class(FOLDING_PILL_CLASS);
+
+/** The words of a folding pill: there only where the line has the room for them. */
+export const FoldingWords = <M>(h: Html.H<M>, words: string) =>
+  h.span.class("hidden @md/line:inline").children(words);
