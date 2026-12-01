@@ -2177,8 +2177,12 @@ const noticeOf = (model: AppModel): NoticeOf => {
  * Where the way past the navigation stands: above the top of the screen, and
  * at its corner once the Tab key has brought the focus to it.
  */
+// NOTE: until then it is clipped away too. A phone's screen pulled down past
+// its top, to load the page again, brings down what stands above it. Clipped,
+// it can be neither seen nor pressed there, and the Tab key and a screen
+// reader still come to it, as they would not if it were hidden.
 const SKIP_PLACE =
-  "absolute top-3 left-3 z-50 -translate-y-20 focus:translate-y-0 motion-safe:transition-transform motion-safe:duration-150";
+  "absolute top-3 left-3 z-50 -translate-y-20 [clip-path:inset(50%)] focus:translate-y-0 focus:[clip-path:none] motion-safe:transition-transform motion-safe:duration-150";
 
 const SHELL_CLASS =
   "group/shell relative flex h-dvh flex-col bg-canvas font-sans text-ink antialiased md:flex-row";
