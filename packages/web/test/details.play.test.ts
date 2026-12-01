@@ -10,7 +10,15 @@ import { App, type AppModel } from "../src/App.ts";
 import { AppRoute } from "../src/routes.ts";
 import { rowMenuId } from "../src/components/RowMenu.ts";
 import { firstTrack, fullAlbum, fullArtist, fullTrack, trending } from "./visual/catalog.ts";
-import { Answer, type CatalogScript, makeFakes, withHeldClock } from "./layers.ts";
+import {
+  Answer,
+  type CatalogScript,
+  type HistoryFake,
+  makeFakes,
+  makeHistoryFake,
+  routerOver,
+  withHeldClock,
+} from "./layers.ts";
 
 // THE PAGES OF ONE THING AND THE ROWS, PLAYED
 
@@ -29,7 +37,7 @@ const TRACK = `/track/${firstTrack.id}`;
 type Played = Readonly<{
   container: HTMLElement;
   model: () => AppModel;
-  history: ReturnType<typeof Router.memoryHistory>;
+  history: HistoryFake;
   press: (path: string) => Effect.Effect<void>;
   /** Opens the menu at the end of the row of `title` on `from`'s list, and chooses `item` from it. */
   choose: (from: string, trackId: string, item: RegExp) => Effect.Effect<void>;
@@ -47,7 +55,7 @@ const played = (
   then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
 ): Promise<void> => {
   const fakes = makeFakes(script);
-  const history = Router.memoryHistory(url);
+  const history = makeHistoryFake(url);
   return Effect.gen(function* () {
     const container = document.createElement("div");
     document.body.append(container);
@@ -88,7 +96,7 @@ const played = (
     });
   }).pipe(
     Effect.scoped,
-    Effect.provide(Layer.mergeAll(Router.memory({ routes: AppRoute, history }), fakes.layer)),
+    Effect.provide(Layer.mergeAll(routerOver(history), fakes.layer)),
     withHeldClock,
     Effect.runPromise,
   );

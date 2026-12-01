@@ -27,6 +27,9 @@ export const refusals = {
   Unreachable: new Unreachable(),
 } as const satisfies Record<CatalogError["_tag"], CatalogError>;
 
+/** Further off than any entry the app knows of. */
+const FAR = 100;
+
 /** Whether a Command is for a route. */
 export const hasRoute = Schema.is(Schema.Struct({ route: AppRoute }));
 
@@ -68,9 +71,27 @@ export class Shell {
     return this.tell(AppMessage.ClickedLink({ route }));
   }
 
-  /** The browser's URL is at `route`: Back, Forward, or a push coming back. */
+  /**
+   * The browser's URL is at `route`. Where the app takes it to be, it is a
+   * push coming back. Else it is Back or Forward, to the entry beside the
+   * one it was at when the app knows that one to be it, and to one too far
+   * off to be placed when it does not.
+   */
   url(route: AppRoute): this {
-    return this.tell(AppMessage.ChangedRoute({ route }));
+    const { awaiting, trail, ahead } = this.model;
+    const from = awaiting._tag === "Arrival" ? awaiting.route : this.model.route;
+    if (isSameRoute(route, from)) return this.tell(AppMessage.ChangedRoute({ route }));
+    const isAt = (entry: AppRoute | undefined): boolean =>
+      entry !== undefined && isSameRoute(entry, route);
+    if (isAt(trail.at(-1))) return this.move(-1, route);
+    return this.move(isAt(ahead[0]) ? 1 : FAR, route);
+  }
+
+  /** A move of `by` entries through the history lands on one of `route`. */
+  move(by: number, route: AppRoute): this {
+    const { awaiting, at } = this.model;
+    const from = awaiting._tag === "Arrival" ? awaiting.at : at;
+    return this.tell(AppMessage.Landed({ route, at: from + by }));
   }
 
   /** Whether the request for `route` that counts is the one for the page on screen. */

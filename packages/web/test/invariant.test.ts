@@ -131,7 +131,10 @@ const isMissing = (route: AppRoute): boolean =>
 
 /** What the listener, the browser and the player may say to the shell as it stands. */
 const happenings = (model: AppModel): ReadonlyArray<AppMessage> => {
-  const behind = model.trail.at(-1);
+  const { awaiting } = model;
+  const from = awaiting._tag === "Arrival" ? awaiting.at : model.at;
+  const landed = (route: AppRoute | undefined, by: number): ReadonlyArray<AppMessage> =>
+    route === undefined ? [] : Array.makeBy(6, () => AppMessage.Landed({ route, at: from + by }));
   // NOTE: on Search no link leads to another search: the navigation's leads
   // to what its field holds, and what is typed goes another way.
   const links = routes
@@ -140,10 +143,16 @@ const happenings = (model: AppModel): ReadonlyArray<AppMessage> => {
   return [
     ...links,
     ...links,
-    ...routes.map((route) => AppMessage.ChangedRoute({ route })),
-    ...(behind === undefined
-      ? []
-      : Array.makeBy(12, () => AppMessage.ChangedRoute({ route: behind }))),
+    // Entries the app knows of, each where it is; and any page at all where
+    // another is known to be, too far off to be placed, or nowhere.
+    ...landed(model.trail.at(-1), -1),
+    ...landed(model.trail.at(-1), -1),
+    ...landed(model.trail.at(-2), -2),
+    ...landed(model.ahead[0], 1),
+    ...landed(model.ahead[1], 2),
+    ...routes.flatMap((route) =>
+      [from - 1, from + 1, from + 9, null].map((at) => AppMessage.Landed({ route, at })),
+    ),
     ...[track, explicitTrack, { ...silentTrack, album: { ...album, id: AlbumId.make("al-404") } }]
       .flatMap((of) => [
         AppMessage.ChoseRowAction({ from: "New", track: of, action: "OpenSong" }),

@@ -95,9 +95,11 @@ import {
   searchFieldDrags,
   wentDown,
 } from "./services/DocumentGestures.ts";
+import { FIRST_POSITION, type Landing, landings } from "./services/HistoryMoves.ts";
 import { Preferences } from "./services/Preferences.ts";
 import { CANVAS_ATTRIBUTE, DEFAULT_THEME, Theme, paintTheme } from "./theme/themes.ts";
 import { NAVIGATION_ID, SEARCH_FIELD_ID, SKIP_ID, pageIdOf } from "./view/documentIds.ts";
+import { KeepVisitScroll } from "./visitScroll.ts";
 import { firstPicturesOf } from "./view/firstPictures.ts";
 import { type Presence, TILE_ATTRIBUTES, TRACK_ROW_ATTRIBUTE } from "./view/layout.ts";
 import { preparePictures } from "./view/pictures.ts";
@@ -125,7 +127,11 @@ import { type Words, wordsOf } from "./words/words.ts";
 
 // MODEL
 
-const Entrance = Schema.Literals(["Returning", "Arriving"]);
+/**
+ * How a page comes to take the screen: gone back to, gone forward to, or
+ * chosen. A page at an entry that cannot be placed comes as one chosen does.
+ */
+const Entrance = Schema.Literals(["Returning", "Advancing", "Arriving"]);
 type Entrance = typeof Entrance.Type;
 
 /**
@@ -145,7 +151,12 @@ const Awaiting = UiSchema.TaggedEnum({
     viaKeyboard: Schema.Boolean,
     onPage: Schema.optionalKey(Schema.Literal(true)),
   },
-  Arrival: { route: AppRoute, entrance: Entrance, viaKeyboard: Schema.Boolean },
+  Arrival: {
+    route: AppRoute,
+    at: Schema.Number,
+    entrance: Entrance,
+    viaKeyboard: Schema.Boolean,
+  },
 });
 type Awaiting = typeof Awaiting.Type;
 
@@ -183,6 +194,8 @@ const SHEET_ENTERING: typeof PlayerSheet.Type = { reach: "Whole", dismissedByKey
  */
 const AppProps = Schema.Struct({
   route: AppRoute,
+  /** The position of the browser's entry: past the first, when the app is loaded again. */
+  initialPosition: Schema.optionalKey(Schema.Number),
   initialLanguage: Schema.optionalKey(Language),
   initialTheme: Schema.optionalKey(Theme),
 });
@@ -190,12 +203,23 @@ const AppProps = Schema.Struct({
 export const AppModel = Schema.Struct({
   /** The route whose page is on screen. It is the URL too, but while an `Arrival` is awaited. */
   route: AppRoute,
+  /** The position, in the browser's history, of the entry whose page is on screen. */
+  at: Schema.Number,
+  /** How the page on screen came to take it. */
+  entrance: Entrance,
   awaiting: Awaiting,
   /**
-   * The pages behind the one on screen in the browser's history, as far as
-   * the app knows: a page chosen by a link puts the one it left here.
+   * The pages of the entries right behind the one the browser is at, the
+   * nearest last, as far as the app knows: a page chosen by a link puts the
+   * one it left here.
    */
   trail: Schema.Array(AppRoute),
+  /**
+   * The pages of the entries right ahead of it, the nearest first, as far as
+   * the app knows: a move back puts the ones it left here, and a page chosen
+   * by a link takes their place.
+   */
+  ahead: Schema.Array(AppRoute),
   /** The pages the catalog has answered, by address: they take the screen at once, and refresh behind it. */
   held: Schema.Record(Schema.String, Schema.Boolean),
   /** The pages the catalog has none of, or could not be asked for with nothing held, by address. */
@@ -263,7 +287,10 @@ export const AppModel = Schema.Struct({
 export type AppModel = typeof AppModel.Type;
 
 export const AppMessage = UiSchema.TaggedEnum({
+  /** The Router's word of the address, which a move through the history says more of (`Landed`). */
   ChangedRoute: { route: AppRoute },
+  /** A move through the browser's history landed on an entry: its page, and its position, if it has one. */
+  Landed: { route: AppRoute, at: Schema.NullOr(Schema.Number) },
   ClickedLink: { route: AppRoute },
   ClickedTryAgain: {},
   ClickedDismissStaleNotice: {},
@@ -321,9 +348,12 @@ export type AppMessage = typeof AppMessage.Type;
 const maybeHeadedFor = (model: AppModel): AppRoute | undefined =>
   model.awaiting._tag === "Nothing" ? undefined : model.awaiting.route;
 
-/** The route the app takes the browser's URL to be. */
-const urlRouteOf = (model: AppModel): AppRoute =>
-  model.awaiting._tag === "Arrival" ? model.awaiting.route : model.route;
+/** An entry of the browser's history: its page, and its position. */
+type Place = Readonly<{ route: AppRoute; at: number }>;
+
+/** The entry the app takes the browser to be at. */
+const urlPlaceOf = ({ awaiting, route, at }: AppModel): Place =>
+  awaiting._tag === "Arrival" ? { route: awaiting.route, at: awaiting.at } : { route, at };
 
 /** The page behind the one on screen in the browser's history, when the app knows of one. */
 const wayBackOn = (trail: ReadonlyArray<AppRoute>): AppRoute | undefined => trail.at(-1);
@@ -391,6 +421,16 @@ const canShow = (model: AppModel, route: AppRoute): boolean =>
 const isPlayerExpanded = (model: AppModel): boolean => isPlayersPage(model, model.route);
 
 /**
+ * The page the expanded player is over, in the browser's history as far as
+ * the app knows of it: where closing it leads. An entry of the player's own
+ * page is none, since that page is the player (playback rule 9). There is one
+ * behind it when it was opened over the page of a track it then went on to
+ * (`moveInPlace`).
+ */
+const behindPlayer = (model: AppModel): AppRoute | undefined =>
+  model.trail.findLast((route) => !isPlayersPage(model, route));
+
+/**
  * Whether the expanded player's sheet is short of whole: on its way off the
  * screen under the listener's finger, or already off it. What is behind the
  * sheet is drawn only then. With the sheet whole nothing of it could be seen,
@@ -454,7 +494,7 @@ const leadsToArtistsAndPlaylists = (route: AppRoute): boolean =>
  */
 const presenceOf = (model: AppModel, kind: AppRoute["_tag"]): Presence => {
   if (model.route._tag === kind) return "OnScreen";
-  return isSheetAway(model) && wayBackOn(model.trail)?._tag === kind ? "Uncovered" : "Kept";
+  return isSheetAway(model) && behindPlayer(model)?._tag === kind ? "Uncovered" : "Kept";
 };
 
 // UPDATE
@@ -584,10 +624,12 @@ const focusRow = (pageId: string, trackId: string) =>
  */
 const focusOn = (
   model: AppModel,
-  entered: AppRoute,
+  { route: entered, at }: Place,
   entrance: Entrance,
 ): ReadonlyArray<AppCommand> => {
-  const left = model.route;
+  // NOTE: over several entries at once, what the listener left the page by is
+  // the one right ahead of it, and not the page they come from.
+  const left = model.at === at + 1 ? model.route : (model.ahead[0] ?? model.route);
   const pageId = pageIdOf(entered);
   const tile = (kind: keyof typeof TILE_ATTRIBUTES, id: string) => [
     FocusElement.make({
@@ -639,13 +681,17 @@ const focusOn = (
 /**
  * A page takes the screen. The focus follows, unless the screen only moved
  * within the page. A section the listener chose shows the navigation whole:
- * they have just used it. A row's menu goes with its list.
+ * they have just used it. Beside a page gone back or forward to it stands as
+ * it stood. A row's menu goes with its list.
  */
 const showPage =
-  (route: AppRoute, entrance: Entrance): Step =>
+  (place: Place, entrance: Entrance): Step =>
   (model) => {
+    const { route, at } = place;
     const shown = evolve(model, {
       route,
+      at,
+      entrance,
       ...(route._tag === "Search" ? { maybeSearchText: route.search?.q ?? null } : {}),
     });
     if (isSamePage(model.route, route)) return done(shown);
@@ -654,23 +700,26 @@ const showPage =
         openRowMenu: null,
         navigation: entrance === "Arriving" && isSection(route) ? "Open" : shown.navigation,
       }),
-      ...focusOn(model, route, entrance),
-      ...(entrance === "Returning" ? [MeasureReturnedPage.make({ pageId: pageIdOf(route) })] : []),
+      ...focusOn(model, place, entrance),
+      ...(entrance === "Arriving" ? [] : [MeasureReturnedPage.make({ pageId: pageIdOf(route) })]),
     );
   };
 
 /**
  * A page chosen by a link takes the screen, and only now does the URL move:
- * one new history entry, for a page that is shown. Behind it is the entry
- * the URL was at.
+ * one new history entry, for a page that is shown, in place of those that
+ * were ahead. Behind it is the entry the URL was at. Where the URL is at
+ * that page already, on its way by Back or Forward, its entry is there.
  */
 const commit =
-  (route: AppRoute, behind: AppRoute): Step =>
+  (route: AppRoute, behind: Place): Step =>
   (model) =>
-    combine(evolve(model, { trail: [...model.trail, behind] }), [
-      showPage(route, "Arriving"),
-      (shown) => giving(shown, pushed(route)),
-    ]);
+    isSameRoute(route, behind.route)
+      ? showPage(behind, "Arriving")(model)
+      : combine(evolve(model, { trail: [...model.trail, behind.route], ahead: [] }), [
+          showPage({ route, at: behind.at + 1 }, "Arriving"),
+          (shown) => giving(shown, pushed(route)),
+        ]);
 
 /**
  * The listener did something else, so whatever was awaited is abandoned
@@ -689,7 +738,15 @@ const bringUrlToScreen =
   (abandoned: Awaiting): Step =>
   (model) =>
     abandoned._tag === "Arrival"
-      ? giving(evolve(model, { trail: [...model.trail, abandoned.route] }), pushed(model.route))
+      ? giving(
+          evolve(model, {
+            at: abandoned.at + 1,
+            entrance: "Arriving",
+            trail: [...model.trail, abandoned.route],
+            ahead: [],
+          }),
+          pushed(model.route),
+        )
       : done(model);
 
 /**
@@ -732,7 +789,7 @@ const follow =
     }
     const freed = abandon(model);
     if (needsNoWait(freed, route)) {
-      return combine(freed, [commit(route, urlRouteOf(model)), loadForScreen(route)]);
+      return combine(freed, [commit(route, urlPlaceOf(model)), loadForScreen(route)]);
     }
     return combine(freed, [
       bringUrlToScreen(model.awaiting),
@@ -770,7 +827,7 @@ const followText =
     if (held._tag !== "Search") return done(model);
     const route = searchRouteOf(text);
     return combine(abandon(model), [
-      showPage(route, "Arriving"),
+      showPage({ route, at: model.at }, "Arriving"),
       model.awaiting._tag === "Arrival"
         ? bringUrlToScreen(model.awaiting)
         : (shown) => giving(shown, patchedSearch(held, text)),
@@ -786,18 +843,19 @@ const followText =
  * Search, a move through the history is followed as typing is.
  */
 const enterByUrl =
-  (route: AppRoute, entrance: Entrance): Step =>
+  (place: Place, entrance: Entrance): Step =>
   (model) => {
+    const { route } = place;
     if (route._tag === "Search" && model.route._tag === "Search") {
-      return combine(model, [showPage(route, entrance), followTyping(route)]);
+      return combine(model, [showPage(place, entrance), followTyping(route)]);
     }
     if (isSamePage(route, model.route) || needsNoWait(model, route)) {
-      return combine(model, [showPage(route, entrance), loadForScreen(route)]);
+      return combine(model, [showPage(place, entrance), loadForScreen(route)]);
     }
     return giving(
       evolve(forgetFailure(model, route), {
         awaiting: Awaiting.Arrival({
-          route,
+          ...place,
           entrance,
           viaKeyboard: model.inputMethod === "Keyboard",
         }),
@@ -807,22 +865,41 @@ const enterByUrl =
   };
 
 /**
- * The Router says where the URL is. Where the app already takes it to be,
- * there is nothing to do: a page chosen by a link moved the URL as it took
- * the screen, and this is that change coming back. Anywhere else, the
- * listener went Back or Forward: going back to the nearest page of the trail
- * takes it off, and any other move lands somewhere the app cannot place, so
- * the trail is forgotten rather than trusted.
+ * What is behind the entry a move landed on, what is ahead of it, and how
+ * its page comes. The entries the app knows of stand in a row, round the one
+ * the browser was at, and the position says which of them it is at now, or
+ * that it is one past either end, which the app learns of now. One further
+ * off leaves a gap, one that is not the page the app took it to be makes the
+ * rest no better known, and one with no position is nowhere: what was known
+ * is then forgotten rather than trusted.
  */
+// NOTE: the position and not the address, which can be behind and ahead at
+// once: a move forward to it was taken for one back.
+const retraced = (
+  model: AppModel,
+  { route, at }: Landing,
+): Readonly<{ entrance: Entrance }> & Pick<AppModel, "trail" | "ahead"> => {
+  const from = urlPlaceOf(model);
+  if (at === null || at === from.at) return { trail: [], ahead: [], entrance: "Arriving" };
+  const entrance = at < from.at ? "Returning" : "Advancing";
+  const known = [...model.trail, from.route, ...model.ahead];
+  const index = model.trail.length + at - from.at;
+  const taken = known[index];
+  const isPlaced =
+    taken === undefined ? index === -1 || index === known.length : isSameRoute(taken, route);
+  return isPlaced
+    ? { trail: known.slice(0, Math.max(0, index)), ahead: known.slice(index + 1), entrance }
+    : { trail: [], ahead: [], entrance };
+};
+
+/** A move through the history landed at another address: the listener's Back or Forward, or the app's own move back. */
 const arriveAt =
-  (route: AppRoute): Step =>
+  (landing: Landing): Step =>
   (model) => {
-    if (isSameRoute(route, urlRouteOf(model))) return done(model);
-    const nearest = wayBackOn(model.trail);
-    const isBack = nearest !== undefined && isSameRoute(nearest, route);
-    const retraced = evolve(abandon(model), { trail: isBack ? model.trail.slice(0, -1) : [] });
-    return combine(retraced, [
-      enterByUrl(route, isBack ? "Returning" : "Arriving"),
+    const { entrance, ...around } = retraced(model, landing);
+    const place = { route: landing.route, at: landing.at ?? FIRST_POSITION };
+    return combine(evolve(abandon(model), around), [
+      enterByUrl(place, entrance),
       (entered) => giving(entered, LetGoOfBrowserDrawing.make({})),
     ]);
   };
@@ -872,19 +949,19 @@ const answerAwaited =
   (model) => {
     const awaited = model.awaiting;
     const settled = evolve(model, { awaiting: Awaiting.Nothing() });
-    if (awaited._tag === "Arrival") return showPage(route, awaited.entrance)(settled);
-    if (isSaidOnPage(awaited)) return commit(route, model.route)(settled);
+    if (awaited._tag === "Arrival") return showPage(awaited, awaited.entrance)(settled);
+    if (isSaidOnPage(awaited)) return commit(route, urlPlaceOf(model))(settled);
     const rowTrack = maybeAskingRowTrack(model, route);
     if (rowTrack !== undefined) {
       if (!failed && refusalOf(model, route) !== "Missing") {
-        return commit(route, model.route)(settled);
+        return commit(route, urlPlaceOf(model))(settled);
       }
       return failed ? done(settled) : giving(settled, focusRow(pageIdOf(model.route), rowTrack));
     }
     if (failed && isChosenFromTile(model, route)) {
       return done(evolve(settled, { maybeFailedTile: addressOf(route) }));
     }
-    return commit(route, model.route)(settled);
+    return commit(route, urlPlaceOf(model))(settled);
   };
 
 /**
@@ -1005,7 +1082,9 @@ const changePlayerTrack =
     if (!isPlayerExpanded(model)) return done(holding);
     const route = AppRoute.Track({ params: { trackId } });
     const shown = evolve(holding, { route });
-    const followed = isAwaited(model, route) ? abandon(shown) : shown;
+    const followed = isAwaited(model, route)
+      ? evolve(abandon(shown), { at: urlPlaceOf(model).at })
+      : shown;
     return combine(followed, [
       (moved) => (model.awaiting._tag === "Arrival" ? done(moved) : giving(moved, replaced(route))),
       loadForScreen(route),
@@ -1021,12 +1100,9 @@ const changePlayerTrack =
  * one, past the page the listener went back to.
  */
 const showArriving =
-  (arrival: Readonly<{ route: AppRoute; entrance: Entrance }>): Step =>
+  (arrival: Place & Readonly<{ entrance: Entrance }>): Step =>
   (model) =>
-    combine(abandon(model), [
-      showPage(arrival.route, arrival.entrance),
-      loadForScreen(arrival.route),
-    ]);
+    combine(abandon(model), [showPage(arrival, arrival.entrance), loadForScreen(arrival.route)]);
 
 /**
  * The way out of the expanded player, whoever asks for it: back through the
@@ -1035,10 +1111,45 @@ const showArriving =
  */
 const closePlayer: Step = (model) => {
   if (model.awaiting._tag === "Arrival") return showArriving(model.awaiting)(model);
-  return wayBackOn(model.trail) === undefined
+  return behindPlayer(model) === undefined
     ? follow(AppRoute.Home())(model)
     : giving(model, wentBack());
 };
+
+/**
+ * A move through the history landed on another entry of the address the
+ * browser was at. Two such entries come to stand side by side when the
+ * player, opened over a track's page, goes on to that track and rewrites its
+ * own entry for it (`changePlayerTrack`). The page behind the player is then
+ * the player itself, so a move back to it, the listener's Back or the app's
+ * own by any other way of closing it, has nothing else to show, and an
+ * expanded player goes on closing, onto what is behind that one (playback
+ * rule 4). As with any move through the history, what was awaited is given
+ * up. But while the browser is at a page still on its way, that page's
+ * address is the one it is still at: the page is still to come, and the
+ * player has nothing to close for.
+ */
+const moveInPlace =
+  (landing: Landing): Step =>
+  (model) => {
+    const { awaiting } = model;
+    const { entrance, ...around } = retraced(model, landing);
+    const at = landing.at ?? FIRST_POSITION;
+    if (awaiting._tag === "Arrival") {
+      return done(evolve(model, { ...around, awaiting: { ...awaiting, at, entrance } }));
+    }
+    const moved = evolve(abandon(model), { ...around, at, entrance });
+    return entrance === "Returning" && isPlayerExpanded(moved) ? closePlayer(moved) : done(moved);
+  };
+
+/** A move through the history landed on an entry. Where the app already takes the browser to be, there is nothing to do. */
+const land =
+  (landing: Landing): Step =>
+  (model) => {
+    const from = urlPlaceOf(model);
+    if (!isSameRoute(landing.route, from.route)) return arriveAt(landing)(model);
+    return landing.at === from.at ? done(model) : moveInPlace(landing)(model);
+  };
 
 /**
  * The player's sheet has gone, or goes at once: what was behind it has to be
@@ -1052,10 +1163,10 @@ const closePlayer: Step = (model) => {
  */
 const leavePlayer: Step = (model) => {
   if (model.awaiting._tag === "Arrival") return showArriving(model.awaiting)(model);
-  if (wayBackOn(model.trail) !== undefined) return giving(model, wentBack());
+  if (behindPlayer(model) !== undefined) return giving(model, wentBack());
   const home = AppRoute.Home();
   return combine(abandon(model), [
-    commit(home, urlRouteOf(model)),
+    commit(home, urlPlaceOf(model)),
     loadForScreen(home),
     (shown) =>
       giving(
@@ -1237,7 +1348,14 @@ const keepFoundTerm =
 
 const respond = (model: AppModel, message: AppMessage): Outcome =>
   AppMessage.match(message, {
-    ChangedRoute: ({ route }) => arriveAt(route)(model),
+    // NOTE: the app moved the address itself as a page took the screen, and
+    // this is that change coming back, or a move through the history did,
+    // and where it landed comes right behind (`Landed`), in this same task.
+    // The Router is told of nothing more by it than that it was heard, and
+    // without that no navigation of its own would ever end (`delivered` in
+    // `@effect/ui/src/Router.ts`).
+    ChangedRoute: () => done(model),
+    Landed: (landing) => land(landing)(model),
     ClickedLink: ({ route }) => follow(route)(forgetAlbumRow(model, route)),
     ClickedTryAgain: () =>
       combine(model, [
@@ -1513,8 +1631,14 @@ export const transitionOf = (
     ];
   }
   if (isSamePage(before.route, after.route)) return undefined;
+  // NOTE: a link to the page behind is a step back as well. A move over
+  // several entries at once is none: the page it comes from was not opened
+  // from the one it leads to.
   const behind = wayBackOn(before.trail);
-  const returning = behind !== undefined && isSamePage(behind, after.route);
+  const returning =
+    after.entrance === "Arriving"
+      ? behind !== undefined && isSamePage(behind, after.route)
+      : before.at - after.at === 1;
   const isPlace = (route: AppRoute): boolean =>
     isSection(route) || (route._tag === "Settings" && after.screen === "Desktop");
   if (isPlace(after.route) && (isPlace(before.route) || !returning)) return [SWITCH_SECTION];
@@ -2131,9 +2255,15 @@ const tileOpeningFor = (model: AppModel, presence: Presence): string | null =>
 const failedTileFor = (model: AppModel, presence: Presence): AppModel["maybeFailedTile"] =>
   presence === "Kept" ? null : model.maybeFailedTile;
 
+/** The page of a kind that the listener comes to first going back, if there is one. */
+const nearestBehind = (model: AppModel, kind: AppRoute["_tag"]): AppRoute | undefined =>
+  model.trail.findLast((route) => route._tag === kind);
+
 /**
  * Whose page of a kind is in the document: the one on screen, else the
- * nearest one behind it. One of each kind is kept at a time.
+ * nearest one behind it, else the nearest ahead. One of each kind is kept at
+ * a time, and any other is drawn anew as it is come to, where it was left
+ * (`visitScroll.ts`).
  */
 const routeInDocument = (model: AppModel, kind: AppRoute["_tag"]): AppRoute | undefined => {
   if (model.route._tag === kind) return model.route;
@@ -2149,8 +2279,25 @@ const routeInDocument = (model: AppModel, kind: AppRoute["_tag"]): AppRoute | un
         ? AppRoute.Search()
         : AppRoute.Search({ search: { q: model.maybeSearchText } });
     default:
-      return model.trail.findLast((route) => route._tag === kind);
+      return nearestBehind(model, kind) ?? model.ahead.find((route) => route._tag === kind);
   }
+};
+
+/**
+ * How the page on screen is to stand. One chosen by a link is found as it
+ * stands where it was kept behind, and else opens at its top: one that was
+ * kept only because it was ahead is of a visit that is no more.
+ */
+const visitOf = (model: AppModel): Parameters<typeof KeepVisitScroll>[0] => {
+  const { route, at, entrance } = model;
+  const kept = nearestBehind(model, route._tag);
+  const isKept = kept !== undefined && isSameRoute(kept, route);
+  return {
+    pageId: isSection(route) || isPlayerExpanded(model) ? null : pageIdOf(route),
+    address: addressOf(route),
+    at,
+    stands: entrance !== "Arriving" ? "AsLeft" : isKept ? "AsItStands" : "AtTop",
+  };
 };
 
 /**
@@ -2300,7 +2447,7 @@ const Expanded = (h: Html.H<AppMessage>, model: AppModel, session: Session) => {
     props: {
       session,
       refusal: loadErrorOf(model, model.route) ?? null,
-      hasPageBehind: wayBackOn(model.trail) !== undefined,
+      hasPageBehind: behindPlayer(model) !== undefined,
       isAlbumOpening:
         headedFor?._tag === "Album" && headedFor.params.albumId === session.current.album.id,
       opensOn: model.playerOpensOn,
@@ -2571,22 +2718,25 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
             onLink: (route) => AppMessage.ClickedLink({ route }),
           }),
         ),
-      h.div.class("relative min-h-0 min-w-0 flex-1").children(
-        // NOTE: bound here for the whole document: every list that says it
-        // is one stop of the Tab key is kept so, wherever it is drawn.
-        h.main
-          .class("absolute inset-0")
-          .onMount(KeepTabStops())
-          .children(Pages(h, model, words, player)),
-        // NOTE: over the page and no part of it: the page does not move
-        // when this comes or is put away.
-        Notice(h, words, {
-          notice: noticeOf(model),
-          onTryAgain: AppMessage.ClickedTryAgain(),
-          onDismiss: AppMessage.ClickedDismissStaleNotice(),
-        }),
-        IslandPlace(h, model, player),
-      ),
+      h.div
+        .class("relative min-h-0 min-w-0 flex-1")
+        .onMount(KeepVisitScroll(visitOf(model)))
+        .children(
+          // NOTE: bound here for the whole document: every list that says it
+          // is one stop of the Tab key is kept so, wherever it is drawn.
+          h.main
+            .class("absolute inset-0")
+            .onMount(KeepTabStops())
+            .children(Pages(h, model, words, player)),
+          // NOTE: over the page and no part of it: the page does not move
+          // when this comes or is put away.
+          Notice(h, words, {
+            notice: noticeOf(model),
+            onTryAgain: AppMessage.ClickedTryAgain(),
+            onDismiss: AppMessage.ClickedDismissStaleNotice(),
+          }),
+          IslandPlace(h, model, player),
+        ),
       // NOTE: past the page, in a column of its own. The page beside it is
       // the page on screen, in reach: nothing of the route changes.
       model.screen === "Desktop" && model.columnOpen && player.session !== null
@@ -2623,7 +2773,10 @@ export const AppNoDeps = Html.component({
     const model: AppModel = {
       route,
       awaiting: Awaiting.Nothing(),
+      at: $.props.initialPosition ?? FIRST_POSITION,
+      entrance: "Arriving",
       trail: [],
+      ahead: [],
       held: {},
       refused: {},
       stale: null,
@@ -2677,6 +2830,10 @@ export const AppNoDeps = Html.component({
   },
   subscriptions: ({ model }) => [
     Router.subscription(AppRoute, model.route, (route) => AppMessage.ChangedRoute({ route })),
+    Subscription.make(
+      "landings",
+      landings.pipe(Stream.map((landing) => AppMessage.Landed(landing))),
+    ),
     HtmlSubscription.onMediaQuery(DESKTOP_QUERY, (matches) =>
       AppMessage.ChangedScreen({ screen: matches ? "Desktop" : "Compact" }),
     ),

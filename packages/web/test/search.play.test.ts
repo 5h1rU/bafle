@@ -14,7 +14,10 @@ import {
   Answer,
   type CatalogFake,
   type CatalogScript,
+  type HistoryFake,
   makeFakes,
+  makeHistoryFake,
+  routerOver,
   withHeldClock,
 } from "./layers.ts";
 
@@ -33,7 +36,7 @@ import {
 type Played = Readonly<{
   container: HTMLElement;
   model: () => AppModel;
-  history: ReturnType<typeof Router.memoryHistory>;
+  history: HistoryFake;
   catalog: CatalogFake;
   gestures: DocumentGesturesFake;
   /** Types `text` into Search's field, all of it at once, as the browser says it. */
@@ -55,7 +58,7 @@ const played = (
   then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
 ): Promise<void> => {
   const fakes = makeFakes(script);
-  const history = Router.memoryHistory(url);
+  const history = makeHistoryFake(url);
   return Effect.gen(function* () {
     const container = document.createElement("div");
     document.body.append(container);
@@ -98,7 +101,7 @@ const played = (
     });
   }).pipe(
     Effect.scoped,
-    Effect.provide(Layer.mergeAll(Router.memory({ routes: AppRoute, history }), fakes.layer)),
+    Effect.provide(Layer.mergeAll(routerOver(history), fakes.layer)),
     withHeldClock,
     Effect.runPromise,
   );

@@ -34,6 +34,10 @@ import { firstTrack, fullAlbum, secondTrack } from "./visual/catalog.ts";
 
 type Steps = Story.Steps<typeof AppNoDeps>;
 
+/** A move of `by` entries through the history, which lands on one of `route`. */
+const landed = (s: Steps, by: number, route: AppRoute): AppMessage =>
+  AppMessage.Landed({ route, at: s.model.at + by });
+
 const home = AppRoute.Home();
 const albumId = AlbumId.make(fullAlbum.id);
 const album = AppRoute.Album({ params: { albumId } });
@@ -247,7 +251,7 @@ describe("Search (navigation rule 8)", () => {
   test("typing while an arrival is awaited abandons it, and pushes Search after the arrival's page", () => {
     const s = searchShown("daft");
     // Back from Search to a page the shell does not hold: the URL is at the album, the screen at Search.
-    s.send(AppMessage.ChangedRoute({ route: album }));
+    s.send(landed(s, -1, album));
     leaveTheDocument(s);
     expect(s.model.awaiting).toMatchObject({ _tag: "Arrival", route: album });
     s.send(AppMessage.ChangedSearchText({ text: "punk" }));
@@ -261,7 +265,7 @@ describe("Search (navigation rule 8)", () => {
   test("Back within Search is followed as typing is: no wait, and the catalog asked after the pause", () => {
     const s = searchShown("daft").send(AppMessage.ChangedSearchText({ text: "punk" }));
     leaveTheDocument(s);
-    s.send(AppMessage.ChangedRoute({ route: searchFor("daft") }));
+    s.send(landed(s, -1, searchFor("daft")));
     expect(s.model.route).toEqual(searchFor("daft"));
     expect(s.model.awaiting._tag).toBe("Nothing");
     expect(pendingNames(s)).toContain("app/WaitForTypingPause");
@@ -350,7 +354,7 @@ describe("the player expanded (playback rules 4, 9 and 10)", () => {
     const followed = s.model;
     s.send(AppMessage.ChangedRoute({ route: second }));
     expect(s.model).toBe(followed);
-    s.send(AppMessage.ChangedRoute({ route: newRoute }));
+    s.send(landed(s, -1, newRoute));
     expect(s.model.route).toEqual(newRoute);
     expect(s.model.trail).toEqual([home]);
   });
@@ -390,7 +394,7 @@ describe("the player expanded (playback rules 4, 9 and 10)", () => {
       OpenPage,
       AppMessage.SucceededOpenPage({ route: first, forScreen: true, missing: false }),
     );
-    leaveTheDocument(s).send(AppMessage.ChangedRoute({ route: album }));
+    leaveTheDocument(s).send(landed(s, -1, album));
     expect(s.model.awaiting).toMatchObject({ _tag: "Arrival", route: album });
     leaveTheDocument(s).send(AppMessage.ChangedPlayerTrack({ trackId: secondTrack.id }));
     expect(s.model.route).toEqual(second);
@@ -420,7 +424,7 @@ describe("the player expanded (playback rules 4, 9 and 10)", () => {
         OpenPage,
         AppMessage.SucceededOpenPage({ route: first, forScreen: true, missing: false }),
       );
-      return leaveTheDocument(leaveTheDocument(s).send(AppMessage.ChangedRoute({ route: album })));
+      return leaveTheDocument(leaveTheDocument(s).send(landed(s, -1, album)));
     };
     const closings: ReadonlyArray<(s: Steps) => Steps> = [
       (s) => s.send(AppMessage.RequestedClosePlayer({ reason: "CloseControl" })),
@@ -470,8 +474,8 @@ describe("the player expanded (playback rules 4, 9 and 10)", () => {
   });
 
   test("a sheet's word that comes after the player closed closes nothing else", () => {
-    const s = expanded().send(AppMessage.ChangedRoute({ route: newRoute }));
-    leaveTheDocument(s);
+    const s = expanded();
+    leaveTheDocument(s.send(landed(s, -1, newRoute)));
     const closed = s.model;
     s.send(AppMessage.ReachedPlayerSheet({ reach: "Gone" })).send(AppMessage.LeftPlayerSheet());
     expect(s.model).toBe(closed);
@@ -518,14 +522,16 @@ describe("the player expanded (playback rules 4, 9 and 10)", () => {
     const open = s.model;
     expect(transitionOf(before, open)).toEqual([PLAYER_OPENS, cover]);
 
-    const back = AppMessage.ChangedRoute({ route: newRoute });
-    expect(transitionOf(open, s.send(back).model)).toEqual([PLAYER_CLOSES, cover]);
+    expect(transitionOf(open, s.send(landed(s, -1, newRoute)).model)).toEqual([
+      PLAYER_CLOSES,
+      cover,
+    ]);
 
     const swiping = expanded().send(AppMessage.ReachedPlayerSheet({ reach: "Partly" }));
     const partly = swiping.model;
     leaveTheDocument(swiping.send(AppMessage.ReachedPlayerSheet({ reach: "Gone" })));
     const gone = swiping.model;
-    const closed = swiping.send(back).model;
+    const closed = swiping.send(landed(swiping, -1, newRoute)).model;
     expect(transitionOf(gone, closed)).toBeUndefined();
     // Nor when the sheet's last word and the page change reach one frame together.
     expect(transitionOf(partly, closed)).toBeUndefined();
@@ -539,7 +545,7 @@ describe("the player expanded (playback rules 4, 9 and 10)", () => {
     const s = expanded().send(AppMessage.RequestedClosePlayer({ reason: "Escape" }));
     const asked = s.model;
     expect(count(s, BACK)).toBe(1);
-    leaveTheDocument(s).send(AppMessage.ChangedRoute({ route: newRoute }));
+    leaveTheDocument(s).send(landed(s, -1, newRoute));
     expect(transitionOf(asked, s.model)).toBeUndefined();
   });
 

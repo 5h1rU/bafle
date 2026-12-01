@@ -13,14 +13,17 @@ import {
   Answer,
   type CatalogFake,
   type CatalogScript,
+  type HistoryFake,
   makeFakes,
+  makeHistoryFake,
+  routerOver,
   withHeldClock,
 } from "./layers.ts";
 
 // THE SHELL, PLAYED
 
 // The whole app mounted in the real document, over a Router on a history of
-// its own (`Router.memoryHistory`), a catalog that answers as each test says
+// its own (`makeHistoryFake`), a catalog that answers as each test says
 // and a clock that stands still until the test moves it: navigation rules 2
 // (the history moves only when the screen does), 3 (the latest intention
 // wins, and ten seconds from the tap is a failure), 4 (the sections asked
@@ -34,7 +37,7 @@ const ARTIST = `/artist/${fullArtist.id}`;
 type Played = Readonly<{
   container: HTMLElement;
   model: () => AppModel;
-  history: ReturnType<typeof Router.memoryHistory>;
+  history: HistoryFake;
   catalog: CatalogFake;
   /** Presses the link to `path` on the page on screen or in the navigation, as a listener would. */
   press: (path: string) => Effect.Effect<void>;
@@ -61,7 +64,7 @@ const played = (
   then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
 ): Promise<void> => {
   const fakes = makeFakes(script);
-  const history = Router.memoryHistory(url);
+  const history = makeHistoryFake(url);
   return Effect.gen(function* () {
     const container = document.createElement("div");
     document.body.append(container);
@@ -94,7 +97,7 @@ const played = (
     });
   }).pipe(
     Effect.scoped,
-    Effect.provide(Layer.mergeAll(Router.memory({ routes: AppRoute, history }), fakes.layer)),
+    Effect.provide(Layer.mergeAll(routerOver(history), fakes.layer)),
     withHeldClock,
     Effect.runPromise,
   );

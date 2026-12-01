@@ -7,6 +7,7 @@ import { PlaylistNotFound } from "@bafle/domain/Catalog/PlaylistNotFound.rejecti
 import { StationNotFound } from "@bafle/domain/Catalog/StationNotFound.rejection";
 import { TrackNotFound } from "@bafle/domain/Catalog/TrackNotFound.rejection";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
+import { Router } from "@effect/ui";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -14,8 +15,10 @@ import * as Option from "effect/Option";
 import { TestClock } from "effect/testing";
 import { AudioEngine, type EngineReport, type StartOutcome } from "../src/player/audioEngine.ts";
 import type { CatalogClient } from "../src/queries/asking.ts";
+import { AppRoute } from "../src/routes.ts";
 import { MicrotaskScheduler } from "../src/scheduler.ts";
 import * as DocumentGestures from "../src/services/DocumentGestures.ts";
+import * as HistoryMoves from "../src/services/HistoryMoves.ts";
 import * as MediaSession from "../src/services/MediaSession.ts";
 import * as Preferences from "../src/services/Preferences.ts";
 import { channel } from "../src/services/streams.ts";
@@ -340,6 +343,15 @@ export const makeMediaSessionFake = MediaSession.makeFake;
 export const makeDocumentGesturesFake = DocumentGestures.makeFake;
 
 export const makePreferencesFake = Preferences.makeFake;
+
+/** The history a test mounts the app over, kept in memory. It is the test's to make, so it is none of the fakes below. */
+export const makeHistoryFake = HistoryMoves.makeFake;
+
+export type HistoryFake = HistoryMoves.HistoryFake;
+
+/** The Router over a test's history, and beside it the moves it says nothing of, as the entry provides the two. */
+export const routerOver = (history: HistoryFake) =>
+  Layer.mergeAll(Router.memory({ routes: AppRoute, history }), history.moves);
 
 // ALL OF THEM
 

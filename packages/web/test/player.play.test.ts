@@ -21,7 +21,16 @@ import {
   tracks,
   trending,
 } from "./visual/catalog.ts";
-import { Answer, type CatalogScript, type Fakes, makeFakes, withHeldClock } from "./layers.ts";
+import {
+  Answer,
+  type CatalogScript,
+  type Fakes,
+  type HistoryFake,
+  makeFakes,
+  makeHistoryFake,
+  routerOver,
+  withHeldClock,
+} from "./layers.ts";
 
 import "../src/styles.css";
 
@@ -49,7 +58,7 @@ type Played = Readonly<{
   rest: Effect.Effect<void>;
 }>;
 
-type History = ReturnType<typeof Router.memoryHistory>;
+type History = HistoryFake;
 
 const settle: Effect.Effect<void> = Effect.promise(
   () => new Promise((resolve) => setTimeout(resolve, 150)),
@@ -107,7 +116,7 @@ const played = (
     });
   }).pipe(
     Effect.scoped,
-    Effect.provide(Layer.mergeAll(Router.memory({ routes: AppRoute, history }), fakes.layer)),
+    Effect.provide(Layer.mergeAll(routerOver(history), fakes.layer)),
     withHeldClock,
     Effect.runPromise,
   );
@@ -115,7 +124,7 @@ const played = (
 
 const newAnswered: CatalogScript = { NewMusic: [Answer.value(trending)] };
 
-const atNew = () => Router.memoryHistory("/new");
+const atNew = () => makeHistoryFake("/new");
 
 const sound = { phase: "Sounding", maybeDurationSeconds: Option.some(214) } as const;
 

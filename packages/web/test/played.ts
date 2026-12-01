@@ -6,8 +6,17 @@ import type * as Scope from "effect/Scope";
 import { TestClock } from "effect/testing";
 import { App, type AppModel } from "../src/App.ts";
 import { AppRoute } from "../src/routes.ts";
+import { HistoryMoves } from "../src/services/HistoryMoves.ts";
 import { SEARCH_FIELD_ID } from "../src/view/documentIds.ts";
-import { type CatalogScript, type Fakes, makeFakes, withHeldClock } from "./layers.ts";
+import {
+  type CatalogScript,
+  type Fakes,
+  type HistoryFake,
+  makeFakes,
+  makeHistoryFake,
+  routerOver,
+  withHeldClock,
+} from "./layers.ts";
 
 // THE APP, PLAYED
 
@@ -20,7 +29,7 @@ import { type CatalogScript, type Fakes, makeFakes, withHeldClock } from "./laye
 export type Played = Readonly<{
   container: HTMLElement;
   model: () => AppModel;
-  history: ReturnType<typeof Router.memoryHistory>;
+  history: HistoryFake;
   fakes: Fakes;
   /** What `selector` finds on the page on screen, in the navigation or over them: nothing out of reach. */
   find: (selector: string) => HTMLElement | undefined;
@@ -38,21 +47,27 @@ export type Played = Readonly<{
   says: () => string;
 }>;
 
+/** The entry the browser is at, as the entry of the app gives it to the shell. */
+const shellProps = Effect.all({
+  route: Effect.map(Router.props(AppRoute), ({ route }) => route),
+  initialPosition: Effect.flatMap(HistoryMoves, ({ position }) => position),
+});
+
 // NOTE: a test that needs a screen of one kind sets it, and leaves it as it
 // found it: the screen is the tab's, and outlives the file.
 /**
- * Mounts the app at `url`, the catalog answering as `script` says, and runs
- * `then` with it. `settleFor` is the real time each step is given to come to
+ * Mounts the app at an address, or over a history the test made, the
+ * catalog answering as `script` says, and runs `then` with it. `settleFor` is the real time each step is given to come to
  * rest, a few frames unless said otherwise.
  */
 export const played = (
-  url: string,
+  at: string | HistoryFake,
   script: CatalogScript,
   then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
   settleFor = 120,
 ): Promise<void> => {
   const fakes = makeFakes(script);
-  const history = Router.memoryHistory(url);
+  const history = typeof at === "string" ? makeHistoryFake(at) : at;
   const rest: Effect.Effect<void> = Effect.promise(
     () => new Promise((resolve) => setTimeout(resolve, settleFor)),
   );
@@ -60,7 +75,7 @@ export const played = (
     const container = document.createElement("div");
     document.body.append(container);
     yield* Effect.addFinalizer(() => Effect.sync(() => container.remove()));
-    const root = yield* BrowserHost.mountEffect(App, Router.props(AppRoute), container);
+    const root = yield* BrowserHost.mountEffect(App, shellProps, container);
     const find = (selector: string): HTMLElement | undefined =>
       Array.from(container.querySelectorAll<HTMLElement>(selector)).find(
         (each) => each.closest("[inert]") === null,
@@ -97,7 +112,7 @@ export const played = (
     });
   }).pipe(
     Effect.scoped,
-    Effect.provide(Layer.mergeAll(Router.memory({ routes: AppRoute, history }), fakes.layer)),
+    Effect.provide(Layer.mergeAll(routerOver(history), fakes.layer)),
     withHeldClock,
     Effect.runPromise,
   );

@@ -14,6 +14,7 @@ import { showFailedLaunch } from "./failedLaunch.ts";
 import { AppRoute, tidiedAddress } from "./routes.ts";
 import { MicrotaskScheduler } from "./scheduler.ts";
 import * as DocumentGestures from "./services/DocumentGestures.ts";
+import * as HistoryMoves from "./services/HistoryMoves.ts";
 import * as MediaSession from "./services/MediaSession.ts";
 import * as Preferences from "./services/Preferences.ts";
 import { paintTheme } from "./theme/themes.ts";
@@ -42,19 +43,23 @@ const CatalogConnection = ListenerApi.layerClientHttp(`${location.origin}/api`).
 );
 
 /**
- * The Router over `window.history`.
+ * The Router over `window.history`, and beside it where each move through
+ * that history lands (`services/HistoryMoves.ts`).
  *
  * NOTE: the shell moves the scroll and the focus itself and says nothing on
  * a change of page (navigation rules 9 and 11). Left on, the Router would
  * restore the window's scroll, move the focus and announce the page's `h1`
  * as each navigation settles (`html/BrowserRouter.ts:319-362`).
  */
-const AppRouter = BrowserRouter.layer({
-  routes: AppRoute,
-  scroll: false,
-  focus: false,
-  announce: false,
-});
+const AppRouter = Layer.provideMerge(
+  HistoryMoves.layer,
+  BrowserRouter.layer({
+    routes: AppRoute,
+    scroll: false,
+    focus: false,
+    announce: false,
+  }),
+);
 
 /**
  * The Tracer that writes what the listener waits through to the browser's
@@ -177,7 +182,7 @@ const tidyAddress = (): void => {
 };
 
 /**
- * What the shell starts from: the route the browser is at, and the language
+ * What the shell starts from: the entry the browser is at, and the language
  * and the theme the listener chose another day, which the document is told
  * of here, before the shell draws anything in them.
  *
@@ -188,13 +193,17 @@ const tidyAddress = (): void => {
  */
 const shellProps = Effect.gen(function* () {
   const { route } = yield* Router.props(AppRoute);
+  const initialPosition = yield* Effect.flatMap(
+    HistoryMoves.HistoryMoves,
+    ({ position }) => position,
+  );
   const { language, theme } = yield* Effect.flatMap(
     Preferences.Preferences,
     ({ preferred }) => preferred,
   );
   sayLanguage(language);
   paintTheme(theme);
-  return { route, initialLanguage: language, initialTheme: theme };
+  return { route, initialPosition, initialLanguage: language, initialTheme: theme };
 });
 
 const root = document.getElementById("root");

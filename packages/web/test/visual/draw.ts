@@ -22,7 +22,14 @@ import { QUEUE_CONTROL_ID } from "../../src/player/Queue.ts";
 import { AppRoute } from "../../src/routes.ts";
 import { THEME_ATTRIBUTE } from "../../src/theme/themes.ts";
 import { PAGE_IDS, pageIdOf } from "../../src/view/documentIds.ts";
-import { type CatalogScript, type Fakes, makeFakes, withHeldClock } from "../layers.ts";
+import {
+  type CatalogScript,
+  type Fakes,
+  makeFakes,
+  makeHistoryFake,
+  routerOver,
+  withHeldClock,
+} from "../layers.ts";
 
 // DRAWING ONE PIECE OF THE APP, TO LOOK AT IT
 
@@ -268,7 +275,7 @@ export const pieceLooksAs = async (name: string, drawing: PieceDrawing): Promise
 // DRAWING THE WHOLE APP, TO LOOK AT IT
 
 // The shell and the pages it holds, played a scenario (`scenarios.ts`): opened
-// at the scenario's address over a Router of its own (`Router.memory`), with a
+// at the scenario's address over a Router of its own (`routerOver`), with a
 // catalog that answers as the scenario says and the other fakes of
 // `layers.ts`, under a clock that stands still. Each step is taken as the
 // listener takes it, in the document, once what the app is doing has come to
@@ -448,10 +455,7 @@ export const appLooksAs = async (name: string, drawing: AppDrawing): Promise<voi
         }).pipe(
           Effect.scoped,
           Effect.provide(
-            Layer.mergeAll(
-              Router.memory({ routes: AppRoute, url: drawing.scenario.url }),
-              fakes.layer,
-            ),
+            Layer.mergeAll(routerOver(makeHistoryFake(drawing.scenario.url)), fakes.layer),
           ),
           withHeldClock,
         ),

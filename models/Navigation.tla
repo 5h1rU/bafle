@@ -1,53 +1,69 @@
 ---------------------------- MODULE Navigation ----------------------------
-(* The shell and the browser's history: `route`, `awaiting` and `trail` of
-   the AppModel (packages/web/src/App.ts), the entries the browser keeps, and
-   the moves through them that the browser has yet to make. On a compact
-   screen, with a track playing: `Player` is the page of that track, which is
-   the player expanded.
+(* The shell and the browser's history: `route`, `awaiting`, `trail` and
+   `ahead` of the AppModel (packages/web/src/App.ts), the entry it takes the
+   browser to be at (`urlPlaceOf`), the entries the browser keeps, and the
+   moves through them that the browser has yet to make, of one entry or two.
+   On a compact screen, with a track playing, which another follows at any
+   moment: `Player` is the page of that track, which is the player expanded,
+   and the page of any other is a page like the rest. The app is opened anew,
+   or loaded again between two entries it knows nothing of.
 
-   The Router tells of the app's own push in the flush that made it
-   (`Router.subscription`), so a push and its word are one step here. Going
-   back is not: `history.go(-1)` is answered later, by a `popstate`.
+   The Router tells of the app's own push in the flush that made it, so a
+   push and its word are one step here. Going back is not: `history.go(-1)`
+   is answered later, by a `popstate`, which says where it landed, the page
+   and its position (`HistoryMoves`, `Landed`). Every entry has a position
+   here: one the Router did not write, which has none, is left out, and so is
+   where each visit of a page was scrolled to (`visitScroll.ts`).
 
-   The promises (CLAUDE.md, navigation rule 2 and playback rules 4 and 10):
-   the URL and the history move only when the screen does; Back always
-   closes the expanded player, onto the page it was opened over.
+   The promises (CLAUDE.md, navigation rules 2 and 9 and playback rules 4 and
+   10): the URL and the history move only when the screen does; what the app
+   takes to be behind and ahead is what there is; Back always closes the
+   expanded player, onto the page it was opened over, or the one behind that
+   when the player has gone on to the track of that page.
 
    Run:   everystate Navigation.tla                                 (the code, the browser moving at once)
-          everystate -config Navigation_unheeding.cfg Navigation.tla   (fails: the code before)
-          everystate -config Navigation_trail.cfg Navigation.tla       (fails: a move forward taken for one back)
           everystate -config Navigation_late.cfg Navigation.tla        (fails: the browser moving later)
-          everystate -config Navigation_changed.cfg Navigation.tla     (a move forward told from one back)
-   Read against the code at a7355d3, which shows the page arriving when the
-   player is closed over it (`showArriving`). *)
-EXTENDS Naturals, Sequences
+          everystate -config Navigation_unheeding.cfg Navigation.tla   (fails: the code before `showArriving`)
+          everystate -config Navigation_unheard.cfg Navigation.tla     (fails: the code before `moveInPlace`)
+          everystate -config Navigation_trail.cfg Navigation.tla       (fails: the code before `retraced`)
+          everystate -config Navigation_forgotten.cfg Navigation.tla   (fails: the same, for the player)
+   Read against the code at d4de8c0 with the changes made over it that
+   brought `moveInPlace`, `Landed` and `retraced`. *)
+EXTENDS Integers, Sequences
 
 CONSTANTS
   Pages,              \* the pages that are asked of the catalog
   Home,               \* one of them, held from the start
-  Player,             \* the page of the track the player holds
+  Tracks,             \* the tracks the player may hold, each by its page
   NoPage,
   MaxEntries,         \* bound: how many entries the history holds
   BackIsAtOnce,       \* TRUE: nothing else happens while a move through the history is on its way
   ClosingHeedsArrival,\* TRUE: the code. Closing the player with a page arriving shows that page (`showArriving`)
-  ReadsDirection      \* FALSE: the code. TRUE: a move forward is never taken for one back
+  KnowsEntries,       \* TRUE: the code. A move is placed by its position, and what is ahead is remembered (`retraced`)
+  HearsMovesInPlace   \* TRUE: the code. A move that lands on the address it left is heard (`moveInPlace`)
 
 VARIABLES
   \* The shell's Model.
   route,      \* model.route: the page on screen
   awaiting,   \* model.awaiting
   trail,      \* model.trail
+  ahead,      \* model.ahead
+  place,      \* the position of the entry the app takes the browser to be at: `urlPlaceOf`
   held,       \* the pages of model.held
   asked,      \* the page the one OpenPage that is not for the screen is asking for
+  playing,    \* model.playingTrackId, as the page of that track
   \* The browser.
   entries,    \* its history
   at,         \* the entry it is at
   moves,      \* the moves through the history asked for and not yet made
   \* What went wrong, kept to be told.
   skipped,    \* a move back the app asked for was made from an entry that is not the player's
-  leftApp     \* a move back the app asked for found no entry of the app's behind
+  leftApp,    \* a move back the app asked for found no entry of the app's behind
+  unclosed    \* a move back from the expanded player left it open, with nothing to come: what the app knew of behind it
 
-vars == <<route, awaiting, trail, held, asked, entries, at, moves, skipped, leftApp>>
+vars == <<route, awaiting, trail, ahead, place, held, asked, playing, entries, at, moves, skipped, leftApp, unclosed>>
+
+Player == playing
 
 Nothing == [kind |-> "Nothing", route |-> NoPage]
 
@@ -60,27 +76,40 @@ NeedsNoWait(r) == r \in held \/ r = Player
 \* With `BackIsAtOnce`, a move through the history is made before anything else happens.
 Calm == BackIsAtOnce => moves = <<>>
 
+Others == (Pages \cup Tracks) \ {Home}
+
+\* The app opened, or loaded again between two entries that it knows nothing of.
 Init ==
-  /\ route = Home /\ awaiting = Nothing /\ trail = <<>> /\ held = {Home} /\ asked = NoPage
-  /\ entries = <<Home>> /\ at = 1 /\ moves = <<>>
-  /\ skipped = FALSE /\ leftApp = FALSE
+  /\ route = Home /\ awaiting = Nothing /\ trail = <<>> /\ ahead = <<>> /\ held = {Home} /\ asked = NoPage
+  /\ \/ entries = <<Home>> /\ at = 1
+     \/ \E r \in Others, n \in Others : entries = <<r, Home, n>> /\ at = 2
+  /\ place = at /\ moves = <<>>
+  /\ playing \in Tracks
+  /\ skipped = FALSE /\ leftApp = FALSE /\ unclosed = {}
 
 \* `Router.push`: the entries ahead are gone, and the new one is where the browser is.
 Pushed(r) ==
   /\ entries' = Append(SubSeq(entries, 1, at), r)
   /\ at' = at + 1
 
+\* The app's own side of a push, from the entry it takes the browser to be at, whose page is `behind`.
+Added(behind) ==
+  /\ trail' = Append(trail, behind)
+  /\ ahead' = <<>>
+  /\ place' = place + 1
+
 \* `commit`
 Commit(r, behind) ==
   /\ route' = r
-  /\ trail' = Append(trail, behind)
-  /\ Pushed(r)
+  /\ IF r = behind
+     THEN UNCHANGED <<trail, ahead, place, entries, at>>
+     ELSE Added(behind) /\ Pushed(r)
 
 \* `bringUrlToScreen`
 BringUrlToScreen ==
   IF awaiting.kind = "Arrival"
-  THEN trail' = Append(trail, awaiting.route) /\ Pushed(route)
-  ELSE UNCHANGED <<trail, entries, at>>
+  THEN Added(awaiting.route) /\ Pushed(route)
+  ELSE UNCHANGED <<trail, ahead, place, entries, at>>
 
 \* `follow`
 Follow(r) ==
@@ -104,26 +133,30 @@ Follow(r) ==
 ClickLink(r) ==
   /\ Calm /\ route # Player
   /\ Follow(r)
-  /\ UNCHANGED <<held, moves, skipped, leftApp>>
+  /\ UNCHANGED <<held, playing, moves, skipped, leftApp, unclosed>>
 
 \* The island is pressed: `follow` of the player's page.
 PressIsland ==
   /\ Calm /\ route # Player
   /\ Follow(Player)
-  /\ UNCHANGED <<held, moves, skipped, leftApp>>
+  /\ UNCHANGED <<held, playing, moves, skipped, leftApp, unclosed>>
 
 \* "Go to album" in the expanded player's menu.
 PlayerAlbum(r) ==
   /\ Calm /\ route = Player
   /\ Follow(r)
-  /\ UNCHANGED <<held, moves, skipped, leftApp>>
+  /\ UNCHANGED <<held, playing, moves, skipped, leftApp, unclosed>>
 
 \* The browser's Back or Forward.
 BrowserMove(d) ==
   /\ Calm /\ Len(moves) < 2
   /\ at + d \in DOMAIN entries
   /\ moves' = Append(moves, [by |-> "listener", d |-> d])
-  /\ UNCHANGED <<route, awaiting, trail, held, asked, entries, at, skipped, leftApp>>
+  /\ UNCHANGED <<route, awaiting, trail, ahead, place, held, asked, playing, entries, at, skipped, leftApp, unclosed>>
+
+\* `behindPlayer`: whether the app knows of a page the player is over. Its own is none.
+KnowsBehind(known) ==
+  IF HearsMovesInPlace THEN \E i \in DOMAIN known : known[i] # Player ELSE known # <<>>
 
 \* `closePlayer` and `leavePlayer`: the handle, Escape, or the sheet swiped away.
 Close ==
@@ -131,45 +164,113 @@ Close ==
   /\ IF ClosingHeedsArrival /\ awaiting.kind = "Arrival"
      THEN /\ route' = awaiting.route
           /\ awaiting' = Nothing
-          /\ UNCHANGED <<trail, asked, entries, at, moves>>
-     ELSE IF trail # <<>>
+          /\ UNCHANGED <<trail, ahead, place, asked, entries, at, moves>>
+     ELSE IF KnowsBehind(trail)
      THEN /\ moves' = Append(moves, [by |-> "app", d |-> 0 - 1])
-          /\ UNCHANGED <<route, awaiting, trail, asked, entries, at>>
+          /\ UNCHANGED <<route, awaiting, trail, ahead, place, asked, entries, at>>
      ELSE /\ Follow(Home)
           /\ UNCHANGED moves
-  /\ UNCHANGED <<held, skipped, leftApp>>
+  /\ UNCHANGED <<held, playing, skipped, leftApp, unclosed>>
+
+--------------------------------------------------------------------------
+\* WHAT THE PLAYER DOES
+
+\* `changePlayerTrack`: Next or Previous is pressed, or the track ends. An
+\* expanded player rewrites its own entry (`Router.replace`).
+ChangeTrack(t) ==
+  /\ Calm /\ t # playing
+  /\ playing' = t
+  /\ IF route = Player
+     THEN /\ route' = t
+          /\ awaiting' = IF awaiting.route = t THEN Nothing ELSE awaiting
+          /\ entries' = IF awaiting.kind = "Arrival" THEN entries ELSE [entries EXCEPT ![at] = t]
+     ELSE UNCHANGED <<route, awaiting, entries>>
+  /\ UNCHANGED <<trail, ahead, place, held, asked, at, moves, skipped, leftApp, unclosed>>
 
 --------------------------------------------------------------------------
 \* WHAT THE BROWSER AND THE CATALOG DO
 
-\* `arriveAt` and `enterByUrl`: the Router says the URL is at `r`, reached by a move of `d`.
-ArriveAt(r, d) ==
-  IF r = UrlRoute
-  THEN UNCHANGED <<route, awaiting, trail, asked>>
-  ELSE LET isBack == /\ trail # <<>>
-                     /\ trail[Len(trail)] = r
-                     /\ (ReadsDirection => d < 0)
-       IN /\ trail' = IF isBack THEN SubSeq(trail, 1, Len(trail) - 1) ELSE <<>>
-          /\ IF r = route \/ NeedsNoWait(r)
-             THEN route' = r /\ awaiting' = Nothing /\ UNCHANGED asked
-             ELSE /\ awaiting' = [kind |-> "Arrival", route |-> r]
-                  /\ asked' = r
-                  /\ UNCHANGED route
+\* Whether the pages the app takes to be behind, and ahead, are those the history has, as far as they go.
+BehindIsTrue ==
+  /\ Len(trail) < at
+  /\ SubSeq(entries, at - Len(trail), at - 1) = trail
+AheadIsTrue ==
+  /\ at + Len(ahead) <= Len(entries)
+  /\ SubSeq(entries, at + 1, at + Len(ahead)) = ahead
 
-\* The browser makes the next move asked of it, and the Router says where it is.
+\* The code before: a move that landed on the nearest page behind, by its address, was one back.
+TakenForBack(r) == trail # <<>> /\ trail[Len(trail)] = r
+
+\* `retraced`, for a move that landed on `r` at position `to`.
+Known == Append(trail, UrlRoute) \o ahead
+IndexOf(to) == Len(trail) + 1 + to - place
+Placed(r, to) ==
+  IF IndexOf(to) \in DOMAIN Known
+  THEN Known[IndexOf(to)] = r
+  ELSE IndexOf(to) \in {0, Len(Known) + 1}
+TrailAt(r, to) ==
+  IF KnowsEntries
+  THEN IF Placed(r, to) THEN SubSeq(Known, 1, IndexOf(to) - 1) ELSE <<>>
+  ELSE IF TakenForBack(r) THEN SubSeq(trail, 1, Len(trail) - 1) ELSE <<>>
+AheadAt(r, to) ==
+  IF KnowsEntries /\ Placed(r, to) THEN SubSeq(Known, IndexOf(to) + 1, Len(Known)) ELSE <<>>
+IsBack(r, to) == IF KnowsEntries THEN to < place ELSE TakenForBack(r)
+
+\* `arriveAt` and `enterByUrl`: a move landed on `r`, another address, at position `to`.
+ArriveAt(r, to) ==
+  /\ trail' = TrailAt(r, to) /\ ahead' = AheadAt(r, to) /\ place' = to
+  /\ IF r = route \/ NeedsNoWait(r)
+     THEN route' = r /\ awaiting' = Nothing /\ UNCHANGED asked
+     ELSE /\ awaiting' = [kind |-> "Arrival", route |-> r]
+          /\ asked' = r
+          /\ UNCHANGED route
+  /\ moves' = Tail(moves)
+  /\ UNCHANGED entries
+  /\ at' = to
+
+\* `moveInPlace`: a move landed at position `to`, an entry of the address the
+\* browser was at, of which the Router says nothing. Closing with no page
+\* known behind is `follow` of Home, which is held.
+MoveInPlace(to) ==
+  LET retraced == TrailAt(UrlRoute, to)
+  IN IF ~HearsMovesInPlace
+     THEN /\ moves' = Tail(moves) /\ at' = to /\ place' = to
+          /\ UNCHANGED <<route, awaiting, trail, ahead, asked, entries>>
+     ELSE IF awaiting.kind = "Arrival" \/ route # Player \/ ~IsBack(UrlRoute, to)
+     THEN /\ moves' = Tail(moves) /\ at' = to /\ place' = to
+          /\ trail' = retraced /\ ahead' = AheadAt(UrlRoute, to)
+          /\ awaiting' = IF awaiting.kind = "Arrival" THEN awaiting ELSE Nothing
+          /\ UNCHANGED <<route, asked, entries>>
+     ELSE /\ awaiting' = Nothing
+          /\ UNCHANGED asked
+          /\ IF KnowsBehind(retraced)
+             THEN /\ moves' = Append(Tail(moves), [by |-> "app", d |-> 0 - 1])
+                  /\ at' = to /\ place' = to
+                  /\ trail' = retraced /\ ahead' = AheadAt(UrlRoute, to)
+                  /\ UNCHANGED <<route, entries>>
+             ELSE /\ moves' = Tail(moves)
+                  /\ route' = Home
+                  /\ trail' = Append(retraced, route) /\ ahead' = <<>>
+                  /\ entries' = Append(SubSeq(entries, 1, to), Home)
+                  /\ at' = to + 1 /\ place' = to + 1
+
+\* The browser makes the next move asked of it, and says where it landed (`land`).
 MoveMade ==
   /\ moves # <<>>
   /\ LET m == Head(moves)
-         to == IF m.d < 0 THEN at - 1 ELSE at + 1
-     IN /\ moves' = Tail(moves)
-        /\ IF to \in DOMAIN entries
-           THEN /\ at' = to
-                /\ skipped' = (skipped \/ (m.by = "app" /\ entries[at] # Player))
-                /\ ArriveAt(entries[to], m.d)
-                /\ UNCHANGED <<entries, leftApp>>
-           ELSE /\ leftApp' = (leftApp \/ m.by = "app")
-                /\ UNCHANGED <<route, awaiting, trail, asked, entries, at, skipped>>
-  /\ UNCHANGED held
+         to == at + m.d
+     IN IF to \in DOMAIN entries
+        THEN /\ skipped' = (skipped \/ (m.by = "app" /\ entries[at] # Player))
+             /\ IF entries[to] = UrlRoute THEN MoveInPlace(to) ELSE ArriveAt(entries[to], to)
+             /\ unclosed' = IF /\ m.d < 0 /\ route = Player /\ awaiting.kind # "Arrival"
+                               /\ route' = Player /\ awaiting'.kind # "Arrival" /\ moves' = <<>>
+                            THEN unclosed \cup {IF BehindIsTrue /\ trail # <<>> THEN "Known" ELSE "NotKnown"}
+                            ELSE unclosed
+             /\ UNCHANGED leftApp
+        ELSE /\ moves' = Tail(moves)
+             /\ leftApp' = (leftApp \/ m.by = "app")
+             /\ UNCHANGED <<route, awaiting, trail, ahead, place, asked, entries, at, skipped, unclosed>>
+  /\ UNCHANGED <<held, playing>>
 
 \* SucceededOpenPage and FailedOpenPage, and `answerAwaited`. A page that
 \* could not be asked takes the screen when it was arrived at, when it is a
@@ -182,22 +283,23 @@ Answers(ok) ==
   /\ IF awaiting.kind # "Nothing" /\ awaiting.route = asked
      THEN /\ awaiting' = Nothing
           /\ IF awaiting.kind = "Arrival"
-             THEN route' = asked /\ UNCHANGED <<trail, entries, at>>
+             THEN route' = asked /\ UNCHANGED <<trail, ahead, place, entries, at>>
              ELSE \/ Commit(asked, route)
-                  \/ ~ok /\ UNCHANGED <<route, trail, entries, at>>
-     ELSE UNCHANGED <<route, awaiting, trail, entries, at>>
-  /\ UNCHANGED <<moves, skipped, leftApp>>
+                  \/ ~ok /\ UNCHANGED <<route, trail, ahead, place, entries, at>>
+     ELSE UNCHANGED <<route, awaiting, trail, ahead, place, entries, at>>
+  /\ UNCHANGED <<playing, moves, skipped, leftApp, unclosed>>
 
 \* The page on screen that could not be asked is asked again, and answered.
 ScreenAnswers ==
-  /\ Calm /\ route \in Pages \ held
+  /\ Calm /\ route \notin held
   /\ held' = held \cup {route}
-  /\ UNCHANGED <<route, awaiting, trail, asked, entries, at, moves, skipped, leftApp>>
+  /\ UNCHANGED <<route, awaiting, trail, ahead, place, asked, playing, entries, at, moves, skipped, leftApp, unclosed>>
 
 Next ==
   \/ \E r \in Pages : ClickLink(r) \/ PlayerAlbum(r)
+  \/ \E t \in Tracks : ClickLink(t) \/ ChangeTrack(t)
   \/ PressIsland
-  \/ \E d \in {0 - 1, 1} : BrowserMove(d)
+  \/ \E d \in {0 - 2, 0 - 1, 1, 2} : BrowserMove(d)
   \/ Close
   \/ MoveMade
   \/ \E ok \in BOOLEAN : Answers(ok)
@@ -208,22 +310,33 @@ Spec == Init /\ [][Next]_vars
 Bounded == Len(entries) <= MaxEntries
 
 TypeOK ==
-  /\ route \in Pages \cup {Player}
+  /\ route \in Pages \cup Tracks
   /\ awaiting.kind \in {"Nothing", "Intention", "Arrival"}
-  /\ held \subseteq Pages
-  /\ asked \in Pages \cup {NoPage}
+  /\ held \subseteq Pages \cup Tracks
+  /\ asked \in Pages \cup Tracks \cup {NoPage}
+  /\ playing \in Tracks
   /\ at \in DOMAIN entries
-  /\ skipped \in BOOLEAN /\ leftApp \in BOOLEAN
+  /\ skipped \in BOOLEAN /\ leftApp \in BOOLEAN /\ unclosed \subseteq {"Known", "NotKnown"}
 
 \* The browser's URL is where the app takes it to be.
 UrlAgrees == moves = <<>> => entries[at] = UrlRoute
 
-\* The page the app takes to be behind is the one the history has behind.
-TrailIsTrue == moves = <<>> /\ trail # <<>> => at > 1 /\ entries[at - 1] = trail[Len(trail)]
+\* And it knows which entry that is.
+PlaceAgrees == moves = <<>> => place = at
+
+\* What the app takes to be behind is what the history has behind, and so with what is ahead.
+TrailIsTrue == moves = <<>> => BehindIsTrue
+AheadIsRight == moves = <<>> => AheadIsTrue
 
 \* The app goes back only from the player's entry: onto the page it was opened over, and no further.
 ClosingGoesBackOnce == ~skipped
 
 \* The app's own move back never leaves the app.
 StaysInApp == ~leftApp
+
+\* Back, and the app's own move back, close the expanded player wherever the app knows what is behind it.
+BackCloses == "Known" \notin unclosed
+
+\* And where it knows nothing of what is behind it: onto Home.
+BackAlwaysCloses == unclosed = {}
 =============================================================================

@@ -1,3 +1,4 @@
+import type { TrackSummary } from "@bafle/domain/Catalog/Track";
 import { Renderer, Router } from "@effect/ui";
 import { BrowserHost } from "@effect/ui/html";
 import * as Effect from "effect/Effect";
@@ -19,11 +20,20 @@ import {
 } from "../src/App.ts";
 import { coverTransitionName } from "../src/components/Artwork.ts";
 import { PLAYER_QUEUE_CLOSES, PLAYER_QUEUE_OPENS } from "../src/player/ExpandedPlayer.ts";
-import { AppRoute } from "../src/routes.ts";
+import { AppRoute, addressOf } from "../src/routes.ts";
 import { MicrotaskScheduler } from "../src/scheduler.ts";
 import { makeViewTransition } from "../src/viewTransitions.ts";
 import { firstTrack, fullAlbum, fullTrack, secondTrack, trending } from "./visual/catalog.ts";
-import { Answer, type CatalogScript, type Fakes, makeFakes, withHeldClock } from "./layers.ts";
+import {
+  Answer,
+  type CatalogScript,
+  type Fakes,
+  type HistoryFake,
+  makeFakes,
+  makeHistoryFake,
+  routerOver,
+  withHeldClock,
+} from "./layers.ts";
 
 import "../src/styles.css";
 
@@ -40,7 +50,7 @@ type Played = Readonly<{
   container: HTMLElement;
   model: () => AppModel;
   fakes: Fakes;
-  history: History;
+  history: HistoryFake;
   /** Presses what `selector` finds, as a script would, with no pointer moved. */
   click: (selector: string) => Effect.Effect<void>;
   /** Presses the control called `name`. */
@@ -48,8 +58,6 @@ type Played = Readonly<{
   keys: (keys: string) => Effect.Effect<void>;
   rest: Effect.Effect<void>;
 }>;
-
-type History = ReturnType<typeof Router.memoryHistory>;
 
 // NOTE: a view transition is waited for to its end: it lies over the page
 // while it runs, and a press that finds it in the way is tried again by
@@ -81,7 +89,7 @@ const shellHost = () =>
 
 /** Mounts the app on `history`, with fakes of its own, and runs `then` with it. */
 const played = (
-  history: History,
+  history: HistoryFake,
   script: CatalogScript,
   then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
 ): Promise<void> => {
@@ -125,12 +133,7 @@ const played = (
   }).pipe(
     Effect.scoped,
     Effect.provide(
-      Layer.mergeAll(
-        shellHost(),
-        Router.memory({ routes: AppRoute, history }),
-        MicrotaskScheduler,
-        fakes.layer,
-      ),
+      Layer.mergeAll(shellHost(), routerOver(history), MicrotaskScheduler, fakes.layer),
     ),
     withHeldClock,
     Effect.runPromise,
@@ -142,7 +145,7 @@ const expanded = (
   script: CatalogScript,
   then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
 ) =>
-  played(Router.memoryHistory("/new"), script, (app) =>
+  played(makeHistoryFake("/new"), script, (app) =>
     Effect.gen(function* () {
       yield* app.click(`#new-page [data-track="${CSS.escape(firstTrack.id)}"] [data-row-play]`);
       app.fakes.engine.say({ ...sound, positionSeconds: 42 });
@@ -262,7 +265,7 @@ describe("the island pressed", () => {
 
 describe("the song's details, chosen from a row of the track the player holds", () => {
   test("are the player opened on that face, its cover landing on the thumbnail, and the song's the next time", () =>
-    played(Router.memoryHistory("/new"), {}, (app) =>
+    played(makeHistoryFake("/new"), {}, (app) =>
       Effect.gen(function* () {
         yield* app.click(`#new-page [data-track="${CSS.escape(firstTrack.id)}"] [data-row-play]`);
         app.fakes.engine.say({ ...sound, positionSeconds: 42 });
@@ -322,6 +325,229 @@ describe("another track in it", () => {
         yield* app.rest;
         expect(app.model().route).toEqual(AppRoute.New());
         expect(island()?.textContent).toContain(secondTrack.title);
+      }),
+    ));
+});
+
+describe("gone on to the track whose page it was opened over", () => {
+  /** Each track's page is its own. */
+  const eachTrack: CatalogScript = {
+    TrackDetail: [({ trackId }) => Answer.value({ ...fullTrack, id: trackId })],
+  };
+  const pageOf = (track: TrackSummary) => AppRoute.Track({ params: { trackId: track.id } });
+
+  /**
+   * New on screen and `plays` sounding; the page of `over`, opened from its
+   * row, and the player opened over it, which then goes on to `over`.
+   */
+  const overItself = (
+    plays: TrackSummary,
+    over: TrackSummary,
+    goesOn: (app: Played) => Effect.Effect<void>,
+    then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
+  ) =>
+    played(makeHistoryFake("/new"), eachTrack, (app) =>
+      Effect.gen(function* () {
+        yield* app.click(`#new-page [data-track="${CSS.escape(plays.id)}"] [data-row-play]`);
+        app.fakes.engine.say({ ...sound, positionSeconds: 42 });
+        yield* app.rest;
+        yield* app.press(`More: ${over.title}`);
+        yield* Effect.promise(() =>
+          userEvent.click(page.getByRole("menuitem", { name: /Song details/ })),
+        );
+        yield* app.rest;
+        expect(sheet()).toBeNull();
+        yield* app.click('[data-layout="island"] a');
+        expect(app.history.entries()).toEqual([
+          "/new",
+          addressOf(pageOf(over)),
+          addressOf(pageOf(plays)),
+        ]);
+        yield* goesOn(app);
+
+        // It has rewritten its own entry, so two of one address stand side by side.
+        expect(sheet()?.querySelector("h1")?.textContent).toBe(over.title);
+        expect(app.history.entries()).toEqual([
+          "/new",
+          addressOf(pageOf(over)),
+          addressOf(pageOf(over)),
+        ]);
+        expect(app.history.index()).toBe(2);
+        expect(app.model().trail).toEqual([AppRoute.New(), pageOf(over)]);
+        yield* then(app);
+      }),
+    );
+
+  /** The player has closed onto New, as it was left: in reach, with the focus on the track's row. */
+  const expectClosedOntoNew = (app: Played, over: TrackSummary) => {
+    expect(sheet()).toBeNull();
+    expect(app.model().route).toEqual(AppRoute.New());
+    expect(app.model().trail).toEqual([]);
+    expect(app.history.index()).toBe(0);
+    expect(document.getElementById("new-page")?.hasAttribute("inert")).toBe(false);
+    expect(island()?.hasAttribute("inert")).toBe(false);
+    expect(
+      document.activeElement?.closest("#new-page [data-track]")?.getAttribute("data-track"),
+    ).toBe(over.id);
+  };
+
+  const next = (app: Played) => app.press(/^Next track/);
+  const back = (app: Played) =>
+    Effect.andThen(
+      Effect.sync(() => app.history.go(-1)),
+      app.rest,
+    );
+
+  test.each<
+    readonly [
+      how: string,
+      plays: TrackSummary,
+      over: TrackSummary,
+      goesOn: (app: Played) => Effect.Effect<void>,
+    ]
+  >([
+    ["with Next", firstTrack, secondTrack, next],
+    [
+      "with Previous",
+      secondTrack,
+      firstTrack,
+      (app) =>
+        Effect.gen(function* () {
+          // Later than this, Previous would take the track back to its start.
+          app.fakes.engine.say({ ...sound, positionSeconds: 1 });
+          yield* app.rest;
+          yield* app.press(/^Previous track/);
+        }),
+    ],
+    [
+      "by itself, as the one before ends",
+      firstTrack,
+      secondTrack,
+      (app) =>
+        Effect.andThen(
+          Effect.sync(() =>
+            app.fakes.engine.say({ ...sound, phase: "Ended", positionSeconds: 214 }),
+          ),
+          app.rest,
+        ),
+    ],
+  ])("%s, one Back closes it, onto the page behind that one", (_, plays, over, goesOn) =>
+    overItself(plays, over, goesOn, (app) =>
+      Effect.gen(function* () {
+        yield* back(app);
+        expectClosedOntoNew(app, over);
+        expect((yield* lastStarted).types).toEqual([PLAYER_CLOSES, coverTransitionName(over.id)]);
+      }),
+    ),
+  );
+
+  test.each<readonly [how: string, close: (app: Played) => Effect.Effect<void>]>([
+    ["its handle", (app) => app.press("Close the player")],
+    ["Escape", (app) => app.keys("{Escape}")],
+  ])("%s closes it there too", (_, close) =>
+    overItself(firstTrack, secondTrack, next, (app) =>
+      Effect.andThen(
+        close(app),
+        Effect.sync(() => expectClosedOntoNew(app, secondTrack)),
+      ),
+    ),
+  );
+
+  test("a swipe uncovers that page and closes it onto it", () =>
+    overItself(firstTrack, secondTrack, next, (app) =>
+      Effect.gen(function* () {
+        const before = started.length;
+        yield* Effect.sync(() => {
+          scroller().style.scrollSnapType = "none";
+          scroller().scrollTo({ top: scroller().scrollTop / 2, behavior: "instant" });
+        });
+        yield* app.rest;
+        expect(reach()).toBe("Partly");
+        const behind = document.getElementById("new-page");
+        expect(behind?.checkVisibility({ visibilityProperty: true })).toBe(true);
+
+        yield* Effect.sync(() => scroller().scrollTo({ top: 0, behavior: "instant" }));
+        yield* app.rest;
+        expectClosedOntoNew(app, secondTrack);
+        expect(started).toHaveLength(before);
+      }),
+    ));
+
+  describe("gone back from, and forward to again", () => {
+    const go = (app: Played, by: number) =>
+      Effect.andThen(
+        Effect.sync(() => app.history.go(by)),
+        app.rest,
+      );
+
+    test("then gone on to that track, it is closed onto the page behind that one, by one Back", () =>
+      overItself(
+        firstTrack,
+        secondTrack,
+        (app) =>
+          Effect.gen(function* () {
+            yield* go(app, -1);
+            expect(sheet()).toBeNull();
+            yield* go(app, 1);
+            expect(sheet()).not.toBeNull();
+            // Another track rewrites its entry, and what is behind it is still known.
+            yield* next(app);
+          }),
+        (app) =>
+          Effect.gen(function* () {
+            yield* back(app);
+            expectClosedOntoNew(app, secondTrack);
+          }),
+      ));
+
+    test("between the two entries of its page, it stays open forward, and one Back closes it", () =>
+      overItself(firstTrack, secondTrack, next, (app) =>
+        Effect.gen(function* () {
+          yield* back(app);
+          expectClosedOntoNew(app, secondTrack);
+          yield* go(app, 1);
+          yield* go(app, 1);
+          expect(app.history.index()).toBe(2);
+          expect(sheet()).not.toBeNull();
+          expect(app.model().trail).toEqual([AppRoute.New(), pageOf(secondTrack)]);
+          yield* back(app);
+          expectClosedOntoNew(app, secondTrack);
+        }),
+      ));
+
+    test.each<readonly [how: string, close: (app: Played) => Effect.Effect<void>]>([
+      ["its handle", (app) => app.press("Close the player")],
+      ["Escape", (app) => app.keys("{Escape}")],
+      [
+        "a swipe",
+        (app) =>
+          Effect.andThen(
+            Effect.sync(() => scroller().scrollTo({ top: 0, behavior: "instant" })),
+            app.rest,
+          ),
+      ],
+    ])("%s closes it onto the page it was opened over, and not onto Home", (_, close) =>
+      expanded({}, (app) =>
+        Effect.gen(function* () {
+          yield* back(app);
+          yield* go(app, 1);
+          expect(sheet()).not.toBeNull();
+          yield* close(app);
+          expect(app.history.entries()).toEqual(["/new", `/track/${firstTrack.id}`]);
+          expectClosedOntoNew(app, firstTrack);
+        }),
+      ),
+    );
+  });
+
+  test("and on to yet another, it closes onto the page it was opened over", () =>
+    overItself(firstTrack, secondTrack, next, (app) =>
+      Effect.gen(function* () {
+        yield* next(app);
+        yield* back(app);
+        expect(sheet()).toBeNull();
+        expect(app.model().route).toEqual(pageOf(secondTrack));
+        expect(app.model().trail).toEqual([AppRoute.New()]);
       }),
     ));
 });
@@ -612,7 +838,7 @@ describe("its progress", () => {
 describe("the queue beside the page, on a desktop's screen", () => {
   test("comes in from its side and goes back off it, with the island on its way to its place", () =>
     page.viewport(1280, 800).then(() =>
-      played(Router.memoryHistory("/new"), {}, (app) =>
+      played(makeHistoryFake("/new"), {}, (app) =>
         Effect.gen(function* () {
           yield* app.click(`#new-page [data-track="${CSS.escape(firstTrack.id)}"] [data-row-play]`);
           app.fakes.engine.say({ ...sound, positionSeconds: 42 });
@@ -635,7 +861,7 @@ describe("the queue beside the page, on a desktop's screen", () => {
 
 describe("a track's own page, reached by its address", () => {
   test("is the player once its track is played, whose handle leads Home", () =>
-    played(Router.memoryHistory(`/track/${firstTrack.id}`), {}, (app) =>
+    played(makeHistoryFake(`/track/${firstTrack.id}`), {}, (app) =>
       Effect.gen(function* () {
         expect(sheet()).toBeNull();
         yield* app.click("#track-page button");

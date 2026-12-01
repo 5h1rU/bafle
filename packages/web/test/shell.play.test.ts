@@ -545,11 +545,11 @@ describe("the pages behind the one on screen (navigation rule 9)", () => {
     ));
 });
 
-describe("one page of each kind of list is kept, the nearest one behind (navigation rule 9)", () => {
+describe("one page of each kind of list is kept, the nearest one behind or else ahead (navigation rule 9)", () => {
   const kept = (app: Played): ReadonlyArray<string> =>
     Array.from(app.container.querySelectorAll('main [role="region"][inert]')).map(({ id }) => id);
 
-  test("two pages on, both lists between are kept; one left for good is gone, and another takes its place", () =>
+  test("two pages on, both lists between are kept, and so is one gone back from; one left for good is gone, and another takes its place", () =>
     played(
       `/artist/${fullArtist.id}`,
       {
@@ -570,15 +570,29 @@ describe("one page of each kind of list is kept, the nearest one behind (navigat
           expect(app.find("#album-page")).toBe(album);
           yield* app.go(-1);
           expect(app.find("#artist-page")).toBe(artist);
-          // Left for good, the album is in the document no longer.
-          expect(app.container.querySelector("#album-page")).toBeNull();
+          // Gone back from, the album is ahead: it is kept to go forward to, out of reach.
+          expect(app.container.querySelector("#album-page")).toBe(album);
+          expect(kept(app)).toEqual(["album-page"]);
+          yield* app.go(1);
+          expect(app.find("#album-page")).toBe(album);
+          yield* app.go(-1);
 
-          // Another album takes the one place there is, and is a page of its own.
+          // Left for good, for a link takes the place of what was ahead: it is
+          // in the document no longer. Another album takes the one place there
+          // is, and is a page of its own.
           const other = fullArtist.albums[1]?.id;
           yield* app.press(`#artist-page a[href="/album/${other}"]`);
           expect(app.container.querySelectorAll("#album-page")).toHaveLength(1);
           expect(app.find("#album-page")).not.toBe(album);
+          expect(album?.isConnected).toBe(false);
           expect(kept(app)).toEqual(["artist-page"]);
+
+          // And so it is when the link leads to a page of another kind.
+          const second = app.find("#album-page");
+          yield* app.go(-1);
+          expect(app.container.querySelector("#album-page")).toBe(second);
+          yield* chooseOn(app, "artist-page", firstTrack.id, "Song details");
+          expect(app.container.querySelector("#album-page")).toBeNull();
         }),
     ));
 });

@@ -862,14 +862,177 @@ describe("the pages behind the one on screen", () => {
     expect(onNew().open(trackPage()).link(searchFor("daft")).model.trail).toEqual([home, newMusic]);
   });
 
-  test("a move the app cannot place forgets them: Forward, and a jump to another search", () => {
-    const forward = onNew().open(trackPage()).url(newMusic).url(home).url(newMusic);
-    expect(forward.model.trail).toEqual([]);
-    expect(forward.url(trackPage()).model.trail).toEqual([]);
+  test("going back puts the page it left ahead, and going forward puts it back behind", () => {
+    const shell = onNew().open(trackPage()).url(newMusic).url(home);
+    expect(shell.model).toMatchObject({ trail: [], ahead: [newMusic, trackPage()] });
+    shell.url(newMusic);
+    expect(shell.model).toMatchObject({ trail: [home], ahead: [trackPage()] });
+    shell.move(-1, home).move(2, trackPage());
+    expect(shell.model).toMatchObject({ trail: [home, newMusic], ahead: [] });
+    shell.move(-2, home);
+    expect(shell.model).toMatchObject({ trail: [], ahead: [newMusic, trackPage()] });
+  });
 
+  test("one page both behind and ahead is told apart by where its entry is", () => {
+    const shell = shownAt(home).open(newMusic).open(genres).open(newMusic).url(genres);
+    expect(shell.model).toMatchObject({ trail: [home, newMusic], ahead: [newMusic] });
+    shell.move(1, newMusic);
+    expect(shell.model).toMatchObject({ trail: [home, newMusic, genres], ahead: [] });
+    shell.url(genres).move(-1, newMusic);
+    expect(shell.model).toMatchObject({ trail: [home], ahead: [genres, newMusic] });
+  });
+
+  test("a link followed takes the place of what is ahead; another track in the player leaves it", () => {
+    const back = onNew().open(trackPage()).url(newMusic);
+    expect(back.model.ahead).toEqual([trackPage()]);
+    expect(back.link(home).model).toMatchObject({ trail: [home, newMusic], ahead: [] });
+
+    const player = onNew()
+      .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }))
+      .open(trackPage())
+      .open(albumPage())
+      .url(trackPage())
+      .tell(AppMessage.ChangedPlayerTrack({ trackId: explicitTrack.id }));
+    expect(player.model).toMatchObject({ trail: [home, newMusic], ahead: [albumPage()] });
+  });
+
+  test("an entry one past those known is learnt of as it is come to", () => {
+    const shell = shownAt(newMusic).move(-1, genres).answer(genres);
+    expect(shell.model).toMatchObject({ route: genres, trail: [], ahead: [newMusic] });
+    expect(shell.move(1, newMusic).model).toMatchObject({ trail: [genres], ahead: [] });
+    shell.move(1, radio).answer(radio);
+    expect(shell.model).toMatchObject({ trail: [genres, newMusic], ahead: [] });
+  });
+
+  test("past what is known, off it, or with no position, an entry makes the app forget them", () => {
+    const known = () => onNew().open(trackPage()).url(newMusic);
+    for (const shell of [
+      known().move(5, home),
+      known().move(-5, home),
+      known().move(1, settings),
+      known().move(-1, settings),
+      known().tell(AppMessage.Landed({ route: settings, at: null })),
+    ]) {
+      expect(shell.model).toMatchObject({ trail: [], ahead: [] });
+    }
+  });
+
+  test("on its way, each page is where its entry is, and the one on screen stays its own entry's", () => {
+    const shell = shownAt(newMusic).move(-1, genres);
+    expect(shell.model).toMatchObject({ route: newMusic, at: 0 });
+    expect(shell.model.awaiting).toMatchObject({ _tag: "Arrival", route: genres, at: -1 });
+    shell.move(-1, radio);
+    expect(shell.model).toMatchObject({ at: 0, ahead: [genres, newMusic] });
+    shell.answer(radio);
+    expect(shell.model).toMatchObject({ route: radio, at: -2, trail: [] });
+  });
+
+  test("a link to the page the browser is already at, on its way, shows it there, and adds no entry", () => {
+    // On a desktop's screen the player's page is waited for; on a compact one it is not.
+    const shell = onNew()
+      .tell(AppMessage.ChangedScreen({ screen: "Desktop" }))
+      .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }))
+      .move(-1, trackPage());
+    expect(shell.model.awaiting).toMatchObject({ _tag: "Arrival", route: trackPage() });
+    shell.tell(AppMessage.ChangedScreen({ screen: "Compact" })).link(trackPage());
+    expect(shell.model.route).toEqual(trackPage());
+    expect(shell.pushed).toEqual([]);
+  });
+
+  test("a jump to another search forgets them", () => {
     const jumped = shownAt(home).open(blankSearch).url(searchFor("daft"));
     expect(jumped.model.route).toEqual(searchFor("daft"));
     expect(jumped.model.trail).toEqual([]);
+  });
+
+  describe("a move to another entry of the address the browser is at", () => {
+    const other = trackPage(explicitTrack.id);
+
+    /** The page of `track` over `from`, and the player opened over it on another, which then goes on to `track`. */
+    const overItself = (from: Shell = onNew()): Shell =>
+      from
+        .open(trackPage())
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: explicitTrack.id }))
+        .open(other)
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }))
+        .url(trackPage());
+
+    test("back to the player's own page takes it off, and the player goes on closing, onto the one behind it", () => {
+      const shell = overItself();
+      expect(shell.model.route).toEqual(trackPage());
+      expect(shell.model.trail).toEqual([home, newMusic, trackPage()]);
+      shell.move(-1, trackPage());
+      expect(shell.names).toEqual([BACK]);
+      expect(shell.model.trail).toEqual([home, newMusic]);
+      shell.url(newMusic);
+      expect(shell.model.route).toEqual(newMusic);
+      expect(shell.model.trail).toEqual([home]);
+      expect(shell.focused).toEqual([rowOf("new-page", track.id)]);
+    });
+
+    test("with nothing known behind it but itself, the player closes onto Home, and never out of the app", () => {
+      const opened = (): Shell => {
+        const shell = shownAt(trackPage()).ahead(home);
+        shell.tell(AppMessage.ChangedPlayerTrack({ trackId: explicitTrack.id }));
+        shell.open(other).tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+        expect(shell.model.trail).toEqual([trackPage()]);
+        return shell.url(trackPage());
+      };
+      for (const closed of [
+        opened().move(-1, trackPage()),
+        opened().tell(AppMessage.RequestedClosePlayer({ reason: "CloseControl" })),
+        opened().tell(AppMessage.RequestedClosePlayer({ reason: "Escape" })),
+        opened().tell(AppMessage.LeftPlayerSheet()),
+      ]) {
+        expect(closed.names).not.toContain(BACK);
+        expect(closed.pushed).toEqual(["/"]);
+        expect(closed.model.route).toEqual(home);
+      }
+    });
+
+    test("back from a plain page takes it off, and asks nothing of the history", () => {
+      const shell = overItself().tell(AppMessage.ChangedScreen({ screen: "Desktop" }));
+      shell.move(-1, trackPage());
+      expect(shell.given).toEqual([]);
+      expect(shell.model.route).toEqual(trackPage());
+      expect(shell.model.trail).toEqual([home, newMusic]);
+    });
+
+    test("forward leaves the player open, with the entry it left behind it", () => {
+      const shell = overItself().move(-1, trackPage()).url(newMusic).url(trackPage());
+      expect(shell.model.trail).toEqual([home, newMusic]);
+      expect(shell.model.ahead).toEqual([trackPage()]);
+      shell.move(1, trackPage());
+      expect(shell.given).toEqual([]);
+      expect(shell.model.route).toEqual(trackPage());
+      expect(shell.model.trail).toEqual([home, newMusic, trackPage()]);
+      expect(shell.model.ahead).toEqual([]);
+      expect(shell.move(-1, trackPage()).names).toEqual([BACK]);
+    });
+
+    test("that has no position is nowhere: it forgets them, and leaves the player open", () => {
+      const shell = overItself().tell(AppMessage.Landed({ route: trackPage(), at: null }));
+      expect(shell.given).toEqual([]);
+      expect(shell.model.route).toEqual(trackPage());
+      expect(shell.model).toMatchObject({ trail: [], ahead: [], at: 0 });
+    });
+
+    test("gives up the page that was chosen, and not the one the browser is at", () => {
+      const chosen = overItself().link(albumPage());
+      expect(chosen.model.awaiting).toMatchObject({ _tag: "Intention", route: albumPage() });
+      chosen.move(-1, trackPage());
+      expect(chosen.names).toEqual([BACK]);
+      expect(chosen.model.awaiting._tag).toBe("Nothing");
+
+      const arriving = overItself().url(albumPage());
+      expect(arriving.model.awaiting).toMatchObject({ _tag: "Arrival", route: albumPage() });
+      const { at } = arriving.model;
+      arriving.move(-1, albumPage());
+      expect(arriving.given).toEqual([]);
+      expect(arriving.model.awaiting).toMatchObject({ _tag: "Arrival", route: albumPage() });
+      // The page on screen is still its own entry's.
+      expect(arriving.model.at).toBe(at);
+    });
   });
 
   test("typing in Search rewrites its own entry and leaves them alone", () => {
