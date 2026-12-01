@@ -361,7 +361,8 @@
         z-index: 100;
         display: none;
         place-items: center;
-        background: var(--launch-ground);
+        --splash-ground: var(--launch-ground);
+        background: var(--splash-ground);
         color: var(--launch-mark);
         visibility: hidden;
         opacity: 0;
@@ -379,6 +380,22 @@
         width: 34vw;
         max-width: 10rem;
         height: auto;
+        /* The record and its waves go past the mark's own box, which keeps the mark where it was. */
+        overflow: visible;
+        fill: currentColor;
+      }
+      #splash .splash-ground {
+        fill: var(--splash-ground);
+      }
+      #splash .splash-cabinet {
+        stroke: var(--splash-ground);
+        stroke-width: 12;
+        paint-order: stroke;
+      }
+      /* Behind the cabinet, and not to be seen, until the movement brings it out. */
+      #splash .splash-record,
+      #splash .splash-arc {
+        opacity: 0;
       }
       /* It shows for as long as the app's place stands empty beside it, and then for as long as
          the app, which is drawn inside that place, says it is launching (`launch` in the shell's
@@ -393,37 +410,442 @@
         --splash-play-state: running;
         transition: none;
       }
+      /* The cabinet moves aside and a record comes out from behind it and turns, with the letters
+         answering. It starts from the mark at rest, as an iPhone's launch picture has it, takes
+         1.2s to open, and then goes round: a beat every 0.6s and a turn every 1.8s. */
       @media (prefers-reduced-motion: no-preference) {
-        #splash .speaker {
-          transform-box: fill-box;
-          transform-origin: center bottom;
-          animation: speaker-rock 1200ms ease-in-out infinite;
+        #splash .splash-rig-x {
+          animation: splash-rig-x 1.2s both;
+        }
+        #splash .splash-rig-r {
+          animation:
+            splash-rig-r 1.2s both,
+            splash-nod-r 0.6s 1.2s infinite;
+        }
+        #splash .splash-rig-s {
+          animation:
+            splash-rig-s 1.2s both,
+            splash-nod-s 0.6s 1.2s infinite;
+        }
+        #splash .splash-cone {
+          animation:
+            splash-cone-in 1.2s both,
+            splash-cone 0.6s 1.2s infinite;
+        }
+        #splash .splash-tweeter {
+          animation: splash-tweeter 0.6s infinite;
+        }
+        #splash .splash-record {
+          animation: splash-show 1.2s both;
+        }
+        #splash .splash-out-x {
+          animation:
+            splash-out-x 1.2s both,
+            splash-bump 0.6s 1.2s infinite;
+        }
+        #splash .splash-out-y {
+          animation: splash-out-y 1.2s both;
+        }
+        #splash .splash-spin {
+          animation:
+            splash-spin-up 1.2s both,
+            splash-spin 1.8s 1.2s infinite;
+        }
+        #splash .splash-a0 {
+          animation:
+            splash-arc-o 0.6s 1.2s infinite,
+            splash-arc-s 0.6s 1.2s infinite;
+        }
+        #splash .splash-a1 {
+          animation:
+            splash-arc-o 0.6s 1.267s infinite,
+            splash-arc-s 0.6s 1.267s infinite;
+        }
+        #splash .splash-a2 {
+          animation:
+            splash-arc-o 0.6s 1.333s infinite,
+            splash-arc-s 0.6s 1.333s infinite;
+        }
+        #splash .splash-l0 {
+          animation:
+            splash-hop 0.383s 0.5s,
+            splash-sway 1.2s 1.267s infinite;
+        }
+        #splash .splash-l1 {
+          animation:
+            splash-hop 0.383s 0.55s,
+            splash-sway 1.2s 1.3s infinite;
+        }
+        #splash .splash-l2 {
+          animation:
+            splash-hop 0.383s 0.6s,
+            splash-sway 1.2s 1.333s infinite;
+        }
+        #splash .splash-l3 {
+          animation:
+            splash-hop 0.383s 0.65s,
+            splash-sway 1.2s 1.367s infinite;
+        }
+        #splash .splash-l4 {
+          animation:
+            splash-hop 0.383s 0.7s,
+            splash-sway 1.2s 1.4s infinite;
+        }
+        #splash svg * {
           animation-play-state: var(--splash-play-state, paused);
         }
-        /* Each tilt lifts the opposite corner, then the cabinet lands on the beat. */
-        @keyframes speaker-rock {
-          0%,
-          42%,
-          50%,
-          92%,
+        @keyframes splash-rig-x {
+          0% {
+            translate: 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          16.67% {
+            translate: 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          61.11% {
+            translate: -72px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          80.56% {
+            translate: -64px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
           100% {
-            transform: none;
+            translate: -64px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
           }
-          16% {
-            transform: translateY(-4.5%) rotate(-7deg);
+        }
+        @keyframes splash-rig-r {
+          0% {
+            rotate: 0deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
           }
-          32%,
-          82% {
-            transform: scale(1.025, 0.97);
+          16.67% {
+            rotate: 4deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
           }
-          66% {
-            transform: translateY(-3.2%) rotate(5deg);
+          55.56% {
+            rotate: -11deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          77.78% {
+            rotate: -4.5deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          94.44% {
+            rotate: -6deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            rotate: -6deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-rig-s {
+          0% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          16.67% {
+            scale: 1.09 0.9;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          33.33% {
+            scale: 0.96 1.04;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          61.11% {
+            scale: 1.03 0.98;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          80.56% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-nod-r {
+          0% {
+            rotate: -6deg;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          13.89% {
+            rotate: -1deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          66.67% {
+            rotate: -6deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            rotate: -6deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-nod-s {
+          0% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          11.11% {
+            scale: 1.05 0.95;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          55.56% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-cone-in {
+          0% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          16.67% {
+            scale: 1.5;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          41.67% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-cone {
+          0% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          11.11% {
+            scale: 1.4;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          61.11% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-tweeter {
+          0% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          50% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          61.11% {
+            scale: 1.25;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          88.89% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            scale: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-show {
+          0% {
+            opacity: 0;
+            animation-timing-function: step-end;
+          }
+          16.67% {
+            opacity: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            opacity: 1;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-out-x {
+          0% {
+            translate: 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          19.44% {
+            translate: 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          66.67% {
+            translate: 106px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          86.11% {
+            translate: 88px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            translate: 92px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-out-y {
+          0% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          19.44% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          44.44% {
+            translate: 0 -23px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          69.44% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-bump {
+          0% {
+            translate: 92px;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          13.89% {
+            translate: 99px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          66.67% {
+            translate: 92px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            translate: 92px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-spin-up {
+          0% {
+            rotate: 0deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          19.44% {
+            rotate: 0deg;
+            animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+          }
+          100% {
+            rotate: 360deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-spin {
+          0% {
+            rotate: 0deg;
+            animation-timing-function: linear;
+          }
+          100% {
+            rotate: 360deg;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-arc-o {
+          0% {
+            opacity: 0;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          11.11% {
+            opacity: 1;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          72.22% {
+            opacity: 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            opacity: 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-arc-s {
+          0% {
+            scale: 0.9;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          72.22% {
+            scale: 1.05;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            scale: 1.05;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-hop {
+          0% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          30.43% {
+            translate: 0 -13px;
+            animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+          }
+          65.22% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          82.61% {
+            translate: 0 -2px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+        }
+        @keyframes splash-sway {
+          0% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          9.72% {
+            translate: 0 -8px;
+            animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+          }
+          20.83% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.16, 0.84, 0.3, 1);
+          }
+          26.39% {
+            translate: 0 -1.5px;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          31.94% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+          }
+          100% {
+            translate: 0 0;
+            animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
           }
         }
       }
       @media (prefers-color-scheme: dark) {
         #splash {
-          background: var(--launch-ground-dark);
+          --splash-ground: var(--launch-ground-dark);
           color: var(--launch-mark-dark);
         }
       }
@@ -471,23 +893,179 @@
   <body ontouchstart="">
     <div id="root"></div>
     <div id="splash" aria-hidden="true">
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -24 260 394" fill="currentColor">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="130 197 260 394">
+        <defs>
+          <linearGradient
+            id="splash-vinyl"
+            gradientUnits="userSpaceOnUse"
+            x1="-64"
+            y1="-64"
+            x2="64"
+            y2="64"
+          >
+            <stop stop-color="#332d37" />
+            <stop offset=".45" stop-color="#0e0c11" />
+            <stop offset="1" stop-color="#1d1922" />
+          </linearGradient>
+          <linearGradient
+            id="splash-label"
+            gradientUnits="userSpaceOnUse"
+            x1="-30"
+            y1="-30"
+            x2="30"
+            y2="30"
+          >
+            <stop stop-color="#ffc53d" />
+            <stop offset=".5" stop-color="#ff6a3d" />
+            <stop offset="1" stop-color="#d6336c" />
+          </linearGradient>
+        </defs>
         <path
-          class="speaker"
-          fill-rule="evenodd"
-          d="M15 0h166a15 15 0 0 1 15 15v236a15 15 0 0 1-15 15H15a15 15 0 0 1-15-15V15A15 15 0 0 1 15 0ZM69 53a29 29 0 1 0 58 0a29 29 0 1 0-58 0ZM85 53a13 13 0 1 0 26 0a13 13 0 1 0-26 0ZM19 174a79 79 0 1 0 158 0a79 79 0 1 0-158 0ZM64 174a34 34 0 1 0 68 0a34 34 0 1 0-68 0Z"
+          class="splash-letter splash-l0"
+          d="M212.36 547.39Q212.36 549.82 211.83 552.1Q211.29 554.38 210.15 556.13Q209.01 557.88 207.3 558.91Q205.59 559.93 203.16 559.93Q200.81 559.93 199.06 558.91Q197.31 557.88 196.17 556.13Q195.03 554.38 194.5 552.1Q193.97 549.82 193.97 547.39Q193.97 544.88 194.5 542.6Q195.03 540.32 196.17 538.58Q197.31 536.83 199.06 535.8Q200.81 534.78 203.16 534.78Q205.59 534.78 207.3 535.8Q209.01 536.83 210.15 538.58Q211.29 540.32 211.83 542.6Q212.36 544.88 212.36 547.39ZM183.55 512.74V567H193.81V561.98H193.97Q195.71 565.25 199.13 566.62Q202.55 567.99 206.89 567.99Q209.85 567.99 212.74 566.77Q215.63 565.56 217.94 563.05Q220.26 560.54 221.71 556.63Q223.15 552.71 223.15 547.32Q223.15 541.92 221.71 538.01Q220.26 534.09 217.94 531.58Q215.63 529.08 212.74 527.86Q209.85 526.64 206.89 526.64Q203.24 526.64 199.86 528.05Q196.47 529.46 194.5 532.5H194.35V512.74Z"
         />
-        <text
-          x="98"
-          y="346"
-          text-anchor="middle"
-          font-family="Helvetica Neue, Helvetica, Arial, sans-serif"
-          font-size="76"
-          font-weight="700"
-          letter-spacing="-3.5"
-        >
-          bafle
-        </text>
+        <path
+          class="splash-letter splash-l1"
+          d="M226.03 539.79Q226.26 535.99 227.93 533.48Q229.61 530.98 232.19 529.46Q234.77 527.94 238 527.29Q241.23 526.64 244.5 526.64Q247.47 526.64 250.51 527.06Q253.55 527.48 256.05 528.7Q258.56 529.91 260.16 532.08Q261.75 534.24 261.75 537.82V558.26Q261.75 560.92 262.06 563.35Q262.36 565.78 263.12 567H252.18Q251.87 566.09 251.68 565.14Q251.49 564.19 251.42 563.2Q248.83 565.86 245.34 566.92Q241.84 567.99 238.19 567.99Q235.38 567.99 232.95 567.3Q230.52 566.62 228.69 565.18Q226.87 563.73 225.84 561.53Q224.82 559.32 224.82 556.28Q224.82 552.94 226 550.77Q227.17 548.61 229.04 547.32Q230.9 546.02 233.29 545.38Q235.69 544.73 238.12 544.35Q240.55 543.97 242.91 543.74Q245.26 543.52 247.09 543.06Q248.91 542.6 249.97 541.73Q251.04 540.86 250.96 539.18Q250.96 537.44 250.39 536.41Q249.82 535.38 248.87 534.81Q247.92 534.24 246.67 534.05Q245.41 533.86 243.97 533.86Q240.78 533.86 238.95 535.23Q237.13 536.6 236.83 539.79ZM250.96 547.77Q250.28 548.38 249.25 548.72Q248.23 549.06 247.05 549.29Q245.87 549.52 244.58 549.67Q243.29 549.82 241.99 550.05Q240.78 550.28 239.6 550.66Q238.42 551.04 237.55 551.69Q236.67 552.33 236.14 553.32Q235.61 554.31 235.61 555.83Q235.61 557.27 236.14 558.26Q236.67 559.25 237.59 559.82Q238.5 560.39 239.71 560.62Q240.93 560.84 242.22 560.84Q245.41 560.84 247.16 559.78Q248.91 558.72 249.75 557.23Q250.58 555.75 250.77 554.23Q250.96 552.71 250.96 551.8Z"
+        />
+        <path
+          class="splash-letter splash-l2"
+          d="M268.97 534.93V567H279.76V534.93H287.21V527.71H279.76V525.35Q279.76 522.92 280.71 521.89Q281.66 520.87 283.87 520.87Q285.92 520.87 287.82 521.1V513.04Q286.45 512.96 285.01 512.85Q283.56 512.74 282.12 512.74Q275.51 512.74 272.24 516.08Q268.97 519.42 268.97 524.67V527.71H262.51V534.93Z"
+        />
+        <path class="splash-letter splash-l3" d="M288.73 512.74V567H299.52V512.74Z" />
+        <path
+          class="splash-letter splash-l4"
+          d="M330.98 543.14H313.42Q313.5 542 313.92 540.55Q314.33 539.11 315.36 537.82Q316.39 536.52 318.1 535.65Q319.81 534.78 322.39 534.78Q326.34 534.78 328.28 536.9Q330.22 539.03 330.98 543.14ZM313.42 549.98H341.77Q342.07 545.42 341.01 541.24Q339.95 537.06 337.55 533.79Q335.16 530.52 331.43 528.58Q327.71 526.64 322.69 526.64Q318.21 526.64 314.52 528.24Q310.84 529.84 308.18 532.61Q305.52 535.38 304.07 539.18Q302.63 542.98 302.63 547.39Q302.63 551.95 304.04 555.75Q305.44 559.55 308.03 562.29Q310.61 565.02 314.33 566.51Q318.06 567.99 322.69 567.99Q329.38 567.99 334.09 564.95Q338.81 561.91 341.09 554.84H331.59Q331.05 556.66 328.7 558.3Q326.34 559.93 323.07 559.93Q318.51 559.93 316.08 557.58Q313.65 555.22 313.42 549.98Z"
+        />
+        <g transform="translate(260 395)">
+          <g class="splash-record">
+            <g class="splash-out-x">
+              <g class="splash-out-y">
+                <g class="splash-arc splash-a0">
+                  <circle
+                    r="103"
+                    fill="none"
+                    stroke="#ff8a3d"
+                    stroke-width="9"
+                    stroke-linecap="round"
+                    pathLength="100"
+                    stroke-dasharray="18 100"
+                    transform="rotate(-32.4)"
+                  />
+                </g>
+                <g class="splash-arc splash-a1">
+                  <circle
+                    r="116"
+                    fill="none"
+                    stroke="#e8447a"
+                    stroke-width="9"
+                    stroke-linecap="round"
+                    pathLength="100"
+                    stroke-dasharray="18 100"
+                    transform="rotate(-32.4)"
+                  />
+                </g>
+                <g class="splash-arc splash-a2">
+                  <circle
+                    r="129"
+                    fill="none"
+                    stroke="#22b5a8"
+                    stroke-width="9"
+                    stroke-linecap="round"
+                    pathLength="100"
+                    stroke-dasharray="18 100"
+                    transform="rotate(-32.4)"
+                  />
+                </g>
+                <circle r="90" fill="url(#splash-vinyl)" stroke="#6a6074" stroke-width="1.5" />
+                <g fill="none" stroke="#ffffff1f" stroke-width="1.2">
+                  <circle r="84" />
+                  <circle r="78" />
+                  <circle r="72" />
+                  <circle r="65" />
+                  <circle r="59" />
+                  <circle r="52" />
+                  <circle r="45" />
+                </g>
+                <g class="splash-spin">
+                  <circle r="39" fill="url(#splash-label)" />
+                  <circle cy="19" r="4" fill="#22b5a8" />
+                  <circle
+                    r="27"
+                    fill="none"
+                    stroke="#fbf3e8"
+                    stroke-width="5"
+                    stroke-linecap="round"
+                    pathLength="100"
+                    stroke-dasharray="22 100"
+                    transform="rotate(-90)"
+                  />
+                  <circle r="11" fill="#16121a" />
+                  <circle r="4.5" fill="#fbf3e8" />
+                </g>
+                <circle
+                  r="70"
+                  fill="none"
+                  stroke="#ffc38aa6"
+                  stroke-width="11"
+                  stroke-linecap="round"
+                  pathLength="100"
+                  stroke-dasharray="11 100"
+                  transform="rotate(-43.2)"
+                />
+                <circle
+                  r="70"
+                  fill="none"
+                  stroke="#7fe3ff99"
+                  stroke-width="11"
+                  stroke-linecap="round"
+                  pathLength="100"
+                  stroke-dasharray="10 100"
+                  transform="rotate(126)"
+                />
+                <circle
+                  r="80"
+                  fill="none"
+                  stroke="#ffffff40"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  pathLength="100"
+                  stroke-dasharray="17 100"
+                  transform="rotate(-54)"
+                />
+                <circle
+                  r="58"
+                  fill="none"
+                  stroke="#ffffff33"
+                  stroke-width="3"
+                  stroke-linecap="round"
+                  pathLength="100"
+                  stroke-dasharray="10 100"
+                  transform="rotate(-46.8)"
+                />
+              </g>
+            </g>
+          </g>
+        </g>
+        <g transform="translate(260 487)">
+          <g class="splash-rig-x">
+            <g class="splash-rig-r">
+              <g class="splash-rig-s">
+                <rect class="splash-cabinet" x="-98" y="-266" width="196" height="266" rx="15" />
+                <g transform="translate(0 -213)">
+                  <g class="splash-tweeter">
+                    <circle class="splash-ground" r="29" />
+                    <circle r="13" />
+                  </g>
+                </g>
+                <g transform="translate(0 -92)">
+                  <circle class="splash-ground" r="79" />
+                  <circle class="splash-cone" r="34" />
+                </g>
+              </g>
+            </g>
+          </g>
+        </g>
       </svg>
     </div>
     <script type="module" src="/src/entry.ts"></script>
