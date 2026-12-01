@@ -22,6 +22,8 @@ import {
   RowsOf,
 } from "./rows.ts";
 import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./section.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // NEW
 
@@ -34,20 +36,19 @@ import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./s
 // A press of a row, and queueing its track, is sent to the player.
 
 const PAGE_ID = PAGE_IDS.New;
-const TITLE = "New";
-const TOP_SONGS = "Top songs";
-const TOP_ALBUMS = "Top albums";
 
 /** The page a row's list is on, which tells its menu from the same track's elsewhere. */
 const FROM = "New";
 
+const TOP_SONGS_SECTION_ID = "new-top-songs";
+
 /** What is played most, in order: the catalog's chart. */
-const TOP_SONGS_SECTION: TrackSectionOf = {
-  id: "new-top-songs",
-  title: TOP_SONGS,
+const topSongsSectionIn = (words: Words): TrackSectionOf => ({
+  id: TOP_SONGS_SECTION_ID,
+  title: words.headings.topSongs,
   order: "Ranked",
   spread: "Columns",
-};
+});
 
 const NewPageProps = Schema.Struct({
   ...SECTION_PROPS,
@@ -72,12 +73,12 @@ export const NewPageEvents = UiSchema.TaggedEnum({
 });
 
 /** New before the catalog has answered: a list of rows under its title, then a shelf. */
-const Placeholder = <M>(h: Html.H<M>) =>
+const Placeholder = <M>(h: Html.H<M>, words: Words) =>
   h.div
     .class(PAGE_SECTIONS_CLASS)
     .children(
-      TrackSectionPlaceholder(h, TOP_SONGS_SECTION),
-      ShelfPlaceholder(h, TOP_ALBUMS, "Square"),
+      TrackSectionPlaceholder(h, topSongsSectionIn(words)),
+      ShelfPlaceholder(h, words.headings.topAlbums, "Square"),
     );
 
 const onLink = (route: AppRoute): NewPageMessage => NewPageMessage.ClickedLink({ route });
@@ -89,6 +90,7 @@ const onTurnOf =
 
 const Charts = (
   h: Html.H<NewPageMessage>,
+  words: Words,
   trending: TrendingMusic,
   props: typeof NewPageProps.Type,
   player: PlayerReads,
@@ -97,10 +99,10 @@ const Charts = (
   return Sections(
     h,
     [
-      TrackSection(h, TOP_SONGS_SECTION, {
+      TrackSection(h, words, topSongsSectionIn(words), {
         tracks: trending.tracks,
         row: (row) =>
-          ListRow(h, row, {
+          ListRow(h, words, row, {
             from: FROM,
             presence: props.presence,
             rows: props.rows,
@@ -108,11 +110,11 @@ const Charts = (
             tracks: trending.tracks,
             messages: NewPageMessage,
           }),
-        onTurn: onTurnOf(TOP_SONGS_SECTION.id),
+        onTurn: onTurnOf(TOP_SONGS_SECTION_ID),
       }),
-      Shelf(h, {
+      Shelf(h, words, {
         id: "new-top-albums",
-        title: TOP_ALBUMS,
+        title: words.headings.topAlbums,
         shape: "Square",
         tiles: trending.albums.map(
           albumTile((albumId) => state(AppRoute.Album({ params: { albumId } })), props.presence),
@@ -123,7 +125,7 @@ const Charts = (
         onLink,
       }),
     ],
-    "The catalog has no charts right now.",
+    words.nothing.New,
   );
 };
 
@@ -133,7 +135,7 @@ export const NewPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: NewPageMessage,
   events: NewPageEvents,
-  reads: { player: PlayerProvider },
+  reads: { player: PlayerProvider, language: SPOKEN },
   queries: { trending: { query: NewMusic, args: askedUnlessRefused } },
   restore: false,
 }).make({
@@ -153,17 +155,20 @@ export const NewPageNoDeps = Html.component({
       RequestedOpenRowMenu: ({ menuId }) => $.emit(NewPageEvents.RequestedOpenRowMenu({ menuId })),
       RequestedCloseRowMenu: () => $.emit(NewPageEvents.RequestedCloseRowMenu()),
     }),
-  view: (h) =>
-    SectionPage(
+  view: (h) => {
+    const words = wordsOf(h.reads.language);
+    return SectionPage(
       h,
-      { pageId: PAGE_ID, title: TITLE, presence: h.props.presence },
+      words,
+      { pageId: PAGE_ID, title: words.pages.New, presence: h.props.presence },
       {
         result: shownResult(h.queries.trending, h.props.refusal),
-        placeholder: () => Placeholder(h),
-        content: (trending) => Charts(h, trending, h.props, h.reads.player),
+        placeholder: () => Placeholder(h, words),
+        content: (trending) => Charts(h, words, trending, h.props, h.reads.player),
         onTryAgain: NewPageMessage.ClickedTryAgain(),
       },
-    ),
+    );
+  },
 });
 
 /** New, with the query it watches. */

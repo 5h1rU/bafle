@@ -3,7 +3,9 @@ import { BrowserHost, Html } from "@effect/ui/html";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { CRASH_TITLE, Crash } from "./components/Crash.ts";
+import { Crash } from "./components/Crash.ts";
+import { saidLanguage } from "./words/languages.ts";
+import { wordsOf } from "./words/words.ts";
 
 /** The page that says the app stopped, as a root of its own: it needs nothing of what could not start. */
 const Stopped = Html.component({
@@ -15,8 +17,10 @@ const Stopped = Html.component({
 }).make({
   init: () => ({}),
   update: ($) => $.model,
-  head: () => [Head.title(CRASH_TITLE)],
-  view: (h) => Crash(h),
+  // NOTE: nothing of the app has started, so the page speaks the language
+  // the document says it is in (`saidLanguage`).
+  head: () => [Head.title(wordsOf(saidLanguage()).crash.title)],
+  view: (h) => Crash(h, wordsOf(saidLanguage())),
 });
 
 /**

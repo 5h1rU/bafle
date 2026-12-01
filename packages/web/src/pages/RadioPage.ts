@@ -14,6 +14,8 @@ import { AppRoute } from "../routes.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
 import { SHELVES_AT_HEAD } from "../view/firstPictures.ts";
 import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./section.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // RADIO
 
@@ -23,7 +25,6 @@ import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./s
 // it has asked for it.
 
 const PAGE_ID = PAGE_IDS.Radio;
-const TITLE = "Radio";
 
 const PLACEHOLDER_SHELVES = 3;
 
@@ -62,13 +63,14 @@ const onLink = (route: AppRoute): RadioPageMessage => RadioPageMessage.ClickedLi
 /** One genre's stations: a shelf under the genre's name, kept by the genre's id. */
 const Group = (
   h: Html.H<RadioPageMessage>,
+  words: Words,
   group: StationGroup,
   index: number,
   props: typeof RadioPageProps.Type,
 ) => {
   const id = groupTitleId(group);
   const state = tileStateOf(props.opening, props.failed);
-  const shelf = Shelf(h, {
+  const shelf = Shelf(h, words, {
     id,
     title: group.genre.name,
     shape: "Square",
@@ -89,13 +91,14 @@ const Group = (
 
 const Groups = (
   h: Html.H<RadioPageMessage>,
+  words: Words,
   radio: RadioStations,
   props: typeof RadioPageProps.Type,
 ) =>
   Sections(
     h,
-    radio.groups.map((group, index) => Group(h, group, index, props)),
-    "The catalog has no stations right now.",
+    radio.groups.map((group, index) => Group(h, words, group, index, props)),
+    words.nothing.Radio,
   );
 
 export const RadioPageNoDeps = Html.component({
@@ -104,6 +107,7 @@ export const RadioPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: RadioPageMessage,
   events: RadioPageEvents,
+  reads: { language: SPOKEN },
   queries: { stations: { query: StationList, args: askedUnlessRefused } },
   restore: false,
 }).make({
@@ -114,17 +118,20 @@ export const RadioPageNoDeps = Html.component({
       ClickedTryAgain: () => $.emit(RadioPageEvents.RequestedTryAgain()),
       ClickedTurnRow: ({ rowId, way }) => $.run(TurnRow.make({ rowId, way })),
     }),
-  view: (h) =>
-    SectionPage(
+  view: (h) => {
+    const words = wordsOf(h.reads.language);
+    return SectionPage(
       h,
-      { pageId: PAGE_ID, title: TITLE, presence: h.props.presence },
+      words,
+      { pageId: PAGE_ID, title: words.pages.Radio, presence: h.props.presence },
       {
         result: shownResult(h.queries.stations, h.props.refusal),
         placeholder: () => Placeholder(h),
-        content: (radio) => Groups(h, radio, h.props),
+        content: (radio) => Groups(h, words, radio, h.props),
         onTryAgain: RadioPageMessage.ClickedTryAgain(),
       },
-    ),
+    );
+  },
 });
 
 /** Radio, with the query it watches. */

@@ -11,11 +11,10 @@ import {
   type DetailKind,
   DetailPage,
   type DetailResult,
-  GONE,
   PAGE_SECTIONS_CLASS,
   Sections,
   detailTitleOf,
-  songCount,
+  kindOf,
 } from "../components/Page.ts";
 import { TrackSectionPlaceholder } from "../components/Placeholders.ts";
 import { TrackSection, type TrackSectionOf } from "../components/TrackList.ts";
@@ -32,6 +31,7 @@ import {
 } from "./detail.ts";
 import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult } from "./section.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // A PLAYLIST
 
@@ -39,27 +39,24 @@ import { shownResult } from "./section.ts";
 // it together and how many songs it has, over its songs in its own order. A
 // component that watches its own query entry (`PlaylistDetail`).
 
-const KIND: DetailKind = {
-  pageId: PAGE_IDS.Playlist,
-  name: "Playlist",
-  notAvailable: "This playlist is not available",
-  gone: GONE,
-};
+const kindIn = (words: Words): DetailKind => kindOf(words, "Playlist", PAGE_IDS.Playlist);
 
 /** What the page is called: the playlist's title once the catalog has told it. */
-export const titleOf = (playlist: DetailResult<Playlist>): string =>
-  detailTitleOf(KIND, playlist, (found) => found.title);
+export const titleOf = (words: Words, playlist: DetailResult<Playlist>): string =>
+  detailTitleOf(kindIn(words), playlist, (found) => found.title);
 
 /** The page a row's list is on, which tells its menu from the same track's elsewhere. */
 const FROM = "Playlist";
 
+const SONGS_ID = "playlist-songs";
+
 /** Its songs, in its own order: they are what the page is. */
-const SONGS: TrackSectionOf = {
-  id: "playlist-songs",
-  title: "Songs",
+const songsIn = (words: Words): TrackSectionOf => ({
+  id: SONGS_ID,
+  title: words.headings.songs,
   order: "Unranked",
   spread: "Single",
-};
+});
 
 const PlaylistPageProps = Schema.Struct({ playlistId: PlaylistId, ...DETAIL_PROPS });
 type PlaylistPageProps = typeof PlaylistPageProps.Type;
@@ -74,10 +71,10 @@ export const PlaylistPageEvents = UiSchema.TaggedEnum(DETAIL_EVENTS);
  * lines for the title, the curator and the song count, then rows under the
  * list's title, which never depends on the catalog.
  */
-const Placeholder = <M>(h: Html.H<M>) =>
+const Placeholder = <M>(h: Html.H<M>, words: Words) =>
   h.div.children(
     DetailHeadPlaceholder(h, { shape: "Square", hasFacts: true }),
-    h.div.class(PAGE_SECTIONS_CLASS).children(TrackSectionPlaceholder(h, SONGS)),
+    h.div.class(PAGE_SECTIONS_CLASS).children(TrackSectionPlaceholder(h, songsIn(words))),
   );
 
 /**
@@ -86,13 +83,14 @@ const Placeholder = <M>(h: Html.H<M>) =>
  */
 const Found = (
   h: Html.H<PlaylistPageMessage>,
+  words: Words,
   playlist: Playlist,
   props: PlaylistPageProps,
   player: PlayerReads,
 ) =>
   h.div.children(
     DetailHead(h, {
-      kind: KIND,
+      kind: kindIn(words),
       picture: ThingHeadPicture(h, {
         kind: "Playlist",
         id: playlist.id,
@@ -100,15 +98,15 @@ const Found = (
         maybeArtwork: Option.fromNullishOr(playlist.picture),
       }),
       title: playlist.title,
-      facts: { whose: playlist.curator, count: songCount(playlist.tracks.length) },
+      facts: { whose: playlist.curator, count: words.songCount(playlist.tracks.length) },
     }),
     Sections(
       h,
       [
-        TrackSection(h, SONGS, {
+        TrackSection(h, words, songsIn(words), {
           tracks: playlist.tracks,
           row: (row) =>
-            ListRow(h, row, {
+            ListRow(h, words, row, {
               from: FROM,
               presence: props.presence,
               rows: props.rows,
@@ -117,10 +115,10 @@ const Found = (
               messages: PlaylistPageMessage,
             }),
           onTurn: (way) =>
-            PlaylistPageMessage.ClickedTurnRow({ rowId: turningRowIdOf(SONGS.id), way }),
+            PlaylistPageMessage.ClickedTurnRow({ rowId: turningRowIdOf(SONGS_ID), way }),
         }),
       ],
-      "The catalog lists no songs for this playlist.",
+      words.nothing.Playlist,
     ),
   );
 
@@ -161,18 +159,24 @@ export const PlaylistPageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(PlaylistPageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(props.presence, titleOf(shownResult(queries.playlist, props.refusal))),
-  view: (h) =>
-    DetailPage(
+    titleOnScreen(
+      props.presence,
+      titleOf(wordsOf(props.language), shownResult(queries.playlist, props.refusal)),
+    ),
+  view: (h) => {
+    const words = wordsOf(h.props.language);
+    return DetailPage(
       h,
-      { kind: KIND, key: h.props.playlistId, presence: h.props.presence },
+      words,
+      { kind: kindIn(words), key: h.props.playlistId, presence: h.props.presence },
       {
         result: shownResult(h.queries.playlist, h.props.refusal),
-        placeholder: () => Placeholder(h),
-        found: (playlist) => Found(h, playlist, h.props, h.reads.player),
+        placeholder: () => Placeholder(h, words),
+        found: (playlist) => Found(h, words, playlist, h.props, h.reads.player),
         onTryAgain: PlaylistPageMessage.ClickedTryAgain(),
       },
-    ),
+    );
+  },
 });
 
 /** A playlist's page, with the query it watches. */

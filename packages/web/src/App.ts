@@ -26,7 +26,7 @@ import { SHOWN_BY_BROWSER_ATTRIBUTE } from "./view/shownByBrowser.ts";
 import { startWhenSeen, transitionsJustMade } from "./view/seenStart.ts";
 import { CatalogError, Unreachable } from "./catalog/CatalogError.ts";
 import { coverTransitionName, pictureFlightName } from "./components/Artwork.ts";
-import { CRASH_TITLE, Crash } from "./components/Crash.ts";
+import { Crash } from "./components/Crash.ts";
 import { DockNavigation } from "./components/DockNavigation.ts";
 import { reason } from "./components/Feedback.ts";
 import { MarkIcon } from "./components/Icon.ts";
@@ -1951,22 +1951,25 @@ const pageStatus = (model: AppModel, words: Words, { session }: Player): PageSta
     route._tag === "Track" && route.params.trackId === session?.current.id;
   const nameOf = (route: AppRoute): string =>
     session !== null && isPlaying(route) ? session.current.title : pageName(words, route);
-  const says = (words: string): PageStatusOf => ({ words, shown: null });
+  const says = (said: string): PageStatusOf => ({ words: said, shown: null });
 
   const announced = maybeAnnouncedDestination(model);
-  if (announced !== undefined) return says(`Loading ${nameOf(announced)}`);
+  if (announced !== undefined) return says(words.status.loading(nameOf(announced)));
   if (model.maybeFailedTile !== null) {
     const failed = AppRoute.parse(model.maybeFailedTile);
     const refusal = model.refused[model.maybeFailedTile];
     if (failed._tag === "Some" && refusal !== undefined && refusal !== "Missing") {
       const error = refusal === "Unreachable" ? new Unreachable() : new CatalogUnavailable();
-      return says(`${nameOf(failed.value)} could not open. ${reason(error)}`);
+      return says(words.status.couldNotOpen(nameOf(failed.value), reason(words, error)));
     }
   }
-  if (!canShow(model, onScreen)) return says(`Loading ${nameOf(onScreen)}`);
+  if (!canShow(model, onScreen)) return says(words.status.loading(nameOf(onScreen)));
   const isTitledByQuery =
     !isSection(onScreen) && !isPlaying(onScreen) && loadErrorOf(model, onScreen) === undefined;
-  return { words: `Showing ${nameOf(onScreen)}`, shown: isTitledByQuery ? onScreen : null };
+  return {
+    words: words.status.showing(nameOf(onScreen)),
+    shown: isTitledByQuery ? onScreen : null,
+  };
 };
 
 /**
@@ -2213,6 +2216,7 @@ const DetailPlace = <R>(
 
 /** What every page of one thing that lists rows is told by the shell. */
 const detailPropsOf = (model: AppModel, route: AppRoute, presence: Presence) => ({
+  language: model.language,
   presence,
   refusal: loadErrorOf(model, route) ?? null,
   rows: rowsFor(model, presence),
@@ -2264,6 +2268,7 @@ const PlainTrack = (
     props: {
       trackId: route.params.trackId,
       presence: "OnScreen",
+      language: model.language,
       refusal: loadErrorOf(model, route) ?? null,
       queued: Option.getOrNull(queuedPlaceOf(rowsOf(model), "Track", route.params.trackId)),
     },
@@ -2301,7 +2306,7 @@ const PassingPlace = (
         })
       : undefined,
     route._tag === "NotFound"
-      ? NotFoundPage(h, addressOf(route), (link) => AppMessage.ClickedLink({ route: link }))
+      ? NotFoundPage(h, words, addressOf(route), (link) => AppMessage.ClickedLink({ route: link }))
       : undefined,
   );
 };
@@ -2475,7 +2480,7 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
               "sr-only md:not-sr-only md:flex md:items-center md:gap-2 md:px-3 md:pb-6 md:text-2xl md:font-bold md:tracking-tight",
             )
             .children(MarkIcon(h, "h-7 w-5 shrink-0"), APP_NAME),
-          DockNavigation(h, {
+          DockNavigation(h, words, {
             onScreen: model.route._tag,
             headedFor: maybeHeadedFor(model)?._tag,
             inCircle: circleSectionOf(model.route, model.trail),
@@ -2495,7 +2500,7 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
         h.main.class("absolute inset-0").children(Pages(h, model, words, player)),
         // NOTE: over the page and no part of it: the page does not move
         // when this comes or is put away.
-        Notice(h, {
+        Notice(h, words, {
           notice: noticeOf(model),
           onTryAgain: AppMessage.ClickedTryAgain(),
           onDismiss: AppMessage.ClickedDismissStaleNotice(),
@@ -2505,7 +2510,7 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
       // NOTE: past the page, in a column of its own. The page beside it is
       // the page on screen, in reach: nothing of the route changes.
       model.screen === "Desktop" && model.columnOpen && player.session !== null
-        ? QueueColumn(h, player.session, AppMessage.ClickedCloseQueueColumn())
+        ? QueueColumn(h, words, player.session, AppMessage.ClickedCloseQueueColumn())
         : undefined,
       PageStatus(h, { ...STOPS_THE_APP, props: pageStatus(model, words, player) }),
     );
@@ -2639,14 +2644,14 @@ export const AppNoDeps = Html.component({
   // the thing's, which the template wraps as it wraps the shell's.
   head: ({ model }) =>
     model.stopped
-      ? [Head.title(CRASH_TITLE)]
+      ? [Head.title(wordsOf(model.language).crash.title)]
       : [
           Head.titleTemplate((title) => `${title} · ${APP_NAME}`),
           Head.title(`${pageName(wordsOf(model.language), model.route)} · ${APP_NAME}`),
         ],
   view: (h, model) => {
-    if (model.stopped) return Crash(h);
     const words = wordsOf(model.language);
+    if (model.stopped) return Crash(h, words);
     // NOTE: the language is round everything, the player among it, so that a
     // component at any depth reads it (`words/LanguageProvider.ts`); the
     // shell's own views take their words straight from the Model.

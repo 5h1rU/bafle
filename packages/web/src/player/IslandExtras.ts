@@ -6,6 +6,8 @@ import { IconButton } from "../components/Control.ts";
 import { QueueIcon } from "../components/Icon.ts";
 import { PlayerAction, PlayerMenu } from "./PlayerMenu.ts";
 import { QUEUE_COLUMN_ID, QUEUE_CONTROL_ID, nextLine } from "./Queue.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { wordsOf } from "../words/words.ts";
 
 // WHAT THE ISLAND HAS OF ITS OWN ON A DESKTOP'S SCREEN
 
@@ -52,6 +54,7 @@ export const IslandExtras = Html.component({
   model: Schema.Struct({ isMenuOpen: Schema.Boolean }),
   message: IslandExtrasMessage,
   events: IslandExtrasEvents,
+  reads: { language: SPOKEN },
   restore: false,
 }).make({
   init: () => ({ isMenuOpen: false }),
@@ -64,11 +67,12 @@ export const IslandExtras = Html.component({
     }),
   // NOTE: the control is lit while the queue is there. The column is in the
   // document only then, and a control must not name what is not there.
-  view: (h, model) =>
-    h.div.class("mr-2.5 flex flex-none items-center gap-1").children(
+  view: (h, model) => {
+    const words = wordsOf(h.reads.language);
+    return h.div.class("mr-2.5 flex flex-none items-center gap-1").children(
       IconButton(h, {
         look: "OnIsland",
-        label: "Queue",
+        label: words.queue.name,
         onPress: IslandExtrasMessage.ClickedQueue(),
       })
         .attrs({
@@ -80,9 +84,12 @@ export const IslandExtras = Html.component({
         })
         .children(
           QueueIcon(h, "size-5"),
-          h.span.attr("id", NEXT_IN_ISLAND_ID).class("sr-only").children(nextLine(h.props.next)),
+          h.span
+            .attr("id", NEXT_IN_ISLAND_ID)
+            .class("sr-only")
+            .children(nextLine(words, h.props.next)),
         ),
-      PlayerMenu(h, {
+      PlayerMenu(h, words, {
         track: h.props.current,
         place: "OnIsland",
         actions: ["OpenAlbum", "SongDetails"],
@@ -92,5 +99,6 @@ export const IslandExtras = Html.component({
         onRequestedOpen: IslandExtrasMessage.RequestedOpenMenu(),
         onRequestedClose: IslandExtrasMessage.RequestedCloseMenu(),
       }),
-    ),
+    );
+  },
 });

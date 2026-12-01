@@ -50,6 +50,9 @@ import {
   contentWords,
 } from "./leaves.ts";
 
+/** The words the leaves are drawn in but where a case says another language: English, which the markup kept is in. */
+const WORDS = wordsOf(undefined);
+
 // THE LEAF VIEWS, HELD TO THEIR MARKUP
 
 // The views with no picture of their own, each drawn for every case of
@@ -200,6 +203,7 @@ const leafView =
       case "SectionPage":
         return SectionPage(
           h,
+          WORDS,
           {
             pageId: "home-page",
             title: SECTION_TITLE,
@@ -216,6 +220,7 @@ const leafView =
       case "DetailPage":
         return DetailPage(
           h,
+          WORDS,
           {
             kind: DETAIL_KIND,
             key: "a1",
@@ -246,14 +251,14 @@ const leafView =
           NOTHING_WORDS,
         );
       case "Failure":
-        return Failure(h, {
+        return Failure(h, WORDS, {
           what: SECTION_TITLE,
           error: errorOf(leaf.error),
           place: leaf.place,
           onTryAgain: "TryAgain",
         });
       case "Notice":
-        return Notice(h, {
+        return Notice(h, WORDS, {
           notice: { isShown: leaf.isShown, reason: leaf.reason, holdsEarlier: leaf.holdsEarlier },
           onTryAgain: "TryAgain",
           onDismiss: "Dismiss",
@@ -277,7 +282,7 @@ const leafView =
           place: leaf.place,
         });
       case "Crash":
-        return Crash(h);
+        return Crash(h, WORDS);
       case "SettingsRow":
         return SettingsRow(h, wordsOf(leaf.language), {
           isOnScreen: leaf.isOnScreen,
@@ -328,7 +333,7 @@ describe("the navigation is drawn as it is kept", () => {
   for (const [name, stands] of NAVIGATIONS) {
     test(name, async () => {
       const navigation = await drawnAlone((h) =>
-        DockNavigation(h, {
+        DockNavigation(h, WORDS, {
           ...stands,
           onShowNavigation: "ShowNavigation",
           onLink: () => "ClickedLink",

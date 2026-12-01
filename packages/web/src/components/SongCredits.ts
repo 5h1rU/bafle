@@ -8,6 +8,7 @@ import { pipe } from "effect/Function";
 import * as Option from "effect/Option";
 import { formatDuration } from "../view/time.ts";
 import { Artwork } from "./Artwork.ts";
+import type { Words } from "../words/words.ts";
 
 // WHAT THE CATALOG KNOWS OF A SONG
 
@@ -33,27 +34,34 @@ const ArtistLine = <M>(h: Html.H<M>, artist: ArtistSummary) =>
 type Fact<M> = Readonly<{ term: string; detail: View.Content<M> | string }>;
 
 /** A release date as people write it: `March 12, 2001`. Nothing for a date the catalog garbled. */
-const releaseDay = <M>(h: Html.H<M>, releaseDate: string): Option.Option<View.Content<M>> =>
+const releaseDay = <M>(
+  h: Html.H<M>,
+  words: Words,
+  releaseDate: string,
+): Option.Option<View.Content<M>> =>
   pipe(
     DateTime.make(releaseDate),
-    Option.map(DateTime.formatUtc({ locale: "en-US", dateStyle: "long" })),
+    Option.map(DateTime.formatUtc({ locale: words.dates, dateStyle: "long" })),
     Option.map((written) => h.time.attr("datetime", releaseDate).children(written)),
   );
 
 /** Only what the catalog knows: a fact it lacks is left out, not shown as a blank. */
-const factsOf = <M>(h: Html.H<M>, track: Track): ReadonlyArray<Fact<M>> =>
+const factsOf = <M>(h: Html.H<M>, words: Words, track: Track): ReadonlyArray<Fact<M>> =>
   Array.getSomes([
-    Option.some<Fact<M>>({ term: "Length", detail: formatDuration(track.durationSeconds) }),
+    Option.some<Fact<M>>({
+      term: words.credits.length,
+      detail: formatDuration(track.durationSeconds),
+    }),
     pipe(
       Option.fromNullishOr(track.releaseDate),
-      Option.flatMap((releaseDate) => releaseDay(h, releaseDate)),
-      Option.map((day): Fact<M> => ({ term: "Released", detail: day })),
+      Option.flatMap((releaseDate) => releaseDay(h, words, releaseDate)),
+      Option.map((day): Fact<M> => ({ term: words.credits.released, detail: day })),
     ),
     pipe(
       Option.fromNullishOr(track.trackNumber),
       Option.map((trackNumber): Fact<M> => ({
-        term: "On the album",
-        detail: `Track ${trackNumber}`,
+        term: words.credits.onTheAlbum,
+        detail: words.credits.track(trackNumber),
       })),
     ),
   ]);
@@ -68,12 +76,12 @@ const FactLine = <M>(h: Html.H<M>, fact: Fact<M>) =>
     );
 
 /** Who is credited on the track, and what the catalog knows of it. */
-export const SongCredits = <M>(h: Html.H<M>, track: Track) => [
+export const SongCredits = <M>(h: Html.H<M>, words: Words, track: Track) => [
   h.ul
-    .attrs({ role: "list", "aria-label": "Artists" })
+    .attrs({ role: "list", "aria-label": words.credits.artists })
     .class("mt-6 flex flex-col gap-3")
     .children(track.artists.map((artist) => ArtistLine(h, artist))),
   h.dl
     .class("mt-8 flex flex-col gap-2 text-sm")
-    .children(factsOf(h, track).map((fact) => FactLine(h, fact))),
+    .children(factsOf(h, words, track).map((fact) => FactLine(h, fact))),
 ];

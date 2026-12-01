@@ -22,6 +22,7 @@ import {
 } from "./visual/catalog.ts";
 import { Answer, type CatalogScript } from "./layers.ts";
 import { type Played, played } from "./played.ts";
+import { type Words, wordsOf } from "../src/words/words.ts";
 
 // THE APP, WALKED AT RANDOM
 
@@ -247,6 +248,28 @@ const doables = (app: Played, said: Said, random: () => number): ReadonlyArray<D
   ];
 };
 
+/**
+ * Whether what is said is one of the three things the shell says of a page,
+ * in the language the app speaks, which a walk may have changed in Settings:
+ * that it is on its way, that it is on screen, or that it could not open.
+ */
+const saysOfPage = (said: string, words: Words): boolean => {
+  const NAME = "\u0000";
+  const around = (made: string): readonly [before: string, after: string] => {
+    const [before = "", after = ""] = made.split(NAME);
+    return [before, after.trim()];
+  };
+  const fits = ([before, after]: readonly [string, string]): boolean =>
+    said.startsWith(before) &&
+    said.length > before.length &&
+    (after === "" || said.indexOf(after, before.length + 1) > 0);
+  return [
+    around(words.status.loading(NAME)),
+    around(words.status.showing(NAME)),
+    around(words.status.couldNotOpen(NAME, "")),
+  ].some(fits);
+};
+
 const choose = (from: ReadonlyArray<Doable>, random: () => number): Doable => {
   let left = random() * from.reduce((sum, { weight }) => sum + weight, 0);
   for (const each of from) {
@@ -338,7 +361,7 @@ const broken = (app: Played, said: Said, before: Seen, did: Doable): ReadonlyArr
     ],
     [
       "one place says what is on screen, and always says something",
-      /^(Showing|Loading) .|could not open/.test(app.says()),
+      saysOfPage(app.says(), wordsOf(app.model().language)),
     ],
     ["the app stands", app.container.querySelector("[data-navigation]") !== null],
     [

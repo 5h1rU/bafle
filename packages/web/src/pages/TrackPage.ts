@@ -8,14 +8,14 @@ import { Pill } from "../components/Control.ts";
 import { SongCredits } from "../components/SongCredits.ts";
 import { Said } from "../components/Feedback.ts";
 import { CheckIcon, PauseIcon, PlayIcon, RetryIcon, SpinnerIcon } from "../components/Icon.ts";
-import { ACTION_LOOKS, type ActionLook } from "../components/Menu.ts";
+import { type ActionLook, actionLookOf } from "../components/Menu.ts";
 import {
   type DetailKind,
   DetailPage,
   type DetailResult,
-  GONE,
   PAGE_TITLE_CLASS,
   detailTitleOf,
+  kindOf,
   pageTitleIdOf,
 } from "../components/Page.ts";
 import { ExplicitMarker } from "../components/TrackRow.ts";
@@ -27,6 +27,8 @@ import { QueuePlace, type TrackStatus, isInPlayer, isPlayable } from "../view/tr
 import { askedUnlessRefusedAt, titleOnScreen } from "./detail.ts";
 import { ROW_EVENTS, ROW_REQUESTS, trackStatusOf } from "./rows.ts";
 import { Refusal, shownResult } from "./section.ts";
+import { Language } from "../words/languages.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // A TRACK
 
@@ -40,16 +42,11 @@ import { Refusal, shownResult } from "./section.ts";
 // it, once something else plays, are the two ways to queue the track ("How
 // it looks" 12). A press of any of them is sent to the player.
 
-const KIND: DetailKind = {
-  pageId: PAGE_IDS.Track,
-  name: "Song",
-  notAvailable: "This song is not available",
-  gone: GONE,
-};
+const kindIn = (words: Words): DetailKind => kindOf(words, "Track", PAGE_IDS.Track);
 
 /** What the page is called: the song's title once the catalog has told it. */
-export const titleOf = (track: DetailResult<Track>): string =>
-  detailTitleOf(KIND, track, (found) => found.title);
+export const titleOf = (words: Words, track: DetailResult<Track>): string =>
+  detailTitleOf(kindIn(words), track, (found) => found.title);
 
 /** The cover beside the rest where the page has the room, above it where it has not. */
 // NOTE: the room is the page's own, not the screen's (`@container` on what
@@ -70,6 +67,8 @@ const TrackPageProps = Schema.Struct({
   refusal: Refusal,
   /** Where the track has just been put in the queue from here, while the page shows it. */
   queued: Schema.NullOr(QueuePlace),
+  /** The language the app speaks: the shell's to say, as every page of one thing is told it (`DETAIL_PROPS`). */
+  language: Schema.optionalKey(Language),
 });
 
 const TrackPageMessage = UiSchema.TaggedEnum({
@@ -124,29 +123,31 @@ const summaryOf = (track: Track): TrackSummary => ({
 /** What the page's control shows: what a press will do, and a spinner while a start is slow. */
 type PlayFace = Readonly<{ words: string; icon: typeof PlayIcon; iconClass: string }>;
 
-const PLAY: PlayFace = { words: "Play", icon: PlayIcon, iconClass: "size-5" };
-const PAUSE: PlayFace = { words: "Pause", icon: PauseIcon, iconClass: "size-5" };
-
-const PLAY_FACES: Readonly<Record<TrackStatus, PlayFace>> = {
-  Elsewhere: PLAY,
-  Chosen: PLAY,
-  Paused: PLAY,
-  Stopped: PLAY,
-  Sounding: PAUSE,
-  Waiting: PAUSE,
-  Starting: {
-    words: "Starting…",
-    icon: SpinnerIcon,
-    iconClass: "size-5 animate-spin motion-reduce:animate-pulse",
-  },
-  Failed: { words: "Try again", icon: RetryIcon, iconClass: "size-5" },
+const playFaceOf = (words: Words, status: TrackStatus): PlayFace => {
+  switch (status) {
+    case "Sounding":
+    case "Waiting":
+      return { words: words.track.pause, icon: PauseIcon, iconClass: "size-5" };
+    case "Starting":
+      return {
+        words: words.track.starting,
+        icon: SpinnerIcon,
+        iconClass: "size-5 animate-spin motion-reduce:animate-pulse",
+      };
+    case "Failed":
+      return { words: words.tryAgain, icon: RetryIcon, iconClass: "size-5" };
+    default:
+      return { words: words.track.play, icon: PlayIcon, iconClass: "size-5" };
+  }
 };
+
+const QUEUE_ACTIONS = { Next: "PlayNext", Last: "AddToQueue" } as const;
 
 /** What each way to queue the track is called, as a row's menu calls it, and what it says once done. */
-const QUEUE_LOOKS: Readonly<Record<QueuePlace, ActionLook & Readonly<{ done: string }>>> = {
-  Next: { ...ACTION_LOOKS.PlayNext, done: "Plays next" },
-  Last: { ...ACTION_LOOKS.AddToQueue, done: "Added to the queue" },
-};
+const queueLookOf = (words: Words, place: QueuePlace): ActionLook & Readonly<{ done: string }> => ({
+  ...actionLookOf(words, QUEUE_ACTIONS[place]),
+  done: words.track.queued[place],
+});
 
 /**
  * One of the page's two ways to put its track in the queue: right after the
@@ -155,11 +156,12 @@ const QUEUE_LOOKS: Readonly<Record<QueuePlace, ActionLook & Readonly<{ done: str
  */
 const QueueControl = (
   h: Html.H<TrackPageMessage>,
+  words: Words,
   track: Track,
   place: QueuePlace,
   queued: QueuePlace | null,
 ) => {
-  const look = QUEUE_LOOKS[place];
+  const look = queueLookOf(words, place);
   return Pill(h, {
     look: "Outlined",
     size: "Tall",
@@ -190,13 +192,14 @@ type Playing = Readonly<{
  */
 const PlayControl = (
   h: Html.H<TrackPageMessage>,
+  words: Words,
   track: Track,
   { status, canQueue, queued }: Playing,
 ) => {
   if (!isPlayable(track)) {
-    return h.p.class("mt-6 text-sm text-muted").children("This song has no audio to play.");
+    return h.p.class("mt-6 text-sm text-muted").children(words.row.silent);
   }
-  const face = PLAY_FACES[status];
+  const face = playFaceOf(words, status);
   const isQueueOffered = canQueue && !isInPlayer(status);
 
   return h.div.class("mt-6 flex flex-wrap items-center gap-x-4 gap-y-2").children(
@@ -211,18 +214,18 @@ const PlayControl = (
         "aria-busy": status === "Starting" ? "true" : "false",
       })
       .children(face.icon(h, face.iconClass), face.words),
-    isQueueOffered ? QueueControl(h, track, "Next", queued) : undefined,
-    isQueueOffered ? QueueControl(h, track, "Last", queued) : undefined,
+    isQueueOffered ? QueueControl(h, words, track, "Next", queued) : undefined,
+    isQueueOffered ? QueueControl(h, words, track, "Last", queued) : undefined,
     status === "Failed"
-      ? h.p.key("failed").class("text-sm text-muted").children("This song could not be played.")
+      ? h.p.key("failed").class("text-sm text-muted").children(words.row.notPlayed)
       : undefined,
     // Said to assistive technology: the control's own words change, and a
     // change of name is not always read out.
-    Said(h, queued === null ? "" : `${QUEUE_LOOKS[queued].done}.`).key("said"),
+    Said(h, queued === null ? "" : `${words.track.queued[queued]}.`).key("said"),
   );
 };
 
-const Found = (h: Html.H<TrackPageMessage>, track: Track, playing: Playing) =>
+const Found = (h: Html.H<TrackPageMessage>, words: Words, track: Track, playing: Playing) =>
   h.div.class(LAYOUT_CLASS).children(
     h.div.class(COVER_COLUMN_CLASS).children(
       Cover(h, {
@@ -233,12 +236,12 @@ const Found = (h: Html.H<TrackPageMessage>, track: Track, playing: Playing) =>
     ),
     h.div.class("min-w-0").children(
       h.h1
-        .attr("id", pageTitleIdOf(KIND.pageId))
+        .attr("id", pageTitleIdOf(PAGE_IDS.Track))
         .class(PAGE_TITLE_CLASS)
-        .children(track.title, track.explicit ? ExplicitMarker(h) : undefined),
+        .children(track.title, track.explicit ? ExplicitMarker(h, words) : undefined),
       h.p.class("mt-1 text-lg text-muted").children(track.album.title),
-      PlayControl(h, track, playing),
-      SongCredits(h, track),
+      PlayControl(h, words, track, playing),
+      SongCredits(h, words, track),
     ),
   );
 
@@ -277,23 +280,34 @@ export const TrackPageNoDeps = Html.component({
       ClickedTryAgain: () => $.emit(TrackPageEvents.RequestedTryAgain()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(props.presence, titleOf(shownResult(queries.track, props.refusal))),
-  view: (h) =>
-    DetailPage(
+    titleOnScreen(
+      props.presence,
+      titleOf(wordsOf(props.language), shownResult(queries.track, props.refusal)),
+    ),
+  view: (h) => {
+    const words = wordsOf(h.props.language);
+    return DetailPage(
       h,
-      { kind: KIND, key: h.props.trackId, presence: h.props.presence, bodyClass: "@container" },
+      words,
+      {
+        kind: kindIn(words),
+        key: h.props.trackId,
+        presence: h.props.presence,
+        bodyClass: "@container",
+      },
       {
         result: shownResult(h.queries.track, h.props.refusal),
         placeholder: () => Placeholder(h),
         found: (track) =>
-          Found(h, track, {
+          Found(h, words, track, {
             status: trackStatusOf(h.reads.player, track.id),
             canQueue: h.reads.player.canQueue,
             queued: h.props.queued,
           }),
         onTryAgain: TrackPageMessage.ClickedTryAgain(),
       },
-    ),
+    );
+  },
 });
 
 /** A track's own page, with the query it watches. */

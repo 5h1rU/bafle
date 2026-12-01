@@ -8,11 +8,15 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
 import indexHtml from "../index.html?raw";
 import styles from "../src/styles.css?raw";
 import { PaintSystemBar } from "../src/App.ts";
-import { CRASH_TITLE, CrashFallback } from "../src/components/Crash.ts";
+import { CrashFallback } from "../src/components/Crash.ts";
 import { showFailedLaunch } from "../src/failedLaunch.ts";
 import { featured, fullAlbum } from "./visual/catalog.ts";
 import { Answer } from "./layers.ts";
 import { played } from "./played.ts";
+import { wordsOf } from "../src/words/words.ts";
+
+/** What the page that says the app stopped is titled, in the language a test's document speaks. */
+const CRASH_TITLE = wordsOf(undefined).crash.title;
 
 // THE PAGE THE APP IS LAUNCHED FROM
 

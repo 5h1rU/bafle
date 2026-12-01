@@ -11,11 +11,10 @@ import {
   type DetailKind,
   DetailPage,
   type DetailResult,
-  GONE,
   PAGE_SECTIONS_CLASS,
   Sections,
   detailTitleOf,
-  songCount,
+  kindOf,
 } from "../components/Page.ts";
 import { TrackSectionPlaceholder } from "../components/Placeholders.ts";
 import { TrackSection, type TrackSectionOf } from "../components/TrackList.ts";
@@ -32,6 +31,7 @@ import {
 } from "./detail.ts";
 import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult } from "./section.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // A STATION
 
@@ -44,27 +44,24 @@ import { shownResult } from "./section.ts";
 // never invalidated, so Back finds the list the listener left (navigation
 // rules 4 and 9).
 
-const KIND: DetailKind = {
-  pageId: PAGE_IDS.Station,
-  name: "Station",
-  notAvailable: "This station is not available",
-  gone: GONE,
-};
+const kindIn = (words: Words): DetailKind => kindOf(words, "Station", PAGE_IDS.Station);
 
 /** What the page is called: the station's title once the catalog has told it. */
-export const titleOf = (station: DetailResult<Station>): string =>
-  detailTitleOf(KIND, station, (found) => found.title);
+export const titleOf = (words: Words, station: DetailResult<Station>): string =>
+  detailTitleOf(kindIn(words), station, (found) => found.title);
 
 /** The page a row's list is on, which tells its menu from the same track's elsewhere. */
 const FROM = "Station";
 
+const SONGS_ID = "station-songs";
+
 /** The songs it plays now, in the order it plays them: they are what the page is. */
-const SONGS: TrackSectionOf = {
-  id: "station-songs",
-  title: "Songs",
+const songsIn = (words: Words): TrackSectionOf => ({
+  id: SONGS_ID,
+  title: words.headings.songs,
   order: "Unranked",
   spread: "Single",
-};
+});
 
 const StationPageProps = Schema.Struct({ stationId: StationId, ...DETAIL_PROPS });
 type StationPageProps = typeof StationPageProps.Type;
@@ -79,10 +76,10 @@ export const StationPageEvents = UiSchema.TaggedEnum(DETAIL_EVENTS);
  * lines for the title, what it is and the song count, then rows under the
  * list's title, which never depends on the catalog.
  */
-const Placeholder = <M>(h: Html.H<M>) =>
+const Placeholder = <M>(h: Html.H<M>, words: Words) =>
   h.div.children(
     DetailHeadPlaceholder(h, { shape: "Square", hasFacts: true }),
-    h.div.class(PAGE_SECTIONS_CLASS).children(TrackSectionPlaceholder(h, SONGS)),
+    h.div.class(PAGE_SECTIONS_CLASS).children(TrackSectionPlaceholder(h, songsIn(words))),
   );
 
 /**
@@ -91,13 +88,14 @@ const Placeholder = <M>(h: Html.H<M>) =>
  */
 const Found = (
   h: Html.H<StationPageMessage>,
+  words: Words,
   station: Station,
   props: StationPageProps,
   player: PlayerReads,
 ) =>
   h.div.children(
     DetailHead(h, {
-      kind: KIND,
+      kind: kindIn(words),
       picture: ThingHeadPicture(h, {
         kind: "Station",
         id: station.id,
@@ -105,15 +103,15 @@ const Found = (
         maybeArtwork: Option.fromNullishOr(station.picture),
       }),
       title: station.title,
-      facts: { whose: KIND.name, count: songCount(station.tracks.length) },
+      facts: { whose: words.kinds.Station.name, count: words.songCount(station.tracks.length) },
     }),
     Sections(
       h,
       [
-        TrackSection(h, SONGS, {
+        TrackSection(h, words, songsIn(words), {
           tracks: station.tracks,
           row: (row) =>
-            ListRow(h, row, {
+            ListRow(h, words, row, {
               from: FROM,
               presence: props.presence,
               rows: props.rows,
@@ -122,10 +120,10 @@ const Found = (
               messages: StationPageMessage,
             }),
           onTurn: (way) =>
-            StationPageMessage.ClickedTurnRow({ rowId: turningRowIdOf(SONGS.id), way }),
+            StationPageMessage.ClickedTurnRow({ rowId: turningRowIdOf(SONGS_ID), way }),
         }),
       ],
-      "The catalog lists no songs for this station.",
+      words.nothing.Station,
     ),
   );
 
@@ -166,18 +164,24 @@ export const StationPageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(StationPageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(props.presence, titleOf(shownResult(queries.station, props.refusal))),
-  view: (h) =>
-    DetailPage(
+    titleOnScreen(
+      props.presence,
+      titleOf(wordsOf(props.language), shownResult(queries.station, props.refusal)),
+    ),
+  view: (h) => {
+    const words = wordsOf(h.props.language);
+    return DetailPage(
       h,
-      { kind: KIND, key: h.props.stationId, presence: h.props.presence },
+      words,
+      { kind: kindIn(words), key: h.props.stationId, presence: h.props.presence },
       {
         result: shownResult(h.queries.station, h.props.refusal),
-        placeholder: () => Placeholder(h),
-        found: (station) => Found(h, station, h.props, h.reads.player),
+        placeholder: () => Placeholder(h, words),
+        found: (station) => Found(h, words, station, h.props, h.reads.player),
         onTryAgain: StationPageMessage.ClickedTryAgain(),
       },
-    ),
+    );
+  },
 });
 
 /** A station's page, with the query it watches. */

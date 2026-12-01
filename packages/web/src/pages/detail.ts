@@ -6,6 +6,7 @@ import { TurnWay } from "../turn.ts";
 import type { CatalogError } from "../catalog/CatalogError.ts";
 import { AppRoute } from "../routes.ts";
 import { Presence } from "../view/layout.ts";
+import { Language } from "../words/languages.ts";
 import { ROW_EVENTS, ROW_MESSAGES, RowsOf } from "./rows.ts";
 import { Refusal } from "./section.ts";
 
@@ -25,6 +26,13 @@ export const DETAIL_PROPS = {
   refusal: Refusal,
   /** What the shell says of the pages the rows lead to. */
   rows: RowsOf,
+  /**
+   * The language the app speaks: the shell's to say. A page of one thing is
+   * told it as a prop, where a section reads it (`SPOKEN`), since the page
+   * titles the document and a head reads nothing but its props. A page drawn
+   * by itself, a scene's, has none and speaks English.
+   */
+  language: Schema.optionalKey(Language),
 } as const;
 
 /** What a page with tiles is told of the pages they lead to, as a section is. */

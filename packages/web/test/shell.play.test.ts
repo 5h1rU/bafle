@@ -172,10 +172,52 @@ describe("the shell", () => {
         expect(document.title).toBe("Ajustes · Bafle");
         expect(document.documentElement.lang).toBe("es");
         expect(app.fakes.preferences.kept).toEqual([{ language: "es" }]);
-        // And a page drawn after it is in it too.
+        // The navigation speaks it, and so does what is said of the page.
+        const names = Array.from(app.container.querySelectorAll("nav a"), (each) =>
+          each.textContent?.trim(),
+        );
+        expect(names).toEqual(["Inicio", "Novedades", "Géneros", "Radio", "Buscar"]);
+        expect(app.find("nav")?.getAttribute("aria-label")).toBe("Principal");
+        expect(app.says()).toBe("Mostrando Ajustes");
+        // And a page drawn after it is in it too: its title, its shelves, its controls.
         yield* app.press(item("/"));
+        expect(textOf(app, "#home-page h1")).toBe("Inicio");
+        expect(
+          Array.from(app.container.querySelectorAll("#home-page h2"), (each) => each.textContent),
+        ).toEqual(["Selección editorial", "Playlists populares", "Artistas populares"]);
         expect(app.find("#home-page #settings-control")?.getAttribute("aria-label")).toBe(
           "Ajustes",
+        );
+        expect(app.says()).toBe("Mostrando Inicio");
+        expect(document.title).toBe("Inicio · Bafle");
+        // What the catalog says stays the catalog's: an album's title is not the app's to translate.
+        expect(textOf(app, "#home-page")).toContain(featured.albums[0]?.title);
+      }),
+    ));
+
+  test("in the language chosen, a page that could not be asked says so, a row names its control, and the player says what plays", () =>
+    played("/settings", { NewMusic: [Answer.unavailable, Answer.value(trending)] }, (app) =>
+      Effect.gen(function* () {
+        yield* Effect.addFinalizer(() => Effect.sync(() => (document.documentElement.lang = "en")));
+        yield* choose(app, "Español");
+        yield* app.press(item("/new"));
+        expect(textOf(app, "#new-page [role=alert]")).toBe(
+          "No se pudo cargar Novedades.El catálogo de música no responde en este momento.",
+        );
+        yield* app.press("#new-page [role=alert] ~ button");
+        const row = app.find(`#new-page [data-track="${firstTrack.id}"] [data-row-play]`);
+        expect(row?.getAttribute("aria-label")).toBe(
+          `Reproducir: ${firstTrack.title} de ${firstTrack.artist.name}, 3:00`,
+        );
+        expect(
+          app
+            .find(`#new-page [data-track="${firstTrack.id}"] [aria-haspopup="menu"]`)
+            ?.getAttribute("aria-label"),
+        ).toBe(`Más: ${firstTrack.title}`);
+        yield* app.press(`#new-page [data-track="${firstTrack.id}"] [data-row-play]`);
+        expect(app.find("#player")?.getAttribute("aria-label")).toBe("Reproductor");
+        expect(app.find("#player a")?.getAttribute("aria-label")).toBe(
+          `Abrir el reproductor: ${firstTrack.title} de ${firstTrack.artist.name}`,
         );
       }),
     ));

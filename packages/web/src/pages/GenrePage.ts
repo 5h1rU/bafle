@@ -12,10 +12,10 @@ import {
   type DetailKind,
   DetailPage,
   type DetailResult,
-  GONE,
   PAGE_SECTIONS_CLASS,
   Sections,
   detailTitleOf,
+  kindOf,
 } from "../components/Page.ts";
 import { ShelfPlaceholder, TrackSectionPlaceholder } from "../components/Placeholders.ts";
 import { Shelf } from "../components/Shelf.ts";
@@ -36,6 +36,7 @@ import {
 } from "./detail.ts";
 import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult, tileStateOf } from "./section.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // A GENRE
 
@@ -43,31 +44,24 @@ import { shownResult, tileStateOf } from "./section.ts";
 // and shelves of its albums, its artists and its playlists. A component that
 // watches its own query entry (`GenreDetail`).
 
-const KIND: DetailKind = {
-  pageId: PAGE_IDS.Genre,
-  name: "Genre",
-  notAvailable: "This genre is not available",
-  gone: GONE,
-};
+const kindIn = (words: Words): DetailKind => kindOf(words, "Genre", PAGE_IDS.Genre);
 
 /** What the page is called: the genre's name once the catalog has told it. */
-export const titleOf = (genre: DetailResult<Genre>): string =>
-  detailTitleOf(KIND, genre, (found) => found.name);
-
-const TOP_ALBUMS = "Top albums";
-const TOP_ARTISTS = "Top artists";
-const TOP_PLAYLISTS = "Top playlists";
+export const titleOf = (words: Words, genre: DetailResult<Genre>): string =>
+  detailTitleOf(kindIn(words), genre, (found) => found.name);
 
 /** The page a row's list is on, which tells its menu from the same track's elsewhere. */
 const FROM = "Genre";
 
+const TOP_SONGS_ID = "genre-top-songs";
+
 /** What is played most in the genre, in order: a chart, laid out as every chart is. */
-const TOP_SONGS: TrackSectionOf = {
-  id: "genre-top-songs",
-  title: "Top songs",
+const topSongsIn = (words: Words): TrackSectionOf => ({
+  id: TOP_SONGS_ID,
+  title: words.headings.topSongs,
   order: "Ranked",
   spread: "Columns",
-};
+});
 
 const GenrePageProps = Schema.Struct({ genreId: GenreId, ...DETAIL_PROPS, ...TILE_PROPS });
 type GenrePageProps = typeof GenrePageProps.Type;
@@ -82,16 +76,16 @@ export const GenrePageEvents = UiSchema.TaggedEnum(DETAIL_EVENTS);
  * a line for the name, then rows and tiles under the titles of the list and
  * the shelves, which never depend on the catalog.
  */
-const Placeholder = <M>(h: Html.H<M>) =>
+const Placeholder = <M>(h: Html.H<M>, words: Words) =>
   h.div.children(
     DetailHeadPlaceholder(h, { shape: "Square", hasFacts: false }),
     h.div
       .class(PAGE_SECTIONS_CLASS)
       .children(
-        TrackSectionPlaceholder(h, TOP_SONGS),
-        ShelfPlaceholder(h, TOP_ALBUMS, "Square"),
-        ShelfPlaceholder(h, TOP_ARTISTS, "Round"),
-        ShelfPlaceholder(h, TOP_PLAYLISTS, "Square"),
+        TrackSectionPlaceholder(h, topSongsIn(words)),
+        ShelfPlaceholder(h, words.headings.topAlbums, "Square"),
+        ShelfPlaceholder(h, words.headings.topArtists, "Round"),
+        ShelfPlaceholder(h, words.headings.topPlaylists, "Square"),
       ),
   );
 
@@ -110,6 +104,7 @@ const onLink = (route: AppRoute): GenrePageMessage => GenrePageMessage.ClickedLi
  */
 const Found = (
   h: Html.H<GenrePageMessage>,
+  words: Words,
   genre: Genre,
   props: GenrePageProps,
   player: PlayerReads,
@@ -117,7 +112,7 @@ const Found = (
   const state = tileStateOf(props.opening, props.failed);
   return h.div.children(
     DetailHead(h, {
-      kind: KIND,
+      kind: kindIn(words),
       picture: ThingHeadPicture(h, {
         kind: "Genre",
         id: genre.id,
@@ -129,10 +124,10 @@ const Found = (
     Sections(
       h,
       [
-        TrackSection(h, TOP_SONGS, {
+        TrackSection(h, words, topSongsIn(words), {
           tracks: genre.topTracks,
           row: (row) =>
-            ListRow(h, row, {
+            ListRow(h, words, row, {
               from: FROM,
               presence: props.presence,
               rows: props.rows,
@@ -140,11 +135,11 @@ const Found = (
               tracks: genre.topTracks,
               messages: GenrePageMessage,
             }),
-          onTurn: onTurnOf(TOP_SONGS.id),
+          onTurn: onTurnOf(TOP_SONGS_ID),
         }),
-        Shelf(h, {
+        Shelf(h, words, {
           id: "genre-top-albums",
-          title: TOP_ALBUMS,
+          title: words.headings.topAlbums,
           shape: "Square",
           tiles: genre.albums.map(
             albumTile((albumId) => state(AppRoute.Album({ params: { albumId } })), props.presence),
@@ -154,12 +149,13 @@ const Found = (
           onTurn: onTurnOf("genre-top-albums"),
           onLink,
         }),
-        Shelf(h, {
+        Shelf(h, words, {
           id: "genre-top-artists",
-          title: TOP_ARTISTS,
+          title: words.headings.topArtists,
           shape: "Round",
           tiles: genre.artists.map(
             artistTile(
+              words,
               (artistId) => state(AppRoute.Artist({ params: { artistId } })),
               props.presence,
             ),
@@ -169,9 +165,9 @@ const Found = (
           onTurn: onTurnOf("genre-top-artists"),
           onLink,
         }),
-        Shelf(h, {
+        Shelf(h, words, {
           id: "genre-top-playlists",
-          title: TOP_PLAYLISTS,
+          title: words.headings.topPlaylists,
           shape: "Square",
           tiles: genre.playlists.map(
             playlistTile(
@@ -185,7 +181,7 @@ const Found = (
           onLink,
         }),
       ],
-      "The catalog lists nothing popular in this genre right now.",
+      words.nothing.Genre,
     ),
   );
 };
@@ -227,18 +223,24 @@ export const GenrePageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(GenrePageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(props.presence, titleOf(shownResult(queries.genre, props.refusal))),
-  view: (h) =>
-    DetailPage(
+    titleOnScreen(
+      props.presence,
+      titleOf(wordsOf(props.language), shownResult(queries.genre, props.refusal)),
+    ),
+  view: (h) => {
+    const words = wordsOf(h.props.language);
+    return DetailPage(
       h,
-      { kind: KIND, key: h.props.genreId, presence: h.props.presence },
+      words,
+      { kind: kindIn(words), key: h.props.genreId, presence: h.props.presence },
       {
         result: shownResult(h.queries.genre, h.props.refusal),
-        placeholder: () => Placeholder(h),
-        found: (genre) => Found(h, genre, h.props, h.reads.player),
+        placeholder: () => Placeholder(h, words),
+        found: (genre) => Found(h, words, genre, h.props, h.reads.player),
         onTryAgain: GenrePageMessage.ClickedTryAgain(),
       },
-    ),
+    );
+  },
 });
 
 /** A genre's page, with the query it watches. */

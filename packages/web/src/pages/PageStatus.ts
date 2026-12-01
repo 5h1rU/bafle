@@ -16,6 +16,8 @@ import * as Genre from "./GenrePage.ts";
 import * as Playlist from "./PlaylistPage.ts";
 import * as Station from "./StationPage.ts";
 import * as Track from "./TrackPage.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { wordsOf } from "../words/words.ts";
 
 // WHAT IS SAID OF THE PAGE ON SCREEN
 
@@ -68,27 +70,29 @@ const PageStatusNoDeps = Html.component({
       args: ({ props: { shown } }) => (shown?._tag === "Station" ? shown.params : undefined),
     },
   },
+  reads: { language: SPOKEN },
   restore: false,
 }).make({
   init: () => ({}),
   update: ($) => $.model,
   view: (h) => {
     const { queries } = h;
-    const { shown, words } = h.props;
-    if (shown === null) return Said(h, words);
+    const { shown, words: said } = h.props;
+    const words = wordsOf(h.reads.language);
+    if (shown === null) return Said(h, said);
     const title = AppRoute.matchOrElse(
       shown,
       {
-        Track: () => Track.titleOf(queries.track),
-        Album: () => Album.titleOf(queries.album),
-        Artist: () => Artist.titleOf(queries.artist),
-        Playlist: () => Playlist.titleOf(queries.playlist),
-        Genre: () => Genre.titleOf(queries.genre),
-        Station: () => Station.titleOf(queries.station),
+        Track: () => Track.titleOf(words, queries.track),
+        Album: () => Album.titleOf(words, queries.album),
+        Artist: () => Artist.titleOf(words, queries.artist),
+        Playlist: () => Playlist.titleOf(words, queries.playlist),
+        Genre: () => Genre.titleOf(words, queries.genre),
+        Station: () => Station.titleOf(words, queries.station),
       },
       () => undefined,
     );
-    return Said(h, title === undefined ? words : `Showing ${title}`);
+    return Said(h, title === undefined ? said : words.status.showing(title));
   },
 });
 

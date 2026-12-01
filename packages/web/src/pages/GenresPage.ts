@@ -10,6 +10,8 @@ import { GenreList } from "../queries/GenreList.ts";
 import { AppRoute } from "../routes.ts";
 import { PAGE_IDS } from "../view/documentIds.ts";
 import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./section.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // GENRES
 
@@ -19,7 +21,6 @@ import { SECTION_PROPS, askedUnlessRefused, shownResult, tileStateOf } from "./s
 // for it.
 
 const PAGE_ID = PAGE_IDS.Genres;
-const TITLE = "Genres";
 
 const GenresPageProps = Schema.Struct(SECTION_PROPS);
 
@@ -44,19 +45,20 @@ const onLink = (route: AppRoute): GenresPageMessage => GenresPageMessage.Clicked
  */
 const Grid = (
   h: Html.H<GenresPageMessage>,
+  words: Words,
   all: MusicGenres,
   props: typeof GenresPageProps.Type,
 ) => {
   const state = tileStateOf(props.opening, props.failed);
   return (
-    TileGrid(h, {
+    TileGrid(h, words, {
       labelledBy: pageTitleIdOf(PAGE_ID),
       shape: "Square",
       tiles: all.genres.map(
         genreTile((genreId) => state(AppRoute.Genre({ params: { genreId } })), props.presence),
       ),
       onLink,
-    }) ?? h.p.class(QUIET_LINE_CLASS).children("The catalog lists no genres right now.")
+    }) ?? h.p.class(QUIET_LINE_CLASS).children(words.nothing.Genres)
   );
 };
 
@@ -66,6 +68,7 @@ export const GenresPageNoDeps = Html.component({
   model: Schema.Struct({}),
   message: GenresPageMessage,
   events: GenresPageEvents,
+  reads: { language: SPOKEN },
   queries: { genres: { query: GenreList, args: askedUnlessRefused } },
   restore: false,
 }).make({
@@ -75,18 +78,21 @@ export const GenresPageNoDeps = Html.component({
       ClickedLink: ({ route }) => $.emit(GenresPageEvents.RequestedPage({ route })),
       ClickedTryAgain: () => $.emit(GenresPageEvents.RequestedTryAgain()),
     }),
-  view: (h) =>
-    SectionPage(
+  view: (h) => {
+    const words = wordsOf(h.reads.language);
+    return SectionPage(
       h,
-      { pageId: PAGE_ID, title: TITLE, presence: h.props.presence },
+      words,
+      { pageId: PAGE_ID, title: words.pages.Genres, presence: h.props.presence },
       {
         result: shownResult(h.queries.genres, h.props.refusal),
         // Blocks where the tiles will be, in the grid they will stand in.
         placeholder: () => TileGridPlaceholder(h, "Square"),
-        content: (all) => Grid(h, all, h.props),
+        content: (all) => Grid(h, words, all, h.props),
         onTryAgain: GenresPageMessage.ClickedTryAgain(),
       },
-    ),
+    );
+  },
 });
 
 /** Genres, with the query it watches. */

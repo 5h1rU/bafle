@@ -37,6 +37,16 @@ export const languageAmong = (asked: ReadonlyArray<string>): Language =>
 
 // THE DOCUMENT
 
+/**
+ * The language the document says it is in, for a page with no Model to read
+ * one from: the one that says the app stopped, when the shell itself failed
+ * or could not start.
+ */
+export const saidLanguage = (): Language => {
+  const said = document.documentElement.lang;
+  return isLanguage(said) ? said : DEFAULT_LANGUAGE;
+};
+
 /** Says on the document which language it is in, for whatever reads it aloud or offers to translate it. */
 export const sayLanguage = (language: Language): void => {
   document.documentElement.lang = language;

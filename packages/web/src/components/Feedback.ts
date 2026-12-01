@@ -1,16 +1,11 @@
 import type { Html } from "@effect/ui/html";
-import * as Match from "effect/Match";
 import type { CatalogError } from "../catalog/CatalogError.ts";
+import type { Words } from "../words/words.ts";
 
 // WHAT IS SAID OF WHAT WENT WRONG
 
 /** Why the catalog could not be asked, in the listener's words. */
-export const reason = (error: CatalogError): string =>
-  Match.value(error).pipe(
-    Match.tag("CatalogUnavailable", () => "The music catalog is not answering right now."),
-    Match.tag("Unreachable", () => "Bafle could not be reached. Check your connection."),
-    Match.exhaustive,
-  );
+export const reason = (words: Words, error: CatalogError): string => words.failure[error._tag];
 
 /**
  * Words for whoever cannot see what changed: said politely when they change,

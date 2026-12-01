@@ -16,7 +16,7 @@ import type { Scenario, Step } from "./scenarios.ts";
 import { App, type AppModel } from "../../src/App.ts";
 import { CrashFallback } from "../../src/components/Crash.ts";
 import { MEASURES_AFTER } from "../../src/components/Marquee.ts";
-import { ACTION_LOOKS } from "../../src/components/Menu.ts";
+import { wordsOf } from "../../src/words/words.ts";
 import { QUEUE_PANEL_ID } from "../../src/player/Deck.ts";
 import { QUEUE_CONTROL_ID } from "../../src/player/Queue.ts";
 import { AppRoute } from "../../src/routes.ts";
@@ -377,7 +377,7 @@ const take = async (step: Step, { container, fakes, model }: Drawn): Promise<voi
     case "ChoseFromPlayerMenu":
       press("#player-more-button");
       await cameToRest(model, container);
-      chooseItem(ACTION_LOOKS[step.action].label);
+      chooseItem(wordsOf(undefined).actions[step.action]);
       return;
     case "EngineSaid": {
       const { durationSeconds, ...said } = step.said;

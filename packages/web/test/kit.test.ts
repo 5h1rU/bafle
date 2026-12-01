@@ -13,6 +13,7 @@ import { AT_REST, type RowSays } from "../src/components/TrackRow.ts";
 import { firstTrack } from "./visual/catalog.ts";
 
 import "../src/styles.css";
+import { wordsOf } from "../src/words/words.ts";
 
 // THE KIT'S PIECES, IN THE DOCUMENT
 
@@ -62,7 +63,7 @@ const Host = Html.component({
     h.div.class("font-sans text-ink").children(
       h.div.class("flex w-80 items-center").children(
         h.span.class("flex-1").children(firstTrack.title),
-        RowMenu(h, {
+        RowMenu(h, wordsOf(undefined), {
           track: firstTrack,
           says: h.props.songOpening ? OPENING_SONG : SAYS,
           from: "New",

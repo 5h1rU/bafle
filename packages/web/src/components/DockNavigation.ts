@@ -4,6 +4,7 @@ import { NAVIGATION_ID } from "../view/documentIds.ts";
 import { AppLink } from "./AppLink.ts";
 import { PressButton } from "./Control.ts";
 import { BREATHES_CLASS, GenresIcon, HomeIcon, NewIcon, RadioIcon, SearchIcon } from "./Icon.ts";
+import type { Words } from "../words/words.ts";
 
 // THE NAVIGATION
 
@@ -235,7 +236,7 @@ const iconPlaceOf = (destination: Destination, isInCircle: boolean): IconPlace =
  * a destination loads, the listener is still where they were, and the item
  * they chose is the one marked busy.
  */
-const Item = <M>(h: Html.H<M>, dock: DockOf<M>, destination: Destination) => {
+const Item = <M>(h: Html.H<M>, words: Words, dock: DockOf<M>, destination: Destination) => {
   const isCurrent = dock.onScreen === destination;
   const loading = isLoading(dock, destination);
   const isInCircle = destination === dock.inCircle;
@@ -277,7 +278,7 @@ const Item = <M>(h: Html.H<M>, dock: DockOf<M>, destination: Destination) => {
                 ? "max-md:sr-only md:text-sm md:font-medium"
                 : MENU_NAME_CLASS,
             )
-            .children(destination),
+            .children(words.pages[destination]),
         ),
     );
 };
@@ -321,13 +322,16 @@ const MenuSurface = <M>(h: Html.H<M>, dock: DockOf<M>) => {
  * too, as its item in the menu would, so it is not a press to open the menu
  * and another to leave Search. The control says where it leads.
  */
-const ShowNavigation = <M>(h: Html.H<M>, dock: DockOf<M>) =>
+const ShowNavigation = <M>(h: Html.H<M>, words: Words, dock: DockOf<M>) =>
   PressButton(h, dock.onShowNavigation)
     .attrs(
       dock.onScreen === "Search"
-        ? { "aria-label": `Go to ${dock.inCircle}`, "data-section": dock.inCircle }
+        ? {
+            "aria-label": words.navigation.goTo(words.pages[dock.inCircle]),
+            "data-section": dock.inCircle,
+          }
         : {
-            "aria-label": "Show navigation",
+            "aria-label": words.navigation.show,
             "aria-expanded": "false",
             "data-section": dock.inCircle,
           },
@@ -335,15 +339,15 @@ const ShowNavigation = <M>(h: Html.H<M>, dock: DockOf<M>) =>
     .class(SHOW_NAVIGATION_CLASS);
 
 /** The navigation: its surface, its items, and the control over the circle. */
-export const DockNavigation = <M>(h: Html.H<M>, dock: DockOf<M>) =>
+export const DockNavigation = <M>(h: Html.H<M>, words: Words, dock: DockOf<M>) =>
   h.nav
-    .attrs({ "aria-label": "Main", id: NAVIGATION_ID })
+    .attrs({ "aria-label": words.navigation.name, id: NAVIGATION_ID })
     .class("relative max-md:h-14")
     .children(
       MenuSurface(h, dock),
       h.ul
         .attr("role", "list")
         .class("relative flex h-full md:flex-col md:gap-1")
-        .children(DESTINATIONS.map((destination) => Item(h, dock, destination))),
-      ShowNavigation(h, dock),
+        .children(DESTINATIONS.map((destination) => Item(h, words, dock, destination))),
+      ShowNavigation(h, words, dock),
     );

@@ -13,6 +13,7 @@ import { PressButton } from "./Control.ts";
 import { Said, reason } from "./Feedback.ts";
 import { AlertIcon, CheckIcon, MoreIcon, SpinnerIcon } from "./Icon.ts";
 import { Record, type RecordState, SLEEVE_CLASSES } from "./Record.ts";
+import type { Words } from "../words/words.ts";
 
 // A ROW OF SONGS
 
@@ -108,7 +109,7 @@ export const ROW_TOUCH_CLASS = "touch-manipulation [-webkit-touch-callout:none]"
 const THUMBNAIL_CLASS = "w-11 shrink-0 relative";
 
 /** That a track is explicit: a mark beside its title, and the word for whoever cannot see it. */
-export const ExplicitMarker = <M>(h: Html.H<M>) =>
+export const ExplicitMarker = <M>(h: Html.H<M>, words: Words) =>
   h.span
     .class("ml-2 inline-flex shrink-0 items-center")
     .children(
@@ -116,7 +117,7 @@ export const ExplicitMarker = <M>(h: Html.H<M>) =>
         .attr("aria-hidden", "true")
         .class("rounded-sm bg-muted px-1 text-10 leading-4 font-bold text-canvas")
         .children("E"),
-      h.span.class("sr-only").children("Explicit"),
+      h.span.class("sr-only").children(words.row.explicit),
     );
 
 // WHAT A ROW HAS TO SAY OF THE PAGES IT LEADS TO
@@ -397,7 +398,7 @@ const Thumbnail = <M>(h: Html.H<M>, row: TrackRowOf, says: RowSays) => {
  * to play says so where its length would be, and is drawn fainter: a length
  * is of no use for what cannot be played, and the row stays two lines.
  */
-const RowContent = <M>(h: Html.H<M>, row: TrackRowOf, says: RowSays) => {
+const RowContent = <M>(h: Html.H<M>, words: Words, row: TrackRowOf, says: RowSays) => {
   const { track, lead } = row;
   return [
     Option.match(row.maybePosition, {
@@ -421,7 +422,7 @@ const RowContent = <M>(h: Html.H<M>, row: TrackRowOf, says: RowSays) => {
           .class(TITLE_CLASSES[titleLookOf(track, says.status)])
           .children(
             h.span.class("truncate").children(track.title),
-            track.explicit ? ExplicitMarker(h) : undefined,
+            track.explicit ? ExplicitMarker(h, words) : undefined,
           ),
         says.albumArtistId === track.artist.id
           ? undefined
@@ -434,7 +435,7 @@ const RowContent = <M>(h: Html.H<M>, row: TrackRowOf, says: RowSays) => {
       : h.span
           .attr("data-silent", "")
           .class("shrink-0 text-xs font-medium text-muted")
-          .children("No audio"),
+          .children(words.row.noAudio),
   ];
 };
 
@@ -443,8 +444,14 @@ const RowContent = <M>(h: Html.H<M>, row: TrackRowOf, says: RowSays) => {
  * it carries all of it: what a press does, the track, whether it is
  * explicit, who it is by and how long it is.
  */
-const rowLabel = (track: TrackSummary, status: TrackStatus): string =>
-  `${status === "Sounding" || status === "Waiting" ? "Pause" : "Play"}: ${track.title}${track.explicit ? ", explicit," : ""} by ${track.artist.name}, ${formatDuration(track.durationSeconds)}`;
+const rowLabel = (words: Words, track: TrackSummary, status: TrackStatus): string =>
+  words.row.label({
+    isSounding: status === "Sounding" || status === "Waiting",
+    title: track.title,
+    isExplicit: track.explicit,
+    artist: track.artist.name,
+    length: formatDuration(track.durationSeconds),
+  });
 
 /**
  * Pressing a row plays its track, and the whole row but its last control is
@@ -453,60 +460,51 @@ const rowLabel = (track: TrackSummary, status: TrackStatus): string =>
  * colour of its own: a press, or a pointer over it, lights the whole row,
  * the last control's place included, so the row answers as one piece.
  */
-const PlayRow = <M>(h: Html.H<M>, row: TrackRowOf, says: RowSays, onPlay: M) =>
+const PlayRow = <M>(h: Html.H<M>, words: Words, row: TrackRowOf, says: RowSays, onPlay: M) =>
   PressButton(h, onPlay)
     .attrs({
-      "aria-label": rowLabel(row.track, says.status),
+      "aria-label": rowLabel(words, row.track, says.status),
       ...(isInPlayer(says.status) ? { "aria-current": "true" } : {}),
       "aria-busy": says.status === "Starting" ? "true" : "false",
       ...ROW_PLAY_ATTRIBUTES,
     })
     .class(ROW_PLAY_CLASS, ROW_TOUCH_CLASS, ROW_DENSITY_CLASS[row.lead])
-    .children(RowContent(h, row, says));
+    .children(RowContent(h, words, row, says));
 
 /** A track with nothing to play: the row is there to be read, and is not a control. */
-const SilentRow = <M>(h: Html.H<M>, row: TrackRowOf, says: RowSays) =>
+const SilentRow = <M>(h: Html.H<M>, words: Words, row: TrackRowOf, says: RowSays) =>
   h.div
     .class(ROW_BODY_CLASS, ROW_DENSITY_CLASS[row.lead])
-    .children(RowContent(h, row, { ...says, status: "Elsewhere" }));
+    .children(RowContent(h, words, row, { ...says, status: "Elsewhere" }));
 
 /**
  * What a row has to say in words, for assistive technology: what is shown of
  * it is a mark, a spinner or a tick in the row itself, and the words of it
  * are in the row's menu.
  */
-const sentences = (track: TrackSummary, says: RowSays): ReadonlyArray<string> =>
+const sentences = (words: Words, track: TrackSummary, says: RowSays): ReadonlyArray<string> =>
   Array.getSomes([
-    Option.liftPredicate("This song has no audio to play.", () => !isPlayable(track)),
-    Option.liftPredicate("This song could not be played.", () => says.status === "Failed"),
-    pageSentence(says.pages.song, {
-      opening: "Opening…",
-      failed: "This song could not be opened.",
-      notAvailable: "This song is not available.",
-    }),
-    pageSentence(says.pages.album, {
-      opening: "Opening the album…",
-      failed: "This album could not be opened.",
-      notAvailable: "This album is not available.",
-    }),
-    Option.map(says.maybeQueued, (place) =>
-      place === "Next" ? "Plays next." : "Added to the queue.",
-    ),
+    Option.liftPredicate(words.row.silent, () => !isPlayable(track)),
+    Option.liftPredicate(words.row.notPlayed, () => says.status === "Failed"),
+    pageSentence(words, says.pages.song, words.row.song),
+    pageSentence(words, says.pages.album, words.row.album),
+    Option.map(says.maybeQueued, (place) => words.row.queued[place]),
   ]);
 
 const pageSentence = (
+  words: Words,
   page: RowPage,
-  words: Readonly<{ opening: string; failed: string; notAvailable: string }>,
+  of: Readonly<{ opening: string; failed: string; notAvailable: string }>,
 ): Option.Option<string> => {
   switch (page._tag) {
     case "Openable":
       return Option.none();
     case "Opening":
-      return Option.some(words.opening);
+      return Option.some(of.opening);
     case "Failed":
-      return Option.some(`${words.failed} ${reason(page.error)}`);
+      return Option.some(`${of.failed} ${reason(words, page.error)}`);
     case "NotAvailable":
-      return Option.some(words.notAvailable);
+      return Option.some(of.notAvailable);
   }
 };
 
@@ -524,6 +522,7 @@ const pageSentence = (
  */
 export const TrackRow = <M, C extends View.Children<M>>(
   h: Html.H<M>,
+  words: Words,
   options: Readonly<{
     row: TrackRowOf;
     says: RowSays;
@@ -549,10 +548,12 @@ export const TrackRow = <M, C extends View.Children<M>>(
         })
         .class(ROW_SURFACE_CLASSES.OnPage[held], ROW_SURFACE_HEIGHT_CLASS[row.lead])
         .children(
-          isPlayable(track) ? PlayRow(h, row, says, options.onPlay) : SilentRow(h, row, says),
+          isPlayable(track)
+            ? PlayRow(h, words, row, says, options.onPlay)
+            : SilentRow(h, words, row, says),
           options.menuControl,
         ),
-      Said(h, Array.join(sentences(track, says), " ")),
+      Said(h, Array.join(sentences(words, track, says), " ")),
     );
 };
 

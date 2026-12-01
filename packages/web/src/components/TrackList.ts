@@ -8,6 +8,7 @@ import { SECTION_HEADING_CLASS } from "../view/layout.ts";
 import type { PictureLoading } from "./Artwork.ts";
 import type { RowLead, TrackRowOf } from "./TrackRow.ts";
 import { Turning, turningRowIdOf } from "./Turning.ts";
+import type { Words } from "../words/words.ts";
 
 // A LIST OF SONGS
 
@@ -141,7 +142,7 @@ type Listed<M> = Readonly<{
  * album's, whose list is what the page is). Each row plays its track, and
  * the list is then the queue.
  */
-export const TrackList = <M>(h: Html.H<M>, list: TrackListOf, listed: Listed<M>) => {
+export const TrackList = <M>(h: Html.H<M>, words: Words, list: TrackListOf, listed: Listed<M>) => {
   const { labelledBy, order, spread, lead = "Cover" } = list;
   const { tracks } = listed;
   const rowsInColumn = rowsInColumnOf(tracks.length);
@@ -164,7 +165,7 @@ export const TrackList = <M>(h: Html.H<M>, list: TrackListOf, listed: Listed<M>)
   // NOTE: a list in columns goes on sideways, so where there is a pointer
   // it is turned by its two arrows, as a shelf is.
   return spread === "Columns"
-    ? Turning(h, {
+    ? Turning(h, words, {
         headingId: labelledBy,
         of: "Rows",
         onTurn: listed.onTurn,
@@ -181,7 +182,12 @@ export const TrackList = <M>(h: Html.H<M>, list: TrackListOf, listed: Listed<M>)
 };
 
 /** A titled list of tracks, or nothing when there are none: a title over no rows says less than no title. */
-export const TrackSection = <M>(h: Html.H<M>, section: TrackSectionOf, listed: Listed<M>) =>
+export const TrackSection = <M>(
+  h: Html.H<M>,
+  words: Words,
+  section: TrackSectionOf,
+  listed: Listed<M>,
+) =>
   listed.tracks.length === 0
     ? undefined
     : h.section
@@ -190,6 +196,7 @@ export const TrackSection = <M>(h: Html.H<M>, section: TrackSectionOf, listed: L
           h.h2.attr("id", section.id).class(SECTION_HEADING_CLASS).children(section.title),
           TrackList(
             h,
+            words,
             { labelledBy: section.id, order: section.order, spread: section.spread },
             listed,
           ),

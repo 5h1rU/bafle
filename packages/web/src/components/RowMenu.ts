@@ -6,13 +6,13 @@ import { type TrackStatus, isInPlayer, isPlayable } from "../view/track.ts";
 import { reason } from "./Feedback.ts";
 import { AlertIcon, RetryIcon, SpinnerIcon } from "./Icon.ts";
 import {
-  ACTION_LOOKS,
   MENU_BACKDROP_CLASS,
   MENU_CLASS,
   MENU_ITEM_CLASS,
   MENU_PLACE,
   MENU_POSITIONER_CLASS,
   MenuItemContent,
+  actionLookOf,
 } from "./Menu.ts";
 import { iconControlClass } from "./Control.ts";
 import {
@@ -23,6 +23,7 @@ import {
   hasSomethingAmiss,
   isOpening,
 } from "./TrackRow.ts";
+import type { Words } from "../words/words.ts";
 
 // THE MENU AT THE END OF A ROW
 
@@ -108,8 +109,8 @@ const SPINNING_ITEM_ICON_CLASS =
  * open the menu a second time to do that. A page the catalog does not have
  * is listed as not available, and is not to be pressed.
  */
-const ItemContent = <M>(h: Html.H<M>, action: RowAction, pages: RowPages) => {
-  const look = ACTION_LOOKS[action];
+const ItemContent = <M>(h: Html.H<M>, words: Words, action: RowAction, pages: RowPages) => {
+  const look = actionLookOf(words, action);
   const page = pageOf(action, pages);
   switch (page._tag) {
     case "Openable":
@@ -119,7 +120,7 @@ const ItemContent = <M>(h: Html.H<M>, action: RowAction, pages: RowPages) => {
         .attr("data-item-state", "not-available")
         .class("contents text-muted")
         .children(
-          ItemWithNote(h, look.label, "Not available", "text-sm text-danger"),
+          ItemWithNote(h, look.label, words.menu.notAvailable, "text-sm text-danger"),
           AlertIcon(h, "size-5 shrink-0 text-danger"),
         );
     case "Opening":
@@ -132,7 +133,12 @@ const ItemContent = <M>(h: Html.H<M>, action: RowAction, pages: RowPages) => {
         .attr("data-item-state", "failed")
         .class("contents text-danger")
         .children(
-          ItemWithNote(h, look.label, `${reason(page.error)} Tap to try again.`, "text-sm"),
+          ItemWithNote(
+            h,
+            look.label,
+            words.menu.tapToTryAgain(reason(words, page.error)),
+            "text-sm",
+          ),
           RetryIcon(h, "size-5 shrink-0"),
         );
   }
@@ -155,6 +161,7 @@ const ItemContent = <M>(h: Html.H<M>, action: RowAction, pages: RowPages) => {
  */
 export const RowMenu = <M>(
   h: Html.H<M>,
+  words: Words,
   options: Readonly<{
     track: TrackSummary;
     says: RowSays;
@@ -182,7 +189,7 @@ export const RowMenu = <M>(
       modal: false,
       items: actions.map((action) => ({
         value: action,
-        label: ACTION_LOOKS[action].label,
+        label: words.actions[action],
         disabled: pageOf(action, says.pages)._tag === "NotAvailable",
       })),
       ...MENU_PLACE,
@@ -202,7 +209,7 @@ export const RowMenu = <M>(
             element: h.button
               .attrs({
                 id: `${menuId}-button`,
-                "aria-label": `More: ${track.title}`,
+                "aria-label": words.menu.more(track.title),
                 [`data-${TRACK_ROW_ATTRIBUTE}`]: track.id,
                 "aria-busy": isOpening(says.pages) ? "true" : "false",
                 ...(hasSomethingAmiss(says.pages) ? { "data-amiss": "" } : {}),
@@ -230,7 +237,7 @@ export const RowMenu = <M>(
                           closeOnClick: CLOSES_ON_CHOICE[action],
                         })
                         .class(MENU_ITEM_CLASS)
-                        .children(ItemContent(h, action, says.pages)),
+                        .children(ItemContent(h, words, action, says.pages)),
                     ),
                   ),
               )

@@ -1,6 +1,7 @@
 import type { Html } from "@effect/ui/html";
 import { IconButton, Pill, iconControlClass, pillClass } from "./Control.ts";
 import { CloseIcon } from "./Icon.ts";
+import type { Words } from "../words/words.ts";
 
 // THE NOTICE OVER THE PAGE
 
@@ -25,13 +26,6 @@ export type NoticeOf = Readonly<{
   holdsEarlier: boolean;
 }>;
 
-/** Why a page shows what it loaded earlier, in a few words: there is little room over a page. */
-const STALE_REASONS: Readonly<Record<NoticeReason, string>> = {
-  CatalogUnavailable: "The catalog is not answering.",
-  Offline: "You are offline.",
-  Unreachable: "You are offline.",
-};
-
 /** Asking again needs a connection: without one the app asks by itself when it has one again. */
 const canTryAgain = (notice: NoticeOf): boolean => notice.reason !== "Offline";
 
@@ -48,11 +42,11 @@ const NOTICE_CLASSES: Readonly<Record<"Shown" | "Gone", string>> = {
 };
 
 /** What can be done from the notice: try again, while there is a connection to try with, and put it away. */
-const Controls = <M>(h: Html.H<M>, notice: NoticeOf, onTryAgain: M, onDismiss: M) => [
+const Controls = <M>(h: Html.H<M>, words: Words, notice: NoticeOf, onTryAgain: M, onDismiss: M) => [
   canTryAgain(notice)
-    ? Pill(h, { look: "Words", size: "Short", onPress: onTryAgain }).children("Try again")
+    ? Pill(h, { look: "Words", size: "Short", onPress: onTryAgain }).children(words.tryAgain)
     : undefined,
-  IconButton(h, { look: "OnNotice", label: "Dismiss", onPress: onDismiss }).children(
+  IconButton(h, { look: "OnNotice", label: words.notice.dismiss, onPress: onDismiss }).children(
     CloseIcon(h, "size-4"),
   ),
 ];
@@ -62,8 +56,10 @@ const Controls = <M>(h: Html.H<M>, notice: NoticeOf, onTryAgain: M, onDismiss: M
  * its width on its way out, and no longer controls, since nothing in it can
  * be reached by then.
  */
-const ControlsGone = <M>(h: Html.H<M>, notice: NoticeOf) => [
-  canTryAgain(notice) ? h.span.class(pillClass("Words", "Short")).children("Try again") : undefined,
+const ControlsGone = <M>(h: Html.H<M>, words: Words, notice: NoticeOf) => [
+  canTryAgain(notice)
+    ? h.span.class(pillClass("Words", "Short")).children(words.tryAgain)
+    : undefined,
   h.span.class(iconControlClass("OnNotice")).children(CloseIcon(h, "size-4")),
 ];
 
@@ -80,10 +76,13 @@ const ControlsGone = <M>(h: Html.H<M>, notice: NoticeOf) => [
 // go. Gone, nothing in it can be reached, and nothing in it is heard.
 export const Notice = <M>(
   h: Html.H<M>,
+  words: Words,
   options: Readonly<{ notice: NoticeOf; onTryAgain: M; onDismiss: M }>,
 ) => {
   const { notice } = options;
-  const reasonSaid = STALE_REASONS[notice.reason];
+  // NOTE: why a page shows what it loaded earlier, in a few words: there is
+  // little room over a page.
+  const reasonSaid = words.notice[notice.reason];
   return h.div.class(NOTICE_HOLDER_CLASS).children(
     h.div
       .attrs({
@@ -96,12 +95,10 @@ export const Notice = <M>(
         h.p
           .attr("role", "status")
           .class("min-w-0 text-pretty")
-          .children(
-            notice.holdsEarlier ? `${reasonSaid} Showing what loaded earlier.` : reasonSaid,
-          ),
+          .children(notice.holdsEarlier ? words.notice.withEarlier(reasonSaid) : reasonSaid),
         notice.isShown
-          ? Controls(h, notice, options.onTryAgain, options.onDismiss)
-          : ControlsGone(h, notice),
+          ? Controls(h, words, notice, options.onTryAgain, options.onDismiss)
+          : ControlsGone(h, words, notice),
       ),
   );
 };

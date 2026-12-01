@@ -4,6 +4,7 @@ import * as Option from "effect/Option";
 import { formatDuration } from "../view/time.ts";
 import type { ControlMessages } from "./controls.ts";
 import { type Session, isAwaitingFirstSound, shownPositionSeconds } from "./session.ts";
+import type { Words } from "../words/words.ts";
 
 // THE PROGRESS OF THE SOUND
 
@@ -126,6 +127,7 @@ const THUMB_CLASS =
 // by how many were too.
 const SeekBar = <M>(
   h: Html.H<M>,
+  words: Words,
   session: Session,
   durationSeconds: number,
   place: SeekPlace,
@@ -179,8 +181,11 @@ const SeekBar = <M>(
                     .style({ transform: `translateX(calc(${played * 100}cqw - 50%))` })
                     .class(THUMB_CLASS, look.reach, glide),
                   input: h.input.attrs({
-                    "aria-label": `Seek: ${current.title}`,
-                    "aria-valuetext": `${formatDuration(shownSeconds)} of ${formatDuration(durationSeconds)}`,
+                    "aria-label": words.player.seek(current.title),
+                    "aria-valuetext": words.player.playedOf(
+                      formatDuration(shownSeconds),
+                      formatDuration(durationSeconds),
+                    ),
                   }),
                 })
                 .children(h.span.class(look.dot, isWish ? "opacity-60" : undefined)),
@@ -216,7 +221,12 @@ const WAITS_CLASS = "animate-pulse motion-reduce:animate-none";
  * engine has read the audio's length there is no bar to move along, and an
  * empty one stands for it.
  */
-export const IslandProgress = <M>(h: Html.H<M>, session: Session, messages: ControlMessages<M>) =>
+export const IslandProgress = <M>(
+  h: Html.H<M>,
+  words: Words,
+  session: Session,
+  messages: ControlMessages<M>,
+) =>
   h.div.class(ISLAND_PROGRESS_CLASS).children(
     Option.match(session.maybeDurationSeconds, {
       onNone: () => [
@@ -257,7 +267,7 @@ export const IslandProgress = <M>(h: Html.H<M>, session: Session, messages: Cont
           h.div
             .key("bar")
             .class("min-w-0 flex-1")
-            .children(SeekBar(h, session, durationSeconds, "OnIsland", messages)),
+            .children(SeekBar(h, words, session, durationSeconds, "OnIsland", messages)),
           h.span
             .key("remaining")
             .attr("data-remaining", "")
@@ -281,7 +291,12 @@ const SHEET_TIMES_CLASS = "-mt-[10px] flex justify-between";
  * has read the audio's length there is no bar to move along, and an empty
  * one stands for it.
  */
-export const SheetProgress = <M>(h: Html.H<M>, session: Session, messages: ControlMessages<M>) =>
+export const SheetProgress = <M>(
+  h: Html.H<M>,
+  words: Words,
+  session: Session,
+  messages: ControlMessages<M>,
+) =>
   h.div.class(SHEET_PROGRESS_CLASS).children(
     Option.match(session.maybeDurationSeconds, {
       onNone: () => [
@@ -312,7 +327,7 @@ export const SheetProgress = <M>(h: Html.H<M>, session: Session, messages: Contr
         const shownSeconds = countedSeconds(shownPositionSeconds(session), durationSeconds);
         const elapsed = session.seek._tag === "Settled" ? "fact" : "wish";
         return [
-          SeekBar(h, session, durationSeconds, "OnSheet", messages),
+          SeekBar(h, words, session, durationSeconds, "OnSheet", messages),
           h.div
             .key("times")
             .class(SHEET_TIMES_CLASS)

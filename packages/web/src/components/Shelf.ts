@@ -6,6 +6,7 @@ import { SECTION_HEADING_CLASS } from "../view/layout.ts";
 import type { ArtworkShape } from "./Artwork.ts";
 import { type ShelfPlace, Tile, type TileOf, tileLoading } from "./Tile.ts";
 import { Turning, type TurningOf, turningRowIdOf } from "./Turning.ts";
+import type { Words } from "../words/words.ts";
 
 // A SHELF, AND A GRID OF TILES
 
@@ -66,6 +67,7 @@ const SHELF_TURNINGS: Readonly<Record<ShelfLayout, TurningOf>> = {
  */
 export const Shelf = <M>(
   h: Html.H<M>,
+  words: Words,
   options: Readonly<{
     id: string;
     title: string;
@@ -81,7 +83,7 @@ export const Shelf = <M>(
     ? undefined
     : h.section.children(
         h.h2.attr("id", options.id).class(SECTION_HEADING_CLASS).children(options.title),
-        Turning(h, {
+        Turning(h, words, {
           headingId: options.id,
           of: SHELF_TURNINGS[options.layout],
           onTurn: options.onTurn,
@@ -94,7 +96,7 @@ export const Shelf = <M>(
             .class(SHELF_ROW_CLASSES[options.layout])
             .children(
               options.tiles.map((tile, index) =>
-                Tile(h, {
+                Tile(h, words, {
                   tile,
                   shape: options.shape,
                   layout: options.layout,
@@ -121,6 +123,7 @@ const TILE_GRID_CLASS = "mt-8 grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr
  */
 export const TileGrid = <M>(
   h: Html.H<M>,
+  words: Words,
   options: Readonly<{
     labelledBy: string;
     shape: ArtworkShape;
@@ -136,7 +139,7 @@ export const TileGrid = <M>(
           .class(TILE_GRID_CLASS)
           .children(
             options.tiles.map((tile, index) =>
-              Tile(h, {
+              Tile(h, words, {
                 tile,
                 shape: options.shape,
                 layout: "Grid",

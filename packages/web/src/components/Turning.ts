@@ -5,6 +5,7 @@ import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { type Span, TurnWay, turnedFrom } from "../turn.ts";
 import { BackIcon, ForwardIcon } from "./Icon.ts";
+import type { Words } from "../words/words.ts";
 
 // A ROW TURNED BY ITS ARROWS
 
@@ -71,18 +72,20 @@ const PLACE_CLASSES: Readonly<Record<TurningOf, Readonly<Record<TurnWay, string>
 const ARROW_CLASS =
   "turning-arrow pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-canvas/88 text-ink shadow-[0_0_0_1px_var(--color-line),var(--island-shadow)] backdrop-blur-md transition-[background-color,scale] duration-150 hover:bg-canvas active:scale-92";
 
-const ARROW_LABELS: Readonly<Record<TurnWay, string>> = {
-  Back: "Show earlier",
-  Onward: "Show more",
-};
-
 const WAY_DATA: Readonly<Record<TurnWay, string>> = { Back: "back", Onward: "onward" };
 
 // NOTE: an arrow is out of the order of focus. Every piece of the row is in
 // it already, and the focus going from one to the next turns the row by
 // itself: the arrows are for a pointer, which has no other way to turn a
 // row with a wheel that only goes up and down.
-const Arrow = <M>(h: Html.H<M>, rowId: string, of: TurningOf, way: TurnWay, onTurn: M) =>
+const Arrow = <M>(
+  h: Html.H<M>,
+  words: Words,
+  rowId: string,
+  of: TurningOf,
+  way: TurnWay,
+  onTurn: M,
+) =>
   h.span
     .attr("data-way", WAY_DATA[way])
     .class(PLACE_CLASSES[of][way])
@@ -91,7 +94,7 @@ const Arrow = <M>(h: Html.H<M>, rowId: string, of: TurningOf, way: TurnWay, onTu
         .attrs({
           type: "button",
           tabindex: "-1",
-          "aria-label": ARROW_LABELS[way],
+          "aria-label": words.turning[way],
           "aria-controls": rowId,
         })
         .class(ARROW_CLASS)
@@ -107,6 +110,7 @@ const Arrow = <M>(h: Html.H<M>, rowId: string, of: TurningOf, way: TurnWay, onTu
  */
 export const Turning = <M>(
   h: Html.H<M>,
+  words: Words,
   options: Readonly<{
     headingId: string;
     of: TurningOf;
@@ -119,8 +123,8 @@ export const Turning = <M>(
     .class("turning group/turning relative")
     .children(
       options.row,
-      Arrow(h, rowId, options.of, "Back", options.onTurn("Back")),
-      Arrow(h, rowId, options.of, "Onward", options.onTurn("Onward")),
+      Arrow(h, words, rowId, options.of, "Back", options.onTurn("Back")),
+      Arrow(h, words, rowId, options.of, "Onward", options.onTurn("Onward")),
     );
 };
 

@@ -22,6 +22,8 @@ import { PlayerProvider } from "./PlayerProvider.ts";
 import { Queue, queueListOf } from "./Queue.ts";
 import { Session } from "./session.ts";
 import { SongDetails } from "./SongDetails.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // THE EXPANDED PLAYER
 
@@ -108,6 +110,7 @@ const ExpandedPlayerDef = Html.component({
   model: ExpandedPlayerModel,
   message: ExpandedPlayerMessage,
   events: ExpandedPlayerEvents,
+  reads: { language: SPOKEN },
   restore: false,
 });
 
@@ -283,7 +286,7 @@ const SongHead = (h: H, { current }: Session) =>
  */
 // NOTE: the way back lies over the whole of the head and is not wrapped
 // round it: a heading has no place inside a button.
-const FaceHead = (h: H, { current }: Session, face: Face) => {
+const FaceHead = (h: H, words: Words, { current }: Session, face: Face) => {
   const cover = current.album.cover;
   return h.header
     .key(face)
@@ -325,7 +328,7 @@ const FaceHead = (h: H, { current }: Session, face: Face) => {
             ),
           PressButton(h, ExpandedPlayerMessage.ClickedHead())
             .key("back")
-            .attr("aria-label", "Back to the song")
+            .attr("aria-label", words.player.backToSong)
             .class(
               "absolute inset-0 cursor-pointer touch-manipulation focus-ring-inset-4 focus-visible:rounded-2xl",
             ),
@@ -364,13 +367,13 @@ const CONTENT_CLASSES: Readonly<Record<"Whole" | "Short", string>> = {
 };
 
 /** What the face lists, between its head and the deck: nothing on the song's. */
-const FaceBody = (h: H, { session, refusal }: ExpandedPlayerProps, face: Face) => [
+const FaceBody = (h: H, words: Words, { session, refusal }: ExpandedPlayerProps, face: Face) => [
   face === "Details"
     ? h.div
         .key("details-body")
         .class(FACE_BODY_CLASSES.Details)
         .children(
-          h.h2.class(FACE_HEADING_CLASS, "mb-3.5").children("Song details"),
+          h.h2.class(FACE_HEADING_CLASS, "mb-3.5").children(words.player.songDetails),
           SongDetails(h, {
             key: session.current.id,
             props: { trackId: session.current.id, refusal },
@@ -387,7 +390,7 @@ const FaceBody = (h: H, { session, refusal }: ExpandedPlayerProps, face: Face) =
     .children(
       face === "Queue"
         ? [
-            h.h2.class(FACE_HEADING_CLASS).children("Up next"),
+            h.h2.class(FACE_HEADING_CLASS).children(words.player.upNext),
             Queue(h, { props: { face: "OnSheet", ...queueListOf(session) } }),
           ]
         : undefined,
@@ -423,6 +426,7 @@ export const ExpandedPlayer = ExpandedPlayerDef.make({
   },
   head: ({ props }) => [Head.title(props.session.current.title)],
   view: (h, model) => {
+    const words = wordsOf(h.reads.language);
     const { session, hasPageBehind, isAlbumOpening } = h.props;
     const { face, isMenuOpen } = model;
 
@@ -458,7 +462,7 @@ export const ExpandedPlayer = ExpandedPlayerDef.make({
                     .sheet(h.section)
                     .attrs({
                       id: PLAYER_ID,
-                      "aria-label": "Player",
+                      "aria-label": words.player.name,
                       "data-layout": "expanded",
                       [FACE_ATTRIBUTE]: face,
                       "data-playback": session.playback._tag,
@@ -483,14 +487,14 @@ export const ExpandedPlayer = ExpandedPlayerDef.make({
                         ? sheet
                             .closeControl(h.button)
                             .key("handle")
-                            .attrs({ tabindex: "0", "aria-label": "Close the player" })
+                            .attrs({ tabindex: "0", "aria-label": words.player.close })
                             .class(HANDLE_CLASS)
                             .children(Grabber(h))
                         : AppLink(h, AppRoute.Home(), (route) =>
                             ExpandedPlayerMessage.ClickedLink({ route }),
                           )
                             .key("handle-home")
-                            .attr("aria-label", "Close the player")
+                            .attr("aria-label", words.player.close)
                             .class(HANDLE_CLASS)
                             .children(Grabber(h)),
                       // NOTE: what is in the sheet scrolls only while the
@@ -523,9 +527,12 @@ export const ExpandedPlayer = ExpandedPlayerDef.make({
                           // box's own height would press its pieces
                           // together to fit.
                           h.div.class("flex min-h-full flex-col").children(
-                            face === "Artwork" ? SongHead(h, session) : FaceHead(h, session, face),
+                            face === "Artwork"
+                              ? SongHead(h, session)
+                              : FaceHead(h, words, session, face),
                             Deck(
                               h,
+                              words,
                               session,
                               {
                                 face,
@@ -539,8 +546,8 @@ export const ExpandedPlayer = ExpandedPlayerDef.make({
                               },
                               ExpandedPlayerMessage,
                             ).key("deck"),
-                            FaceBody(h, h.props, face),
-                            Said(h, announcement(session)).key("said"),
+                            FaceBody(h, words, h.props, face),
+                            Said(h, announcement(words, session)).key("said"),
                           ),
                         ),
                     ),

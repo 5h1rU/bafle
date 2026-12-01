@@ -15,6 +15,7 @@ import {
   PAGE_SECTIONS_CLASS,
   Sections,
   detailTitleOf,
+  kindOf,
 } from "../components/Page.ts";
 import { ShelfPlaceholder, TrackSectionPlaceholder } from "../components/Placeholders.ts";
 import { Shelf } from "../components/Shelf.ts";
@@ -35,6 +36,7 @@ import {
 } from "./detail.ts";
 import { ListRow, type PlayerReads, ROW_REQUESTS } from "./rows.ts";
 import { shownResult, tileStateOf } from "./section.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // AN ARTIST
 
@@ -42,29 +44,24 @@ import { shownResult, tileStateOf } from "./section.ts";
 // played songs and a shelf of their albums. A component that watches its own
 // query entry (`ArtistDetail`).
 
-const KIND: DetailKind = {
-  pageId: PAGE_IDS.Artist,
-  name: "Artist",
-  notAvailable: "This artist is not available",
-  gone: "The catalog no longer has them, or the link to them is wrong.",
-};
+const kindIn = (words: Words): DetailKind => kindOf(words, "Artist", PAGE_IDS.Artist);
 
 /** What the page is called: the artist's name once the catalog has told it. */
-export const titleOf = (artist: DetailResult<Artist>): string =>
-  detailTitleOf(KIND, artist, (found) => found.name);
-
-const ALBUMS = "Albums";
+export const titleOf = (words: Words, artist: DetailResult<Artist>): string =>
+  detailTitleOf(kindIn(words), artist, (found) => found.name);
 
 /** The page a row's list is on, which tells its menu from the same track's elsewhere. */
 const FROM = "Artist";
 
+const TOP_SONGS_ID = "artist-top-songs";
+
 /** Their most played songs, in order: a chart, laid out as every chart is. */
-const TOP_SONGS: TrackSectionOf = {
-  id: "artist-top-songs",
-  title: "Top songs",
+const topSongsIn = (words: Words): TrackSectionOf => ({
+  id: TOP_SONGS_ID,
+  title: words.headings.topSongs,
   order: "Ranked",
   spread: "Columns",
-};
+});
 
 const ArtistPageProps = Schema.Struct({ artistId: ArtistId, ...DETAIL_PROPS, ...TILE_PROPS });
 type ArtistPageProps = typeof ArtistPageProps.Type;
@@ -79,12 +76,15 @@ export const ArtistPageEvents = UiSchema.TaggedEnum(DETAIL_EVENTS);
  * beside a line for the name, then rows and tiles under the titles of the
  * list and the shelf, which never depend on the catalog.
  */
-const Placeholder = <M>(h: Html.H<M>) =>
+const Placeholder = <M>(h: Html.H<M>, words: Words) =>
   h.div.children(
     DetailHeadPlaceholder(h, { shape: "Round", hasFacts: false }),
     h.div
       .class(PAGE_SECTIONS_CLASS)
-      .children(TrackSectionPlaceholder(h, TOP_SONGS), ShelfPlaceholder(h, ALBUMS, "Square")),
+      .children(
+        TrackSectionPlaceholder(h, topSongsIn(words)),
+        ShelfPlaceholder(h, words.headings.albums, "Square"),
+      ),
   );
 
 const onTurnOf =
@@ -99,6 +99,7 @@ const onTurnOf =
  */
 const Found = (
   h: Html.H<ArtistPageMessage>,
+  words: Words,
   artist: Artist,
   props: ArtistPageProps,
   player: PlayerReads,
@@ -106,7 +107,7 @@ const Found = (
   const state = tileStateOf(props.opening, props.failed);
   return h.div.children(
     DetailHead(h, {
-      kind: KIND,
+      kind: kindIn(words),
       picture: ThingHeadPicture(h, {
         kind: "Artist",
         id: artist.id,
@@ -118,10 +119,10 @@ const Found = (
     Sections(
       h,
       [
-        TrackSection(h, TOP_SONGS, {
+        TrackSection(h, words, topSongsIn(words), {
           tracks: artist.topTracks,
           row: (row) =>
-            ListRow(h, row, {
+            ListRow(h, words, row, {
               from: FROM,
               presence: props.presence,
               rows: props.rows,
@@ -129,11 +130,11 @@ const Found = (
               tracks: artist.topTracks,
               messages: ArtistPageMessage,
             }),
-          onTurn: onTurnOf(TOP_SONGS.id),
+          onTurn: onTurnOf(TOP_SONGS_ID),
         }),
-        Shelf(h, {
+        Shelf(h, words, {
           id: "artist-albums",
-          title: ALBUMS,
+          title: words.headings.albums,
           shape: "Square",
           tiles: artist.albums.map(
             albumTile((albumId) => state(AppRoute.Album({ params: { albumId } })), props.presence),
@@ -144,7 +145,7 @@ const Found = (
           onLink: (route) => ArtistPageMessage.ClickedLink({ route }),
         }),
       ],
-      "The catalog lists no songs or albums for this artist.",
+      words.nothing.Artist,
     ),
   );
 };
@@ -186,18 +187,24 @@ export const ArtistPageNoDeps = Html.component({
       RequestedCloseRowMenu: () => $.emit(ArtistPageEvents.RequestedCloseRowMenu()),
     }),
   head: ({ props, queries }) =>
-    titleOnScreen(props.presence, titleOf(shownResult(queries.artist, props.refusal))),
-  view: (h) =>
-    DetailPage(
+    titleOnScreen(
+      props.presence,
+      titleOf(wordsOf(props.language), shownResult(queries.artist, props.refusal)),
+    ),
+  view: (h) => {
+    const words = wordsOf(h.props.language);
+    return DetailPage(
       h,
-      { kind: KIND, key: h.props.artistId, presence: h.props.presence },
+      words,
+      { kind: kindIn(words), key: h.props.artistId, presence: h.props.presence },
       {
         result: shownResult(h.queries.artist, h.props.refusal),
-        placeholder: () => Placeholder(h),
-        found: (artist) => Found(h, artist, h.props, h.reads.player),
+        placeholder: () => Placeholder(h, words),
+        found: (artist) => Found(h, words, artist, h.props, h.reads.player),
         onTryAgain: ArtistPageMessage.ClickedTryAgain(),
       },
-    ),
+    );
+  },
 });
 
 /** An artist's page, with the query it watches. */

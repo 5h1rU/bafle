@@ -31,6 +31,8 @@ import { PlayerAction } from "./PlayerMenu.ts";
 import { PlayerProvider } from "./PlayerProvider.ts";
 import { Light, Session, hasEarlier, hasLater } from "./session.ts";
 import { IslandProgress } from "./SoundProgress.ts";
+import { SPOKEN } from "../words/LanguageProvider.ts";
+import { type Words, wordsOf } from "../words/words.ts";
 
 // THE ISLAND
 
@@ -166,8 +168,8 @@ const PREVIOUS_CLASS =
 // and not by the track's id alone, which is the key of the cover beside
 // them. Each line is keyed by its track too: another track's line starts
 // from standing.
-const Words = (h: Html.H<IslandMessage>, { current, playback }: Session) => {
-  const notice = shortNotice(playback);
+const Lines = (h: Html.H<IslandMessage>, words: Words, { current, playback }: Session) => {
+  const notice = shortNotice(words, playback);
   return h.span
     .key(`${current.id}/words`)
     .class(
@@ -195,7 +197,11 @@ const Words = (h: Html.H<IslandMessage>, { current, playback }: Session) => {
  * expanded player. On a desktop's there is no expanded player to lead to,
  * and they are only words: the track's page is in the island's menu.
  */
-const Lead = (h: Html.H<IslandMessage>, { session, screen, isUnderSheet }: IslandProps) => {
+const Lead = (
+  h: Html.H<IslandMessage>,
+  words: Words,
+  { session, screen, isUnderSheet }: IslandProps,
+) => {
   const { current } = session;
   const content = [
     PlayerCover(h, current, {
@@ -203,14 +209,14 @@ const Lead = (h: Html.H<IslandMessage>, { session, screen, isUnderSheet }: Islan
       rendition: "small",
       isNamed: !isUnderSheet,
     }),
-    Words(h, session),
+    Lines(h, words, session),
   ];
   return screen === "Desktop"
     ? h.div.class(WORDS_CLASS).children(content)
     : AppLink(h, AppRoute.Track({ params: { trackId: current.id } }), (route) =>
         IslandMessage.ClickedLink({ route }),
       )
-        .attr("aria-label", `Open the player: ${current.title} by ${current.artist.name}`)
+        .attr("aria-label", words.player.open(current.title, current.artist.name))
         .class(WORDS_LINK_CLASS)
         .children(content);
 };
@@ -224,15 +230,15 @@ const Lead = (h: Html.H<IslandMessage>, { session, screen, isUnderSheet }: Islan
  * the tail is drawn in, and the swell is the island's end. Previous is on a
  * desktop's screen alone.
  */
-const Transport = (h: Html.H<IslandMessage>, { session, screen }: IslandProps) =>
+const Transport = (h: Html.H<IslandMessage>, words: Words, { session, screen }: IslandProps) =>
   h.div
     .key("transport")
-    .attrs({ role: "group", "aria-label": "Playback" })
+    .attrs({ role: "group", "aria-label": words.player.playback })
     .class("flex shrink-0 items-center")
     .children(
       screen === "Desktop"
         ? StepControl(h, {
-            label: previousLabel(session),
+            label: previousLabel(words, session),
             isEnabled: hasEarlier(session),
             onPress: IslandMessage.ClickedPrevious(),
             lookClass: PREVIOUS_CLASS,
@@ -242,14 +248,14 @@ const Transport = (h: Html.H<IslandMessage>, { session, screen }: IslandProps) =
       h.div
         .key("main")
         .class(SWELL_CLASS)
-        .children(MainControl(h, session, "OnIsland", IslandMessage)),
+        .children(MainControl(h, words, session, "OnIsland", IslandMessage)),
       h.div
         .key("tail")
         .attr(`data-${ISLAND_TAIL_ATTRIBUTE}`, "")
         .class(TAIL_CLASS)
         .children(
           StepControl(h, {
-            label: nextLabel(session),
+            label: nextLabel(words, session),
             isEnabled: hasLater(session),
             onPress: IslandMessage.ClickedNext(),
             lookClass: NEXT_CLASS,
@@ -272,6 +278,7 @@ export const Island = Html.component({
   model: Schema.Struct({}),
   message: IslandMessage,
   events: IslandEvents,
+  reads: { language: SPOKEN },
   restore: false,
 }).make({
   init: () => ({}),
@@ -292,11 +299,12 @@ export const Island = Html.component({
     const { session, light, screen, isQueueOpen, isPageOpening, isUnderSheet } = h.props;
     const { current } = session;
     const isDesktop = screen === "Desktop";
+    const words = wordsOf(h.reads.language);
 
     return h.section
       .attrs({
         ...(isUnderSheet ? { "data-under-sheet": "", inert: "" } : { id: PLAYER_ID }),
-        "aria-label": "Player",
+        "aria-label": words.player.name,
         "data-layout": "island",
         "data-playback": session.playback._tag,
         // The figure has a chin on a desktop's screen: read as it is drawn.
@@ -311,7 +319,7 @@ export const Island = Html.component({
           .onMount(FollowPress())
           .children(
             IslandFigure(h, current.album.cover?.small, light),
-            Lead(h, h.props),
+            Lead(h, words, h.props),
             isDesktop
               ? IslandExtras(h, {
                   props: {
@@ -326,10 +334,10 @@ export const Island = Html.component({
                   },
                 })
               : undefined,
-            Transport(h, h.props),
+            Transport(h, words, h.props),
           ),
-        isDesktop ? IslandProgress(h, session, IslandMessage) : undefined,
-        Said(h, announcement(session)),
+        isDesktop ? IslandProgress(h, words, session, IslandMessage) : undefined,
+        Said(h, announcement(words, session)),
       );
   },
 });
