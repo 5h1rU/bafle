@@ -7,12 +7,15 @@ import { formatDuration } from "../view/time.ts";
 import { IconButton, PressButton } from "../components/Control.ts";
 import { CloseIcon, GripDotsIcon, GripIcon, NoteIcon } from "../components/Icon.ts";
 import {
+  ROW_CELL_CLASS,
   ROW_CLASSES,
   ROW_PLAY_ATTRIBUTES,
   ROW_PLAY_CLASS,
   ROW_SURFACE_CLASSES,
   ROW_TOUCH_CLASS,
 } from "../components/TrackRow.ts";
+import { besideOf } from "../components/Beside.ts";
+import { FOCUS_GROUP, FOCUS_STOP, GRID, GRID_CELL, GRID_ROW } from "../kit/FocusGroup.ts";
 import { QueueReorder } from "../kit/QueueReorder.ts";
 import { PlayerProvider, PlayerProviderMessage } from "./PlayerProvider.ts";
 import type { Session } from "./session.ts";
@@ -128,7 +131,7 @@ const Grip = (
   const { className, icon, iconClass } = GRIPS[face];
   return reorder
     .handle(h.button, rowId)
-    .attr("aria-label", words.queue.move(track.title))
+    .attrs({ "aria-label": words.queue.move(track.title), ...FOCUS_STOP })
     .class(className)
     .children(icon(h, iconClass));
 };
@@ -179,7 +182,20 @@ const Play = (h: H, words: Words, { track, index }: QueueRow) =>
   PressButton(h, QueueMessage.ClickedSong({ index, trackId: track.id })).attrs({
     "aria-label": words.queue.play(track.title, track.artist.name),
     ...ROW_PLAY_ATTRIBUTES,
+    ...FOCUS_STOP,
+    ...besideOf("Handle"),
   });
+
+// NOTE: a song is a row of two cells, to assistive technology: the control
+// that plays it and its handle. Each cell takes the room its control took.
+const PlayCell = (h: H, play: ReturnType<typeof Play>) =>
+  h.div.attrs(GRID_CELL).class(ROW_CELL_CLASS).children(play);
+
+const GripCell = (h: H, words: Words, row: QueueRow, face: QueueFace, reorder: Reorder) =>
+  h.div
+    .attrs(GRID_CELL)
+    .class("flex flex-none")
+    .children(Grip(h, words, row, face, reorder));
 
 /** A song's title over who it is by, in the two sizes the column has. */
 const ColumnWords = (h: H, track: TrackSummary, titleClass: string, artistClass: string) =>
@@ -243,11 +259,15 @@ const ROW_SURFACES: Readonly<Record<QueueFace, Readonly<{ ground: string; height
 const Row = (h: H, words: Words, row: QueueRow, place: number, face: QueueFace, reorder: Reorder) =>
   reorder
     .item(h.li.key(row.rowId), row.rowId)
+    .attrs(GRID_ROW)
     .class(ROW_CLASSES.InColumn, MOVE_CLASS)
     .children(
       h.div
         .class(ROW_SURFACES[face].ground, ROW_SURFACES[face].height)
-        .children(RowSong(h, words, row, place, face), Grip(h, words, row, face, reorder)),
+        .children(
+          PlayCell(h, RowSong(h, words, row, place, face)),
+          GripCell(h, words, row, face, reorder),
+        ),
     );
 
 // THE QUEUE ON THE SHEET
@@ -265,7 +285,7 @@ const SheetList = (
     onNonEmpty: (some) =>
       reorder
         .list(h.ol.key("songs"))
-        .attr("aria-label", words.queue.upcoming)
+        .attrs({ "aria-label": words.queue.upcoming, ...GRID })
         .class("mt-2")
         .children(
           some.map((row) => Row(h, words, row, firstPlace + row.index, "OnSheet", reorder)),
@@ -279,6 +299,7 @@ export const QUEUE_CONTROL_ID = "player-queue-control";
 export const QUEUE_COLUMN_ID = "player-queue-column";
 
 const COLUMN_TITLE_ID = "player-queue-column-title";
+const UP_NEXT_ID = "player-queue-up-next";
 
 const COLUMN_HEADING_CLASS = "text-15 font-[650] tracking-[-0.015em]";
 
@@ -292,39 +313,46 @@ const COLUMN_HEADING_CLASS = "text-15 font-[650] tracking-[-0.015em]";
 const NextCard = (h: H, words: Words, row: QueueRow, reorder: Reorder) => {
   const { track } = row;
   const { cover } = track.album;
+  // NOTE: a grid of the one song, named by the heading over it: the card
+  // and the list under it are one stop of the Tab key and two grids.
   return reorder
     .item(h.div, row.rowId)
+    .attrs({ "aria-labelledby": UP_NEXT_ID, ...GRID })
     .class("mt-3 rounded-[0.875rem]", MOVE_CLASS)
     .children(
       h.div
+        .attrs(GRID_ROW)
         .class(
           "flex min-h-21 items-center rounded-[0.875rem] border border-line bg-ink/5 py-2.5 pr-1.5 pl-2.5 transition-[background-color] duration-150 has-[[data-row-play]:active]:bg-ink/12 has-[[data-row-play]:hover:not(:active)]:bg-ink/8",
         )
         .children(
-          Play(h, words, row)
-            .class(ROW_PLAY_CLASS, "gap-3.5 text-left")
-            .children(
-              h.span
-                .attr("aria-hidden", "true")
-                .class(
-                  "flex size-14 flex-none items-center justify-center overflow-hidden rounded-lg bg-tile text-muted",
-                )
-                .children(
-                  cover === undefined || cover === null
-                    ? NoteIcon(h, "size-2/5")
-                    : h.img
-                        .attrs({ decoding: "async", src: cover.small, alt: "" })
-                        .class("size-full object-cover"),
+          PlayCell(
+            h,
+            Play(h, words, row)
+              .class(ROW_PLAY_CLASS, "gap-3.5 text-left")
+              .children(
+                h.span
+                  .attr("aria-hidden", "true")
+                  .class(
+                    "flex size-14 flex-none items-center justify-center overflow-hidden rounded-lg bg-tile text-muted",
+                  )
+                  .children(
+                    cover === undefined || cover === null
+                      ? NoteIcon(h, "size-2/5")
+                      : h.img
+                          .attrs({ decoding: "async", src: cover.small, alt: "" })
+                          .class("size-full object-cover"),
+                  ),
+                ColumnWords(
+                  h,
+                  track,
+                  "text-17 leading-snug font-bold tracking-[-0.02em]",
+                  "mt-0.5 text-13",
                 ),
-              ColumnWords(
-                h,
-                track,
-                "text-17 leading-snug font-bold tracking-[-0.02em]",
-                "mt-0.5 text-13",
+                ColumnLength(h, track),
               ),
-              ColumnLength(h, track),
-            ),
-          Grip(h, words, row, "InColumn", reorder),
+          ),
+          GripCell(h, words, row, "InColumn", reorder),
         ),
     );
 };
@@ -351,7 +379,7 @@ const ColumnList = (
         onNonEmpty: (some) => {
           const rest = Array.tailNonEmpty(some);
           return [
-            h.h3.class(COLUMN_HEADING_CLASS).children(words.queue.upNext),
+            h.h3.attr("id", UP_NEXT_ID).class(COLUMN_HEADING_CLASS).children(words.queue.upNext),
             NextCard(h, words, Array.headNonEmpty(some), reorder),
             ...(rest.length === 0
               ? []
@@ -363,7 +391,7 @@ const ColumnList = (
                       h.span.class("text-xs text-muted").children(words.songCount(rest.length)),
                     ),
                   h.ol
-                    .attr("aria-label", words.queue.later)
+                    .attrs({ "aria-label": words.queue.later, ...GRID })
                     .class("mt-1")
                     .children(
                       rest.map((row) =>
@@ -408,7 +436,10 @@ export const Queue = Html.component({
       props: { items: rows.map(({ rowId }) => rowId) },
       onEmit: { Reordered: ({ from, to }) => QueueMessage.MovedSong({ from, to }) },
       view: (reorder) =>
+        // NOTE: the queue is one stop of the Tab key: the card of the song
+        // that plays next and the list under it are one group.
         h.div
+          .attrs(FOCUS_GROUP)
           .class("contents")
           .children(List(h, words, rows, firstPlace, reorder), Ghost(h, rows, face, reorder)),
     });

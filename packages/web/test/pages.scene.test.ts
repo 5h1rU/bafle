@@ -50,7 +50,10 @@ const ON_SCREEN = { presence: "OnScreen", refusal: null, rows: ROWS_AT_REST } as
 const NO_TILE = { opening: null, failed: null } as const;
 
 const heading = (name: string) => HtmlLocator.role("heading", { name });
-const listOf = (name: string) => HtmlLocator.role("list", { name });
+/** A list the Tab key stops at once, a shelf's tiles or a list's songs: a grid, by its name. */
+const listOf = (name: string) => HtmlLocator.role("grid", { name });
+/** A list that is read and not gone through with the arrows. */
+const plainListOf = (name: string) => HtmlLocator.role("list", { name });
 const link = (name: string) => HtmlLocator.role("link", { name: new RegExp(name) });
 const rowPlay = (trackId: string) =>
   Locator.inside(Locator.attr("data-track", trackId), Locator.attr("data-row-play"));
@@ -658,10 +661,10 @@ describe("a track's own page", () => {
           .toExist()
           .expect(Locator.text(album.title))
           .toExist()
-          .expect(Locator.inside(listOf("Artists"), Locator.tag("li")))
+          .expect(Locator.inside(plainListOf("Artists"), Locator.tag("li")))
           .toHaveCount(2)
           // One credited has a picture, and the other the mark for none.
-          .expect(Locator.inside(listOf("Artists"), Locator.tag("img")))
+          .expect(Locator.inside(plainListOf("Artists"), Locator.tag("img")))
           .toHaveCount(1)
           .expect(Locator.text("3:44"))
           .toExist()
@@ -770,7 +773,7 @@ describe("the face of the expanded player that says what the catalog knows of th
         .toHaveAttributes({ "aria-busy": "false" })
         .expect(Locator.text(album.title))
         .toExist()
-        .expect(Locator.inside(listOf("Artists"), Locator.tag("li")))
+        .expect(Locator.inside(plainListOf("Artists"), Locator.tag("li")))
         .toHaveCount(2)
         .loaded("track", Option.none())
         .expect(Locator.text("The catalog has nothing more about this song."))

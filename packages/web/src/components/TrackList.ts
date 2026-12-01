@@ -2,6 +2,7 @@ import type { TrackSummary } from "@bafle/domain/Catalog/Track";
 import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import * as Option from "effect/Option";
+import { FOCUS_GRID } from "../kit/FocusGroup.ts";
 import type { TurnWay } from "../turn.ts";
 import { COLUMN_ROWS_AT_ONCE, ROWS_AT_ONCE } from "../view/firstPictures.ts";
 import { SECTION_HEADING_CLASS } from "../view/layout.ts";
@@ -160,7 +161,7 @@ export const TrackList = <M>(h: Html.H<M>, words: Words, list: TrackListOf, list
       isColumnFoot: isColumnHead(index + 1),
     }),
   );
-  const named = listOf.attrs({ role: "list", "aria-labelledby": labelledBy });
+  const named = listOf.attrs({ "aria-labelledby": labelledBy, ...FOCUS_GRID });
 
   // NOTE: a list in columns goes on sideways, so where there is a pointer
   // it is turned by its two arrows, as a shelf is.

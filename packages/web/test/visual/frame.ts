@@ -240,9 +240,21 @@ const roomRound = (sides: Sides): Sides => ({
 // over everything (a menu's box, and its backdrop over the whole screen,
 // written in the row that opens it): a piece needs nothing of the frame for
 // it. What of it is pictured is a piece of its own.
+//
+// What is only heard (`sr-only`) is in the document with a box of a pixel,
+// cut down to nothing: it paints nothing either, wherever in a piece it is
+// written.
+const isOnlyHeard = (style: CSSStyleDeclaration): boolean =>
+  style.position === "absolute" && style.clipPath === "inset(50%)";
+
 const neededBy = (element: Element, clip: Sides | undefined): Sides | undefined => {
   const style = getComputedStyle(element);
-  if (style.display === "none" || style.opacity === "0" || element.matches(":popover-open")) {
+  if (
+    style.display === "none" ||
+    style.opacity === "0" ||
+    isOnlyHeard(style) ||
+    element.matches(":popover-open")
+  ) {
     return undefined;
   }
   const box = element.getBoundingClientRect();

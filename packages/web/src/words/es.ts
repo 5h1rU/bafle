@@ -32,6 +32,7 @@ export const es: Words = {
   navigation: {
     name: "Principal",
     show: "Mostrar la navegación",
+    skip: "Saltar al contenido",
     goTo: (section) => `Ir a ${section}`,
   },
   status: {
@@ -228,6 +229,10 @@ export const es: Words = {
       stopped: (title) => `${title} se detuvo. Pulsa reproducir para continuar.`,
       failed: (title) => `No se pudo reproducir ${title}.`,
     },
+  },
+  beside: {
+    Menu: "Más acciones en la columna siguiente.",
+    Handle: "El asa que la mueve está en la columna siguiente.",
   },
   queue: {
     name: "Cola",

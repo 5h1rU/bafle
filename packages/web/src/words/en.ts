@@ -39,6 +39,8 @@ export const en = {
   navigation: {
     name: "Main",
     show: "Show navigation",
+    /** The way past the navigation: the first thing the Tab key comes to. */
+    skip: "Skip to content",
     goTo: (section: string) => `Go to ${section}`,
   },
   /** What the shell says of the page to assistive technology. */
@@ -258,6 +260,14 @@ export const en = {
       stopped: (title: string) => `${title} was stopped. Press play to go on.`,
       failed: (title: string) => `${title} could not be played.`,
     },
+  },
+  /**
+   * What stands beside the control that plays a song, said as that control's
+   * description: its menu's control in a list, its handle in the queue.
+   */
+  beside: {
+    Menu: "More actions in the next column.",
+    Handle: "The handle that moves it is in the next column.",
   },
   queue: {
     name: "Queue",

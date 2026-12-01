@@ -1,6 +1,7 @@
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
 import type { Html } from "@effect/ui/html";
 import { Menu } from "@effect/ui-kit";
+import { FOCUS_STOP, GRID_CELL } from "../kit/FocusGroup.ts";
 import { TRACK_ROW_ATTRIBUTE } from "../view/layout.ts";
 import { type TrackStatus, isInPlayer, isPlayable } from "../view/track.ts";
 import { reason } from "./Feedback.ts";
@@ -203,7 +204,7 @@ export const RowMenu = <M>(
       Settled: () => undefined,
     },
     view: (menu) =>
-      h.div.attrs(menu.mounted ? { "data-open": "" } : {}).children(
+      h.div.attrs({ ...GRID_CELL, ...(menu.mounted ? { "data-open": "" } : {}) }).children(
         menu
           .trigger({
             element: h.button
@@ -214,6 +215,7 @@ export const RowMenu = <M>(
                 "aria-busy": isOpening(says.pages) ? "true" : "false",
                 ...(hasSomethingAmiss(says.pages) ? { "data-amiss": "" } : {}),
                 ...(menu.mounted ? { "data-open": "" } : {}),
+                ...FOCUS_STOP,
               })
               .style(menu.mounted ? { position: "relative", zIndex: "1" } : {})
               .class(iconControlClass("OnPage")),

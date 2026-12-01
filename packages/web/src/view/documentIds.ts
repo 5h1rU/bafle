@@ -35,5 +35,8 @@ export const SEARCH_FIELD_ID = "search-field";
 /** The data attribute that marks the box Search's field is drawn in: the field, its magnifier and the control that empties it. */
 export const SEARCH_FIELD_BOX_ATTRIBUTE = "search-field-box";
 
+/** The way past the navigation: the first thing the Tab key comes to. */
+export const SKIP_ID = "skip-to-content";
+
 /** The navigation's own id: the focus goes to it when it is brought out again. */
 export const NAVIGATION_ID = "main-navigation";

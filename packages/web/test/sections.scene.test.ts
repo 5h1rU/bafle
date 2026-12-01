@@ -63,9 +63,9 @@ describe("New", () => {
       s.loaded("trending", trending)
         .expect(Locator.attr("data-track"))
         .toHaveCount(2)
-        .expect(Locator.inside(HtmlLocator.role("list", { name: "Top songs" }), Locator.tag("li")))
+        .expect(Locator.inside(HtmlLocator.role("grid", { name: "Top songs" }), Locator.tag("li")))
         .toHaveCount(2)
-        .expect(HtmlLocator.role("list", { name: "Top songs" }))
+        .expect(HtmlLocator.role("grid", { name: "Top songs" }))
         .toHaveAttributes({ "data-columns": "1" })
         .click(HtmlLocator.role("link", { name: new RegExp(album.title) }))
         .emitted(
@@ -139,7 +139,7 @@ describe("Genres", () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(GenresPageNoDeps, ON_SCREEN);
       s.loaded("genres", allGenres)
-        .expect(Locator.inside(HtmlLocator.role("list", { name: "Genres" }), Locator.tag("li")))
+        .expect(Locator.inside(HtmlLocator.role("grid", { name: "Genres" }), Locator.tag("li")))
         .toHaveCount(2)
         // Its picture travels as a playlist's does.
         .expect(Locator.attr("data-flight", `genre-picture-${otherGenre.id}`))
@@ -200,9 +200,9 @@ describe("Radio", () => {
     Effect.gen(function* () {
       const s = yield* HtmlScene.make(RadioPageNoDeps, ON_SCREEN);
       s.loaded("stations", allStations)
-        .expect(HtmlLocator.role("list", { name: "Electro" }))
+        .expect(HtmlLocator.role("grid", { name: "Electro" }))
         .toExist()
-        .expect(HtmlLocator.role("list", { name: "Dance" }))
+        .expect(HtmlLocator.role("grid", { name: "Dance" }))
         .toExist()
         .click(HtmlLocator.role("link", { name: new RegExp(station.title) }))
         .emitted(

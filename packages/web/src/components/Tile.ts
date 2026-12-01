@@ -6,6 +6,7 @@ import type { PlaylistId, PlaylistSummary } from "@bafle/domain/Catalog/Playlist
 import type { StationId, StationSummary } from "@bafle/domain/Catalog/Station";
 import type { Html } from "@effect/ui/html";
 import * as Option from "effect/Option";
+import { FOCUS_STOP, GRID_CELL, GRID_ROW } from "../kit/FocusGroup.ts";
 import { AppRoute } from "../routes.ts";
 import { AppLink } from "./AppLink.ts";
 import { TILES_AT_ONCE } from "../view/firstPictures.ts";
@@ -257,16 +258,22 @@ export const Tile = <M>(
   }>,
 ) => {
   const { tile } = options;
+  // NOTE: a tile is a row of one cell in its shelf's grid, however the
+  // shelf lays its tiles out: on one line, or in as many as its width takes.
   return h.li
     .key(tile.id)
+    .attrs(GRID_ROW)
     .class(TILE_LAYOUTS[options.layout])
     .children(
-      AppLink(h, tile.route, options.onLink)
-        .attrs({
-          "aria-busy": tile.state === "Opening" ? "true" : "false",
-          [`data-${TILE_ATTRIBUTES[tile.kind]}`]: tile.id,
-        })
-        .class(TILE_LINK_CLASS)
-        .children(TileContent(h, words, tile, options.shape, options.loading)),
+      h.div.attrs(GRID_CELL).children(
+        AppLink(h, tile.route, options.onLink)
+          .attrs({
+            "aria-busy": tile.state === "Opening" ? "true" : "false",
+            [`data-${TILE_ATTRIBUTES[tile.kind]}`]: tile.id,
+            ...FOCUS_STOP,
+          })
+          .class(TILE_LINK_CLASS)
+          .children(TileContent(h, words, tile, options.shape, options.loading)),
+      ),
     );
 };

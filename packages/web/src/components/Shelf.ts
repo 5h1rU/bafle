@@ -1,4 +1,5 @@
 import type { Html } from "@effect/ui/html";
+import { FOCUS_GRID } from "../kit/FocusGroup.ts";
 import type { TurnWay } from "../turn.ts";
 import type { AppRoute } from "../routes.ts";
 import { GRID_TILES_AT_ONCE } from "../view/firstPictures.ts";
@@ -90,8 +91,8 @@ export const Shelf = <M>(
           row: h.ul
             .attrs({
               id: turningRowIdOf(options.id),
-              role: "list",
               "aria-labelledby": options.id,
+              ...FOCUS_GRID,
             })
             .class(SHELF_ROW_CLASSES[options.layout])
             .children(
@@ -135,7 +136,7 @@ export const TileGrid = <M>(
     ? undefined
     : h.div.children(
         h.ul
-          .attrs({ role: "list", "aria-labelledby": options.labelledBy })
+          .attrs({ "aria-labelledby": options.labelledBy, ...FOCUS_GRID })
           .class(TILE_GRID_CLASS)
           .children(
             options.tiles.map((tile, index) =>

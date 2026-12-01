@@ -4,6 +4,8 @@ import type { View } from "@effect/ui";
 import type { Html } from "@effect/ui/html";
 import * as Array from "effect/Array";
 import * as Option from "effect/Option";
+import { FOCUS_STOP, GRID_CELL, GRID_ROW } from "../kit/FocusGroup.ts";
+import { besideOf } from "./Beside.ts";
 import { formatDuration } from "../view/time.ts";
 import type { CatalogError } from "../catalog/CatalogError.ts";
 import type { Presence } from "../view/layout.ts";
@@ -88,6 +90,13 @@ export const ROW_SURFACE_CLASSES: Readonly<
       "-mx-2 flex items-center rounded-lg transition-[background-color] duration-150 has-[[data-row-play]:active]:bg-ink/12 has-[[data-row-play]:hover:not(:active)]:bg-ink/8 bg-accent-wash",
   },
 };
+
+/**
+ * The cell of a row that holds the control that plays: all of the row but
+ * its last place. It takes the room the control took, and lays nothing out
+ * of its own.
+ */
+export const ROW_CELL_CLASS = "flex min-w-0 flex-1";
 
 /** What a row shows, laid out: the whole row but its last place. */
 const ROW_BODY_CLASS = "flex min-w-0 flex-1 items-center";
@@ -467,6 +476,8 @@ const PlayRow = <M>(h: Html.H<M>, words: Words, row: TrackRowOf, says: RowSays, 
       ...(isInPlayer(says.status) ? { "aria-current": "true" } : {}),
       "aria-busy": says.status === "Starting" ? "true" : "false",
       ...ROW_PLAY_ATTRIBUTES,
+      ...FOCUS_STOP,
+      ...besideOf("Menu"),
     })
     .class(ROW_PLAY_CLASS, ROW_TOUCH_CLASS, ROW_DENSITY_CLASS[row.lead])
     .children(RowContent(h, words, row, says));
@@ -536,9 +547,12 @@ export const TrackRow = <M, C extends View.Children<M>>(
   const { track } = row;
   const held: SurfaceHeld = isInPlayer(says.status) ? "InPlayer" : "Free";
 
+  // NOTE: a row of its list's grid, of two cells: the control that plays,
+  // with what the row has to say, and the menu's (`RowMenu`, which is its
+  // own cell).
   return h.li
     .key(track.id)
-    .attrs(row.isColumnHead ? { "data-column-head": "" } : {})
+    .attrs({ ...GRID_ROW, ...(row.isColumnHead ? { "data-column-head": "" } : {}) })
     .class(ROW_CLASSES[row.isColumnFoot ? "ColumnFoot" : "InColumn"])
     .children(
       h.div
@@ -548,12 +562,17 @@ export const TrackRow = <M, C extends View.Children<M>>(
         })
         .class(ROW_SURFACE_CLASSES.OnPage[held], ROW_SURFACE_HEIGHT_CLASS[row.lead])
         .children(
-          isPlayable(track)
-            ? PlayRow(h, words, row, says, options.onPlay)
-            : SilentRow(h, words, row, says),
+          h.div
+            .attrs(GRID_CELL)
+            .class(ROW_CELL_CLASS)
+            .children(
+              isPlayable(track)
+                ? PlayRow(h, words, row, says, options.onPlay)
+                : SilentRow(h, words, row, says),
+              Said(h, Array.join(sentences(words, track, says), " ")),
+            ),
           options.menuControl,
         ),
-      Said(h, Array.join(sentences(words, track, says), " ")),
     );
 };
 

@@ -4,8 +4,9 @@ import * as Option from "effect/Option";
 import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { coverTransitionName } from "../src/components/Artwork.ts";
+import { FOCUS_STOP_ATTRIBUTE } from "../src/kit/FocusGroup.ts";
 import { THEMES } from "../src/theme/themes.ts";
-import { SEARCH_FIELD_ID } from "../src/view/documentIds.ts";
+import { SEARCH_FIELD_ID, SKIP_ID } from "../src/view/documentIds.ts";
 import {
   allGenres,
   allStations,
@@ -841,6 +842,112 @@ describe("the pictures a page opens with (navigation rule 1)", () => {
         for (const picture of app.container.querySelectorAll("#home-page img")) {
           expect(picture.getAttribute("src")).not.toBe("");
           expect(picture.getAttribute("alt")).toBe("");
+        }
+      }),
+    ));
+});
+
+describe("where the Tab key stops", () => {
+  /** What Tab stops at among `pieces`: the ones that are not taken out of its order. */
+  const stopsAmong = (pieces: ReadonlyArray<Element>): ReadonlyArray<Element> =>
+    pieces.filter((piece) => piece.getAttribute("tabindex") !== "-1");
+
+  const piecesOf = (app: Played, list: string): ReadonlyArray<Element> =>
+    Array.from(app.container.querySelectorAll(`${list} [${FOCUS_STOP_ATTRIBUTE}]`));
+
+  test("first at the way past the navigation, which gives the focus to the page", () =>
+    played("/", homeOnly, (app) =>
+      Effect.gen(function* () {
+        const first = app.container.querySelector("button, a[href], [tabindex]");
+        expect(first?.id).toBe(SKIP_ID);
+        yield* app.press(`#${SKIP_ID}`);
+        expect(document.activeElement?.id).toBe("home-page");
+      }),
+    ));
+
+  test("once at each shelf, however many tiles it holds", () =>
+    played("/", homeOnly, (app) =>
+      Effect.sync(() => {
+        const shelves = Array.from(app.container.querySelectorAll("#home-page section ul"));
+        expect(shelves.length).toBeGreaterThan(1);
+        for (const shelf of shelves) {
+          const tiles = Array.from(shelf.querySelectorAll(`[${FOCUS_STOP_ATTRIBUTE}]`));
+          expect(tiles.length).toBeGreaterThan(1);
+          expect(stopsAmong(tiles)).toEqual([tiles[0]]);
+        }
+      }),
+    ));
+
+  test("once at a list of songs, at the first song's control", () =>
+    played("/new", everySection, (app) =>
+      Effect.sync(() => {
+        const controls = piecesOf(app, "#new-page ol");
+        expect(controls.length).toBeGreaterThan(2);
+        expect(stopsAmong(controls)).toEqual([controls[0]]);
+      }),
+    ));
+
+  test("still once, after a song of the list is played and its row is drawn again", () =>
+    played("/new", everySection, (app) =>
+      Effect.gen(function* () {
+        yield* app.press(`#new-page [data-track="${secondTrack.id}"] [data-row-play]`);
+        const controls = piecesOf(app, "#new-page ol");
+        expect(stopsAmong(controls)).toEqual([controls[0]]);
+      }),
+    ));
+});
+
+describe("what a list the Tab key stops at once says of itself", () => {
+  const nameOf = (grid: Element): string | undefined =>
+    document.getElementById(grid.getAttribute("aria-labelledby") ?? "")?.textContent ?? undefined;
+
+  /**
+   * The rows of a grid, each as what its cells hold: a cell's control, or
+   * nothing where it has none (a song with nothing to play is only read).
+   */
+  const rowsOf = (grid: Element): ReadonlyArray<ReadonlyArray<Element | null>> =>
+    Array.from(grid.querySelectorAll('[role="row"]'), (row) =>
+      Array.from(row.querySelectorAll('[role="gridcell"]'), (cell) =>
+        cell.querySelector(`[${FOCUS_STOP_ATTRIBUTE}]`),
+      ),
+    );
+
+  test("a shelf is a grid named by its heading, each tile a row of one cell", () =>
+    played("/", homeOnly, (app) =>
+      Effect.sync(() => {
+        const shelves = Array.from(app.container.querySelectorAll('#home-page [role="grid"]'));
+        expect(shelves.map(nameOf)).toEqual(["Editors' picks", "Top playlists", "Top artists"]);
+        for (const shelf of shelves) {
+          const rows = rowsOf(shelf);
+          // Nothing but rows is the grid's own, and no tile is outside a cell.
+          expect(Array.from(shelf.children, (row) => row.getAttribute("role"))).toEqual(
+            rows.map(() => "row"),
+          );
+          expect(rows.map((cells) => cells.length)).toEqual(rows.map(() => 1));
+          expect(rows.flat()).toEqual(
+            Array.from(shelf.querySelectorAll(`[${FOCUS_STOP_ATTRIBUTE}]`)),
+          );
+        }
+      }),
+    ));
+
+  test("a song is a row of two cells, and its first control says the other is there", () =>
+    played("/new", everySection, (app) =>
+      Effect.sync(() => {
+        const list = app.container.querySelector('#new-page ol[role="grid"]');
+        if (list === null) throw new Error("no list of songs");
+        expect(nameOf(list)).toBe("Top songs");
+        const rows = rowsOf(list);
+        expect(rows.map((cells) => cells.length)).toEqual(rows.map(() => 2));
+        const played = rows.filter(([play]) => play !== null);
+        expect(played.length).toBeGreaterThan(2);
+        for (const [play, more] of played) {
+          expect(play?.getAttribute("aria-label")).toMatch(/^Play: /);
+          expect(more?.getAttribute("aria-label")).toMatch(/^More: /);
+          const said = document.getElementById(play?.getAttribute("aria-describedby") ?? "");
+          expect(said?.textContent).toBe("More actions in the next column.");
+          // Never shown: the words are only what the control is described by.
+          expect(said?.getClientRects().length).toBe(0);
         }
       }),
     ));

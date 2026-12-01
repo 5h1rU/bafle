@@ -26,6 +26,8 @@ import { SHOWN_BY_BROWSER_ATTRIBUTE } from "./view/shownByBrowser.ts";
 import { startWhenSeen, transitionsJustMade } from "./view/seenStart.ts";
 import { CatalogError, Unreachable } from "./catalog/CatalogError.ts";
 import { coverTransitionName, pictureFlightName } from "./components/Artwork.ts";
+import { BesideWords } from "./components/Beside.ts";
+import { Pill } from "./components/Control.ts";
 import { Crash } from "./components/Crash.ts";
 import { DockNavigation } from "./components/DockNavigation.ts";
 import { reason } from "./components/Feedback.ts";
@@ -60,6 +62,7 @@ import { RadioPage } from "./pages/RadioPage.ts";
 import { SearchPage, TYPING_PAUSE } from "./pages/SearchPage.ts";
 import { SettingsPage } from "./pages/SettingsPage.ts";
 import type { SectionProps } from "./pages/section.ts";
+import { KeepTabStops } from "./kit/FocusGroup.ts";
 import { CloseReason, Reach } from "./kit/Sheet.ts";
 import { ExpandedPlayer } from "./player/ExpandedPlayer.ts";
 import { Island } from "./player/Island.ts";
@@ -93,7 +96,7 @@ import {
 } from "./services/DocumentGestures.ts";
 import { Preferences } from "./services/Preferences.ts";
 import { CANVAS_ATTRIBUTE, DEFAULT_THEME, Theme, paintTheme } from "./theme/themes.ts";
-import { NAVIGATION_ID, SEARCH_FIELD_ID, pageIdOf } from "./view/documentIds.ts";
+import { NAVIGATION_ID, SEARCH_FIELD_ID, SKIP_ID, pageIdOf } from "./view/documentIds.ts";
 import { firstPicturesOf } from "./view/firstPictures.ts";
 import { type Presence, TILE_ATTRIBUTES, TRACK_ROW_ATTRIBUTE } from "./view/layout.ts";
 import { preparePictures } from "./view/pictures.ts";
@@ -261,6 +264,8 @@ export const AppMessage = UiSchema.TaggedEnum({
   ChoseLanguage: { language: Language },
   /** Another theme was chosen, in Settings. */
   ChoseTheme: { theme: Theme },
+  /** The way past the navigation was pressed: the first thing the Tab key comes to. */
+  ClickedSkipToContent: {},
   RequestedOpenRowMenu: { menuId: Schema.String },
   RequestedCloseRowMenu: {},
   ChoseRowAction: { from: Schema.String, track: TrackSummary, action: RowPageAction },
@@ -1223,6 +1228,15 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
       ]),
     FailedPart: () => done(evolve(model, { stopped: true })),
     ClickedDismissStaleNotice: () => done(evolve(model, { staleNotice: "Dismissed" })),
+    ClickedSkipToContent: () =>
+      giving(
+        model,
+        FocusElement.make({
+          selector: `#${pageIdOf(model.route)}`,
+          orElse: null,
+          preventScroll: false,
+        }),
+      ),
     // NOTE: on Search the circle shows a section the listener is not on, the
     // one they came from, and a press of it is taken as its item in the menu
     // would be: the menu comes out and that section is headed for, in the
@@ -2000,6 +2014,13 @@ const noticeOf = (model: AppModel): NoticeOf => {
   };
 };
 
+/**
+ * Where the way past the navigation stands: above the top of the screen, and
+ * at its corner once the Tab key has brought the focus to it.
+ */
+const SKIP_PLACE =
+  "absolute top-3 left-3 z-50 -translate-y-20 focus:translate-y-0 motion-safe:transition-transform motion-safe:duration-150";
+
 const SHELL_CLASS =
   "group/shell relative flex h-dvh flex-col bg-canvas font-sans text-ink antialiased md:flex-row";
 
@@ -2472,6 +2493,20 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
     .class(SHELL_CLASS)
     .onMount(HoldDockMotion())
     .children(
+      // NOTE: the first thing the Tab key comes to, before the navigation:
+      // pressed, the focus is on the page, and the next Tab is in what it
+      // shows. Under the expanded player there is no page to go to.
+      isPlayerExpanded(model)
+        ? undefined
+        : Pill(h, {
+            look: "Filled",
+            size: "Short",
+            onPress: AppMessage.ClickedSkipToContent(),
+            place: SKIP_PLACE,
+          })
+            .attr("id", SKIP_ID)
+            .children(words.navigation.skip),
+      BesideWords(h, words),
       h.header
         .class(HEADER_CLASSES[headerStands(model)])
         .onMount(UnlockSound())
@@ -2501,7 +2536,12 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
           }),
         ),
       h.div.class("relative min-h-0 min-w-0 flex-1").children(
-        h.main.class("absolute inset-0").children(Pages(h, model, words, player)),
+        // NOTE: bound here for the whole document: every list that says it
+        // is one stop of the Tab key is kept so, wherever it is drawn.
+        h.main
+          .class("absolute inset-0")
+          .onMount(KeepTabStops())
+          .children(Pages(h, model, words, player)),
         // NOTE: over the page and no part of it: the page does not move
         // when this comes or is put away.
         Notice(h, words, {
