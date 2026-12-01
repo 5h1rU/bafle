@@ -203,6 +203,9 @@ catalogs:
     alchemy:
       specifier: 2.0.0-beta.87
       version: 2.0.0-beta.87
+    allo-font:
+      specifier: 1.1.1
+      version: 1.1.1
     effect:
       specifier: ^4.1.7
       version: 4.1.7
@@ -381,6 +384,9 @@ importers:
       '@vitest/browser-playwright':
         specifier: 'catalog:'
         version: 5.1.1(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1))(playwright@1.63.0)(vitest@5.1.1)
+      allo-font:
+        specifier: 'catalog:'
+        version: 1.1.1
       playwright:
         specifier: 'catalog:'
         version: 1.63.0
@@ -2016,6 +2022,9 @@ packages:
       ws:
         optional: true
 
+  allo-font@1.1.1:
+    resolution: {integrity: sha512-DLDG6KM2GWzaPm8MHY0hSHsTUJqElLQUhtyhMb+QmDZaGxK1H5ceM3uOsYd1YeyWj8w5h6t+xosNiPOHfhewhQ==}
+
   ansi-regex@5.0.1:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
     engines: {node: '>=8'}
@@ -3580,6 +3589,8 @@ snapshots:
     transitivePeerDependencies:
       - '@types/react'
       - react-devtools-core
+
+  allo-font@1.1.1: {}
 
   ansi-regex@5.0.1: {}
 

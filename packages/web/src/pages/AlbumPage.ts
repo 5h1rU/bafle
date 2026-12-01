@@ -99,7 +99,7 @@ const CAPTION_CLASS =
   "album-caption z-1 px-album-gutter pt-[calc(var(--spacing-album-bar)+1.5rem)] pb-6 wrap-anywhere md:pb-8";
 
 const HEAD_TITLE_CLASS =
-  "max-w-[26ch] text-[clamp(2.65rem,14.4vw,4.75rem)]/[1.02] font-bold tracking-[-0.059em] text-balance";
+  "max-w-[26ch] text-[clamp(2.65rem,14.4vw,4.75rem)]/[1.02] font-bold tracking-[-0.045em] text-balance";
 
 /**
  * The bar the head draws back to: as high as a bar of the system's, over the

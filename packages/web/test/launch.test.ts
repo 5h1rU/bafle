@@ -21,9 +21,10 @@ const CRASH_TITLE = wordsOf(undefined).crash.title;
 // THE PAGE THE APP IS LAUNCHED FROM
 
 // What `index.html` holds outside the app and the app has to agree with: the
-// mark that stands while the app launches, and the colours of the bar a
-// phone draws ("How it looks and installs", 8). Both are read from the real
-// page, so neither can be changed there without these tests hearing of it.
+// mark that stands while the app launches, the colours of the bar a phone
+// draws ("How it looks and installs", 8), and the file of the app's type.
+// All are read from the real page, so none can be changed there without
+// these tests hearing of it.
 // The page that says the app stopped is here too, for what the mark gives
 // way to: when any part of the app fails, the shell does, or there is
 // nothing to start it on. Last, what the entry itself does of all that.
@@ -279,6 +280,22 @@ test("the bar a phone draws opens on the mark's ground, and then takes the one t
   await Effect.runPromise(PaintSystemBar.make({}).effect);
   expect(colours.map((colour) => colour.content)).toEqual(pageGrounds);
   colours.forEach((colour) => colour.remove());
+});
+
+// NOTE: a page that names another file than the sheet's has both fetched,
+// and one asked for in another mode than the sheet's (`crossorigin`) has the
+// one file fetched twice. Either way nothing on screen looks wrong: the
+// words are only drawn in the system's type for longer, and with no network
+// for good, since the service worker keeps what the page names.
+test("the page names the file of the app's type that the sheet draws it with", () => {
+  const preloads = Array.from(launchPage.querySelectorAll('link[rel="preload"][as="font"]'));
+  const drawnWith = Array.from(styles.matchAll(/src: url\("([^"]+)"\)/g), ([, path]) =>
+    String(new URL(path ?? "", "https://bafle.app/src/styles.css").pathname),
+  );
+
+  expect(drawnWith).toHaveLength(1);
+  expect(preloads.map((link) => link.getAttribute("href"))).toEqual(drawnWith);
+  expect(preloads.every((link) => link.hasAttribute("crossorigin"))).toBe(true);
 });
 
 describe("the entry the page names", () => {

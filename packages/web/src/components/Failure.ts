@@ -103,7 +103,7 @@ export const Failure = <M>(
             .attr("role", "alert")
             .children(
               h.p
-                .class("text-3xl font-bold tracking-tight text-balance md:text-4xl")
+                .class("text-3xl font-bold tracking-title text-balance md:text-4xl")
                 .children(words.failure.couldNotLoad(what)),
               h.p.class("mt-2 text-pretty text-muted").children(reason(words, error)),
             ),

@@ -2687,7 +2687,7 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
           // only heard.
           h.p
             .class(
-              "sr-only md:not-sr-only md:flex md:items-center md:gap-2 md:px-3 md:pb-6 md:text-2xl md:font-bold md:tracking-tight",
+              "sr-only md:not-sr-only md:flex md:items-center md:gap-2 md:px-3 md:pb-6 md:text-2xl md:font-bold md:tracking-title",
             )
             .children(MarkIcon(h, "h-7 w-5 shrink-0"), APP_NAME),
           DockNavigation(h, words, {

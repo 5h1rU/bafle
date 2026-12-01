@@ -35,7 +35,7 @@ export const pageTitleIdOf = (pageId: string): string => `${pageId}-title`;
  * The scroll margin is at least the page's top padding, so that scrolling a
  * title into view is scrolling its page to the top.
  */
-export const PAGE_TITLE_CLASS = "scroll-mt-10 text-3xl font-bold tracking-tight";
+export const PAGE_TITLE_CLASS = "scroll-mt-10 text-3xl font-bold tracking-title";
 
 /** A page's title: what names its box. */
 export const PageTitle = <M>(h: Html.H<M>, pageId: string, title: string) =>

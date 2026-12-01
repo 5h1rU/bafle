@@ -200,9 +200,9 @@ const MARK_CLASSES: Readonly<Record<FieldPlace, string>> = {
 };
 
 const NAME_CLASSES: Readonly<Record<FieldPlace, string>> = {
-  Centered: "text-[3.25rem]/[1.06] font-bold tracking-[-0.054em]",
+  Centered: "text-[3.25rem]/[1.06] font-bold tracking-[-0.04em]",
   Docked:
-    "text-[3.25rem]/[1.06] font-bold tracking-[-0.054em] search-wide:text-3xl search-wide:tracking-tight",
+    "text-[3.25rem]/[1.06] font-bold tracking-[-0.04em] search-wide:text-3xl search-wide:tracking-title",
 };
 
 const Intro = <M>(h: Html.H<M>, words: Words, place: FieldPlace) =>
@@ -400,7 +400,7 @@ const TopResult = (
             h.span.class("text-13 font-demi text-on-night/80").children(words.tile.artist),
             h.span
               .class(
-                "max-w-[78%] text-4xl/[1.08] font-bold tracking-[-0.045em] text-balance wrap-anywhere search-wide:max-w-[68%] search-wide:text-[3.0625rem] search-wide:tracking-[-0.047em]",
+                "max-w-[78%] text-4xl/[1.08] font-bold tracking-[-0.026em] text-balance wrap-anywhere search-wide:max-w-[68%] search-wide:text-[3.0625rem] search-wide:tracking-[-0.03em]",
               )
               .children(artist.name),
             // NOTE: the way in, drawn on a wide page as the design draws

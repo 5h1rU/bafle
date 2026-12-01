@@ -203,7 +203,7 @@ const FACE_BODY_CLASSES: Readonly<Record<"UnderSong" | "Queue" | "Details", stri
 };
 
 /** What a face of the expanded player lists is named once, at its head. */
-const FACE_HEADING_CLASS = "text-[1.625rem] leading-[1.2] font-bold tracking-[-0.04em]";
+const FACE_HEADING_CLASS = "text-[1.625rem] leading-[1.2] font-bold tracking-[-0.03em]";
 
 /**
  * How large a title is drawn. The size the design gives it holds a short
@@ -221,15 +221,16 @@ const titleSize = (title: string): TitleSize => {
 // that cuts what does not fit would cut the tails of the last line with it:
 // the room for them is added to the box and taken back from around it.
 //
-// The design sets Inter, and the app the system's face, which is drawn
-// closer at this size: the letters are brought in a little less.
+// The design sets Inter, and the app Allo, which draws its letters and the
+// spaces between its words closer as they grow: the letters are brought in
+// less than the design says, and less the smaller the title is.
 const TITLE_CLASSES: Readonly<Record<TitleSize, string>> = {
   Large:
-    "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(17.66cqw,4.5rem)]/[0.94] tracking-[-0.052em]",
+    "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(17.66cqw,4.5rem)]/[0.94] tracking-[-0.04em]",
   Medium:
-    "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(12.4cqw,3.2rem)]/[1] tracking-[-0.045em]",
+    "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(12.4cqw,3.2rem)]/[1] tracking-[-0.028em]",
   Small:
-    "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(9.4cqw,2.4rem)]/[1.04] tracking-[-0.035em]",
+    "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(9.4cqw,2.4rem)]/[1.04] tracking-[-0.016em]",
 };
 
 const PAGE_ID = PAGE_IDS.Track;

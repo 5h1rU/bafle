@@ -27,6 +27,23 @@
    value, over what `@theme` gives it. */
 @import "./theme/palettes.css";
 
+/* THE APP'S TYPE
+
+   Allo, cut down to what the app draws with (scripts/font.sh says what is
+   left out). The page the app is launched from names the file too
+   (index.html), for two reasons: it is asked for with the script, and not
+   once the first words are drawn, so it comes while the mark still stands;
+   and the service worker keeps only what that page names. Words drawn
+   before it comes are in the system's type, and so is, at any time, a
+   letter it does not have: a title in Japanese, in Arabic, in Cyrillic. */
+@font-face {
+  font-family: "Allo";
+  src: url("./assets/allo.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* Aubergine. One neutral scale that leans to it, and one accent taken from
    the mark: the deep aubergine of the speaker (#46203f) and the pale orchid
    it stands on (#efdfec). Each token is a variable, so the dark scheme and
@@ -34,7 +51,8 @@
    colours a palette decides are said again, for each palette and each
    scheme, in theme/palettes.css. */
 @theme {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans:
+    "Allo", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   --color-canvas: #fbf7fa;
   --color-panel: #f3eaf1;
@@ -122,6 +140,12 @@
   /* A weight between medium and semibold, which the designs set the queue's
      titles and the times in. */
   --font-weight-demi: 550;
+
+  /* How close the letters of a title stand. Allo draws its own closer as
+     they grow, so a title is brought in less than a heading is
+     (`tracking-tight`), or its words would run into each other. The titles
+     larger still each say their own. */
+  --tracking-title: -0.01em;
 
   /* Search's field: its ground, between the panel's colour and a tile's,
      the line round it, and the disc of the control that empties it. */

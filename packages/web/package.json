@@ -9,7 +9,8 @@
     "build": "vp build",
     "test": "vp test run",
     "draw-pictures": "vp test run test/visual --update",
-    "palettes": "node scripts/palettes.mjs && vp fmt src/theme/palettes.css index.html scripts/palettes.mjs"
+    "palettes": "node scripts/palettes.mjs && vp fmt src/theme/palettes.css index.html scripts/palettes.mjs",
+    "font": "sh scripts/font.sh"
   },
   "dependencies": {
     "@alchemy.run/domain": "catalog:",
@@ -26,6 +27,7 @@
     "@effect/vitest": "catalog:",
     "@tailwindcss/vite": "catalog:",
     "@vitest/browser-playwright": "catalog:",
+    "allo-font": "catalog:",
     "playwright": "catalog:",
     "tailwindcss": "catalog:",
     "vite": "catalog:",

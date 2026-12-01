@@ -2,7 +2,7 @@
 
 exports[`each leaf view is drawn as it is kept > Settings 1`] = `
 "<div aria-labelledby="settings-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="settings-page" role="region" tabindex="0">
-  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="settings-page-title">
+  <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="settings-page-title">
     Settings
   <div class="flex flex-col gap-10 max-w-xl mt-8">
     <section>
@@ -135,7 +135,7 @@ exports[`each leaf view is drawn as it is kept > Settings 1`] = `
 
 exports[`each leaf view is drawn as it is kept > Settings, in Spanish and another theme 1`] = `
 "<div aria-labelledby="settings-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="settings-page" role="region" tabindex="0">
-  <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="settings-page-title">
+  <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="settings-page-title">
     Ajustes
   <div class="flex flex-col gap-10 max-w-xl mt-8">
     <section>
@@ -322,7 +322,7 @@ exports[`each leaf view is drawn as it is kept > a head with facts 1`] = `
   <div class="md:w-48 shrink-0 sm:w-40 w-28">
     <div class="aspect-square">
   <div class="min-w-0">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="album-page-title">
       Discovery
     <p class="mt-1 text-lg text-muted">
       Daft Punk
@@ -335,7 +335,7 @@ exports[`each leaf view is drawn as it is kept > a head with its title alone 1`]
   <div class="md:w-48 shrink-0 sm:w-40 w-28">
     <div class="aspect-square">
   <div class="min-w-0">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="album-page-title">
       Discovery"
 `;
 
@@ -467,14 +467,14 @@ exports[`each leaf view is drawn as it is kept > a page of one thing to the edge
 exports[`each leaf view is drawn as it is kept > a page of one thing, Failed 1`] = `
 "<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="false">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="album-page-title">
       Album
     <div class="flex flex-col gap-6 items-center justify-center min-h-[calc(100dvh-var(--page-foot)-5rem)] py-8 text-center">
       <svg aria-hidden="true" class="h-18 w-auto" fill="none" stroke-width="9" viewBox="0 0 650 238" xmlns="http://www.w3.org/2000/svg">
         <path class="stroke-signal-fade" d="M9 112V170M29 97V185M49 83V190M69 97V172M255 122V168M277 135V182M298 135V190M318 127V182M338 110V163M359 101V155M379 109V153M400 123V155M421 132V155M443 134V155M464 134V153M486 140V150M508 146V146M530 146V146M552 146V146M574 146V146M596 146V146M618 146V146M640 146V146" stroke-linecap="round">
         <path class="stroke-signal" d="M90 100V163M110 60V190M130 25V213M150 6V230M170 25V213M189 53V190M211 82V165M232 100V160" stroke-linecap="round">
       <div role="alert">
-        <p class="font-bold md:text-4xl text-3xl text-balance tracking-tight">
+        <p class="font-bold md:text-4xl text-3xl text-balance tracking-title">
           Album could not load.
         <p class="mt-2 text-muted text-pretty">
           Bafle could not be reached. Check your connection.
@@ -514,7 +514,7 @@ exports[`each leaf view is drawn as it is kept > a page of one thing, Missing 1`
 "<div aria-labelledby="album-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="album-page" role="region" tabindex="0">
   <div aria-busy="false">
     <div class="max-w-md">
-      <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="album-page-title">
+      <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="album-page-title">
         Album not available
       <p class="mt-4 text-muted">
         The catalog no longer has it, or the link to it is wrong."
@@ -562,7 +562,7 @@ exports[`each leaf view is drawn as it is kept > a page's failure 1`] = `
     <path class="stroke-signal-fade" d="M9 112V170M29 97V185M49 83V190M69 97V172M255 122V168M277 135V182M298 135V190M318 127V182M338 110V163M359 101V155M379 109V153M400 123V155M421 132V155M443 134V155M464 134V153M486 140V150M508 146V146M530 146V146M552 146V146M574 146V146M596 146V146M618 146V146M640 146V146" stroke-linecap="round">
     <path class="stroke-signal" d="M90 100V163M110 60V190M130 25V213M150 6V230M170 25V213M189 53V190M211 82V165M232 100V160" stroke-linecap="round">
   <div role="alert">
-    <p class="font-bold md:text-4xl text-3xl text-balance tracking-tight">
+    <p class="font-bold md:text-4xl text-3xl text-balance tracking-title">
       Home could not load.
     <p class="mt-2 text-muted text-pretty">
       Bafle could not be reached. Check your connection.
@@ -714,7 +714,7 @@ exports[`each leaf view is drawn as it is kept > a section of songs on its way 1
 exports[`each leaf view is drawn as it is kept > a section's page, Failed 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <header class="flex gap-4 items-center justify-between">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="home-page-title">
       Home
     <div class="md:hidden">
       <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
@@ -727,7 +727,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Failed 1`] = 
         <path class="stroke-signal-fade" d="M9 112V170M29 97V185M49 83V190M69 97V172M255 122V168M277 135V182M298 135V190M318 127V182M338 110V163M359 101V155M379 109V153M400 123V155M421 132V155M443 134V155M464 134V153M486 140V150M508 146V146M530 146V146M552 146V146M574 146V146M596 146V146M618 146V146M640 146V146" stroke-linecap="round">
         <path class="stroke-signal" d="M90 100V163M110 60V190M130 25V213M150 6V230M170 25V213M189 53V190M211 82V165M232 100V160" stroke-linecap="round">
       <div role="alert">
-        <p class="font-bold md:text-4xl text-3xl text-balance tracking-tight">
+        <p class="font-bold md:text-4xl text-3xl text-balance tracking-title">
           Home could not load.
         <p class="mt-2 text-muted text-pretty">
           Bafle could not be reached. Check your connection.
@@ -741,7 +741,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Failed 1`] = 
 exports[`each leaf view is drawn as it is kept > a section's page, Held 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <header class="flex gap-4 items-center justify-between">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="home-page-title">
       Home
     <div class="md:hidden">
       <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
@@ -756,7 +756,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Held 1`] = `
 exports[`each leaf view is drawn as it is kept > a section's page, Idle 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <header class="flex gap-4 items-center justify-between">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="home-page-title">
       Home
     <div class="md:hidden">
       <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
@@ -771,7 +771,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Idle 1`] = `
 exports[`each leaf view is drawn as it is kept > a section's page, Loading 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <header class="flex gap-4 items-center justify-between">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="home-page-title">
       Home
     <div class="md:hidden">
       <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
@@ -786,7 +786,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Loading 1`] =
 exports[`each leaf view is drawn as it is kept > a section's page, Refreshing 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <header class="flex gap-4 items-center justify-between">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="home-page-title">
       Home
     <div class="md:hidden">
       <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
@@ -801,7 +801,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Refreshing 1`
 exports[`each leaf view is drawn as it is kept > a section's page, Retrying 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <header class="flex gap-4 items-center justify-between">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="home-page-title">
       Home
     <div class="md:hidden">
       <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
@@ -816,7 +816,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Retrying 1`] 
 exports[`each leaf view is drawn as it is kept > a section's page, Stale 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" role="region" tabindex="0">
   <header class="flex gap-4 items-center justify-between">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="home-page-title">
       Home
     <div class="md:hidden">
       <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
@@ -831,7 +831,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Stale 1`] = `
 exports[`each leaf view is drawn as it is kept > a section's page, kept 1`] = `
 "<div aria-labelledby="home-page-title" class="[--page-foot:calc(6rem+env(safe-area-inset-bottom))] focus-ring-inset group-data-player/shell:[--page-foot:calc(10rem+env(safe-area-inset-bottom))] group-data-player/shell:scroll-pb-40 h-full isolate md:[--page-foot:3rem] md:group-data-player/shell:[--page-foot:7rem] md:group-data-player/shell:scroll-pb-28 md:pt-10 md:px-10 md:scroll-pb-0 overflow-x-hidden overflow-y-auto pb-[var(--page-foot)] pt-8 px-5 relative scroll-pb-24" id="home-page" inert="" role="region" tabindex="0">
   <header class="flex gap-4 items-center justify-between">
-    <h1 class="font-bold scroll-mt-10 text-3xl tracking-tight" id="home-page-title">
+    <h1 class="font-bold scroll-mt-10 text-3xl tracking-title" id="home-page-title">
       Home
     <div class="md:hidden">
       <a aria-label="Settings" class="-mr-2.5 -my-1 active:before:bg-tile before:-z-10 before:absolute before:content-[''] before:inset-1.5 before:rounded-full cursor-pointer data-[open]:before:bg-tile data-[open]:text-ink flex focus-ring-inset hover:before:bg-panel hover:text-ink isolate items-center justify-center relative rounded-full shrink-0 size-11 text-muted touch-manipulation" data-settings-control="" href="/settings">
@@ -961,17 +961,17 @@ exports[`each leaf view is drawn as it is kept > the notice, offline 1`] = `
 exports[`each leaf view is drawn as it is kept > the page that says the app stopped 1`] = `
 "<main class="antialiased bg-crash-canvas font-sans scheme-dark text-crash-ink">
   <div class="flex flex-col max-w-140 min-h-dvh mx-auto pb-[max(2rem,env(safe-area-inset-bottom))] pl-[max(1.25rem,env(safe-area-inset-left))] pr-[max(1.25rem,env(safe-area-inset-right))] pt-[max(clamp(1.5rem,6.5dvh,3.5rem),env(safe-area-inset-top))]">
-    <p class="flex font-bold gap-3 items-center leading-8 text-[1.625rem] text-crash-orchid tracking-tight">
+    <p class="flex font-bold gap-3 items-center leading-8 text-[1.625rem] text-crash-orchid tracking-title">
       <span aria-hidden="true" class="bg-current h-8 mask-[url(/icons/monochrome.svg)] mask-center mask-no-repeat mask-size-[3rem_3rem] ml-1 w-6">
       Bafle
     <div class="mb-12 mt-[clamp(2rem,13.5dvh,7.25rem)]">
       <img alt="" class="h-auto max-w-full mb-5 w-[18.6rem]" src="data:image/png;base64,…">
       <div role="alert">
-        <h1 class="font-extrabold leading-[1.1] text-[2.625rem] tracking-tight">
+        <h1 class="font-extrabold leading-[1.1] text-[2.625rem] tracking-title">
           Bafle stopped.
         <p class="leading-snug mt-1.5 text-[1.375rem] text-crash-muted">
           Reload the app to keep listening.
-    <button class="active:brightness-90 bg-crash-orchid cursor-pointer flex focus-visible:outline-2 focus-visible:outline-crash-orchid focus-visible:outline-offset-4 font-semibold gap-2 hover:brightness-95 items-center justify-center min-h-[3.625rem] mt-auto px-5 py-2 rounded-full text-2xl text-crash-canvas tracking-tight w-full" onclick="location.reload()" type="button">
+    <button class="active:brightness-90 bg-crash-orchid cursor-pointer flex focus-visible:outline-2 focus-visible:outline-crash-orchid focus-visible:outline-offset-4 font-semibold gap-2 hover:brightness-95 items-center justify-center min-h-[3.625rem] mt-auto px-5 py-2 rounded-full text-2xl text-crash-canvas tracking-title w-full" onclick="location.reload()" type="button">
       <svg aria-hidden="true" class="shrink-0 size-10" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M19 12a7 7 0 1 1-2.05-4.95" stroke-linecap="round" stroke-linejoin="round">
         <path d="M19 4.5V8h-3.5" stroke-linecap="round" stroke-linejoin="round">

@@ -36,6 +36,10 @@ catalog:
   # pixel by pixel with one taken earlier.
   "@vitest/browser-playwright": 5.1.1
   alchemy: 2.0.0-beta.87
+  # The app's type, which `packages/web/scripts/font.sh` cuts down to what the
+  # app draws with. It is pinned: the cut is kept in the repository, and is
+  # made again when this moves.
+  allo-font: 1.1.1
   effect: ^4.1.7
   playwright: 1.63.0
   tailwindcss: ^4.1.18

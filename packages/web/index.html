@@ -458,6 +458,11 @@
         } catch (refused) {}
       })();
     </script>
+    <!-- The app's type, asked for with the script and the style sheet: the sheet alone would have
+         it asked for only once words are drawn. It is the file the sheet names, which the build
+         gives one name in both. Named here, it is also kept by the service worker (public/sw.js),
+         which keeps the files this page names and lets go of any other. -->
+    <link rel="preload" href="/src/assets/allo.woff2" as="font" type="font/woff2" crossorigin />
     <link href="/src/styles.css" rel="stylesheet" />
     <title>Bafle</title>
   </head>

@@ -466,7 +466,7 @@ export const QueueColumn = <M>(h: Html.H<M>, words: Words, session: Session, onC
         .children(
           h.h2
             .attr("id", COLUMN_TITLE_ID)
-            .class("text-[1.6875rem] leading-[1.2] font-bold tracking-[-0.04em]")
+            .class("text-[1.6875rem] leading-[1.2] font-bold tracking-[-0.03em]")
             .children(words.queue.name),
           IconButton(h, { look: "OnPanel", label: words.queue.close, onPress: onClose }).children(
             CloseIcon(h, "size-4"),

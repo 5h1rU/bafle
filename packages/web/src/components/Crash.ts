@@ -21,7 +21,7 @@ const SPEAKER_CLASS =
   "ml-1 h-8 w-6 bg-current mask-[url(/icons/monochrome.svg)] mask-center mask-no-repeat mask-size-[3rem_3rem]";
 
 const RELOAD_CLASS =
-  "mt-auto flex min-h-[3.625rem] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-crash-orchid px-5 py-2 text-2xl font-semibold tracking-tight text-crash-canvas hover:brightness-95 active:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-crash-orchid";
+  "mt-auto flex min-h-[3.625rem] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-crash-orchid px-5 py-2 text-2xl font-semibold tracking-title text-crash-canvas hover:brightness-95 active:brightness-90 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-crash-orchid";
 
 /** The page that says the app stopped, and the one way on from it: reloading. */
 // The stopped signal has the same night palette in either colour scheme.
@@ -30,7 +30,7 @@ export const Crash = <M>(h: Html.H<M>, words: Words) =>
     h.div.class(LAYOUT_CLASS).children(
       h.p
         .class(
-          "flex items-center gap-3 text-[1.625rem] leading-8 font-bold tracking-tight text-crash-orchid",
+          "flex items-center gap-3 text-[1.625rem] leading-8 font-bold tracking-title text-crash-orchid",
         )
         .children(h.span.attr("aria-hidden", "true").class(SPEAKER_CLASS), "Bafle"),
       h.div
@@ -41,7 +41,7 @@ export const Crash = <M>(h: Html.H<M>, words: Words) =>
             .attr("role", "alert")
             .children(
               h.h1
-                .class("text-[2.625rem] leading-[1.1] font-extrabold tracking-tight")
+                .class("text-[2.625rem] leading-[1.1] font-extrabold tracking-title")
                 .children(words.crash.title),
               h.p
                 .class("mt-1.5 text-[1.375rem] leading-snug text-crash-muted")

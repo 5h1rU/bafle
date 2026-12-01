@@ -135,7 +135,7 @@ In short:
 - **Running a changed Bafle as a service counts.** Whoever uses it over a network has to be offered the source of the version they are using.
 - **A commercial license is available** for a product or a service that cannot be released under these terms. Ask for one by [opening an issue](https://github.com/5h1rU/bafle/issues/new).
 
-The license covers Bafle's code. The music and the pictures the app shows belong to their artists, and Audius serves them under its own terms.
+The license covers Bafle's code. The app is set in [Allo](https://allo.joshpuckett.me), by Josh Puckett, whose file here is cut down from the published one and is under the [SIL Open Font License 1.1](packages/web/src/assets/allo-OFL.txt). The music and the pictures the app shows belong to their artists, and Audius serves them under its own terms.
 
 The blog at [blog.bafle.app](https://blog.bafle.app) is published from `blog/`, and what is under which terms there goes by what it is:
 
