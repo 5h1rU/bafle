@@ -13,7 +13,9 @@ import * as Effect from "effect/Effect";
 // the new screen was then there before the old one had been pictured, and a
 // player that closed was seen to slide the page away in place of its sheet.
 // So what asks again for a page that takes the screen waits for the page to
-// be drawn (`RefreshPage` in `App.ts`).
+// be drawn (`RefreshPage` in `App.ts`). So does what gives the focus
+// (`FocusElement`), which would find the old screen's page by the id the two
+// have.
 
 const drawing = { done: Promise.resolve() };
 

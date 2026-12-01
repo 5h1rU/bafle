@@ -1858,8 +1858,12 @@ export const WaitToClearQueued = Command.make("WaitToClearQueued", { mode: "swit
 /**
  * Gives the focus to what `selector` finds, else to what `orElse` finds:
  * the page taking the screen, the tile the listener left a list by, the
- * navigation brought out again.
+ * navigation brought out again. A page that takes the screen in a view
+ * transition is drawn first (`screenHeld.ts`).
  */
+// NOTE: two pages of one kind have one id, and so do the player's sheet and
+// a track's page. With the drawing still held, the id finds the page that is
+// about to go, which takes the focus and goes with it.
 export const FocusElement = Command.make(
   "FocusElement",
   {
@@ -1870,7 +1874,8 @@ export const FocusElement = Command.make(
     },
   },
   ({ selector, orElse, preventScroll }) =>
-    Effect.promise(() => focusWhenShown(selector, orElse, preventScroll)).pipe(
+    screenDrawn.pipe(
+      Effect.andThen(Effect.promise(() => focusWhenShown(selector, orElse, preventScroll))),
       Effect.as(Component.noop),
     ),
 );
@@ -1880,10 +1885,9 @@ const FOCUS_WAITS_FRAMES = 12;
 
 /**
  * Gives the focus as soon as what takes it can hold it: the change that
- * shows it may be drawn a frame or two after the Command starts, inside a
- * view transition, and a page kept behind the one on screen (`inert`,
- * `invisible`) takes no focus until it is shown. A focus that does not
- * hold is given again on the next frame.
+ * shows it may be drawn after the Command starts, and a page kept behind
+ * the one on screen (`inert`, `invisible`) takes no focus until it is
+ * shown. A focus that does not hold is given again on the next frame.
  */
 const focusWhenShown = (
   selector: string,

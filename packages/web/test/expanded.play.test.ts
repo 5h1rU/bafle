@@ -790,6 +790,116 @@ describe("closed", () => {
     ));
 });
 
+describe("the focus, over another track's page and over a list", () => {
+  /** Each track's page is its own. */
+  const eachTrack: CatalogScript = {
+    TrackDetail: [({ trackId }) => Answer.value({ ...fullTrack, id: trackId })],
+  };
+
+  /** New on screen and its first track sounding; the second's page, opened from its row. */
+  const onAnotherTracksPage = (
+    then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
+  ) =>
+    played(makeHistoryFake("/new"), eachTrack, (app) =>
+      Effect.gen(function* () {
+        yield* app.click(`#new-page [data-track="${CSS.escape(firstTrack.id)}"] [data-row-play]`);
+        app.fakes.engine.say({ ...sound, positionSeconds: 42 });
+        yield* app.rest;
+        yield* app.press(`More: ${secondTrack.title}`);
+        yield* Effect.promise(() =>
+          userEvent.click(page.getByRole("menuitem", { name: /Song details/ })),
+        );
+        yield* app.rest;
+        expect(sheet()).toBeNull();
+        expect(document.activeElement?.id).toBe("track-page");
+        yield* then(app);
+      }),
+    );
+
+  const WAYS_OUT: ReadonlyArray<
+    readonly [how: string, close: (app: Played) => Effect.Effect<void>]
+  > = [
+    [
+      "Back",
+      (app) =>
+        Effect.andThen(
+          Effect.sync(() => app.history.go(-1)),
+          app.rest,
+        ),
+    ],
+    ["its handle", (app) => app.press("Close the player")],
+    ["Escape", (app) => app.keys("{Escape}")],
+    [
+      "a swipe",
+      (app) =>
+        Effect.andThen(
+          Effect.sync(() => {
+            scroller().style.scrollSnapType = "none";
+            scroller().scrollTo({ top: 0, behavior: "instant" });
+          }),
+          app.rest,
+        ),
+    ],
+  ];
+
+  test("opened over another track's page, the sheet takes it", () =>
+    onAnotherTracksPage((app) =>
+      Effect.gen(function* () {
+        yield* app.click('[data-layout="island"] a');
+        expect(sheet()).not.toBeNull();
+        expect(document.activeElement).toBe(content());
+      }),
+    ));
+
+  test.each(WAYS_OUT)("closed onto that page by %s, the page takes it", (_, close) =>
+    onAnotherTracksPage((app) =>
+      Effect.gen(function* () {
+        yield* app.click('[data-layout="island"] a');
+        yield* close(app);
+        expect(sheet()).toBeNull();
+        expect(app.model().route).toEqual(AppRoute.Track({ params: { trackId: secondTrack.id } }));
+        expect(document.querySelectorAll("#track-page")).toHaveLength(1);
+        expect(document.activeElement).toBe(document.getElementById("track-page"));
+      }),
+    ),
+  );
+
+  // There is no player to expand there: the two pages are of one kind, with one id.
+  test("on a desktop's screen, from that page to the track's own and back, each page takes it", () =>
+    page.viewport(1280, 800).then(() =>
+      onAnotherTracksPage((app) =>
+        Effect.gen(function* () {
+          const pageOf = (track: typeof firstTrack) =>
+            AppRoute.Track({ params: { trackId: track.id } });
+          yield* app.click('[data-layout="island"] [aria-haspopup="menu"]');
+          yield* Effect.promise(() =>
+            userEvent.click(page.getByRole("menuitem", { name: /Song details/ })),
+          );
+          yield* app.rest;
+          expect(app.model().route).toEqual(pageOf(firstTrack));
+          expect(document.activeElement?.id).toBe("track-page");
+
+          yield* Effect.sync(() => app.history.go(-1));
+          yield* app.rest;
+          expect(app.model().route).toEqual(pageOf(secondTrack));
+          expect(document.activeElement?.id).toBe("track-page");
+        }),
+      ),
+    ));
+
+  test.each(WAYS_OUT)("closed onto a list by %s, the track's row takes it", (_, close) =>
+    expanded({}, (app) =>
+      Effect.gen(function* () {
+        yield* close(app);
+        expect(sheet()).toBeNull();
+        expect(
+          document.activeElement?.closest("#new-page [data-track]")?.getAttribute("data-track"),
+        ).toBe(firstTrack.id);
+      }),
+    ),
+  );
+});
+
 describe("its progress", () => {
   const bar = (): HTMLElement => sheet()!.querySelector("[data-seek]")!;
 
