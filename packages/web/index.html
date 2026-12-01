@@ -376,6 +376,14 @@
           display 0s 220ms;
         transition-behavior: allow-discrete;
       }
+      /* As tall as the screen where the page is not (the script below), so that its middle is the
+         screen's, as the launch picture's is. Elsewhere it is the page's own height, from its top.
+         Upright only, as the launch pictures are. */
+      @media (orientation: portrait) {
+        #splash {
+          top: calc(100% - var(--splash-screen, 100%));
+        }
+      }
       #splash svg {
         width: 34vw;
         max-width: 10rem;
@@ -879,6 +887,16 @@
           }
         } catch (refused) {}
       })();
+    </script>
+    <!-- An iPhone centres its launch picture on the whole screen, and gives the installed app a
+         page that starts under the status bar: the mark centred in the page would stand half that
+         bar lower than in the picture, and be seen to jump. So there the splash is told how tall
+         the screen is, and stands that tall from the page's foot up (its style). The page's own
+         height cannot be asked for here: it is still the screen's as this runs, and shrinks
+         afterwards. -->
+    <script>
+      if (navigator.standalone === true)
+        document.documentElement.style.setProperty("--splash-screen", screen.height + "px");
     </script>
     <!-- The app's type, asked for with the script and the style sheet: the sheet alone would have
          it asked for only once words are drawn. It is the file the sheet names, which the build
