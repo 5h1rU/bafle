@@ -212,6 +212,39 @@
   }
 }
 
+/* OPENING ON THE SONG'S DETAILS
+
+   The player opens on that face when the listener chose Song details from a
+   row of the track it holds (`playerOpensOn` in App.ts). The cover lands on
+   the thumbnail in the low head, which is the one cover there: it does not
+   fade into another as it arrives, and its corners end as the thumbnail's. */
+:root:active-view-transition-type(player-face-opens)::view-transition-new(.island-cover) {
+  animation: var(--player-swap-duration) linear both thumbnail-comes-from-island;
+}
+
+:root:active-view-transition-type(player-face-opens)::view-transition-image-pair(.island-cover) {
+  animation: var(--player-swap-duration) cubic-bezier(0.3, 0, 0.1, 1) both thumbnail-squares;
+}
+
+@keyframes thumbnail-comes-from-island {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes thumbnail-squares {
+  from {
+    border-radius: 1.5625rem;
+  }
+  to {
+    border-radius: 0.5rem;
+  }
+}
+
 /* THE EXPANDED PLAYER TURNING TO ITS QUEUE, AND BACK
 
    The sheet stays where it is and its two faces fade one into the other.

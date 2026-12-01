@@ -44,7 +44,9 @@ import { type Words, wordsOf } from "../words/words.ts";
 //
 // NOTE: drawn only while the player is expanded, so what it keeps, the face
 // and whether its menu is open, goes with it: opened again, it shows the
-// song, which is the face the island grows into, with nothing over it.
+// song, which is the face the island grows into, with nothing over it. The
+// one other face it opens on is the song's details, when the listener chose
+// them from a row of the track the player holds (`opensOn`).
 
 /** The expanded player turning to another face, and back to its song (`player/transitions.css`). */
 export const PLAYER_QUEUE_OPENS = "player-queue-opens";
@@ -61,6 +63,12 @@ const ExpandedPlayerProps = Schema.Struct({
   hasPageBehind: Schema.Boolean,
   /** Whether the album's page, chosen from the menu, is on its way. */
   isAlbumOpening: Schema.Boolean,
+  /**
+   * The face the player opens on, read once, as it is first drawn: its
+   * song's, or the song's details when those are what the listener asked a
+   * row for. From then on the face is the player's own.
+   */
+  opensOn: Face,
   /** Nothing is set moving for the keys. */
   inputMethod: InputMethod,
 });
@@ -399,7 +407,7 @@ const FaceBody = (h: H, words: Words, { session, refusal }: ExpandedPlayerProps,
 
 /** The expanded player, on its sheet. */
 export const ExpandedPlayer = ExpandedPlayerDef.make({
-  init: () => ({ face: "Artwork" as const, isMenuOpen: false }),
+  init: ($) => ({ face: $.props.opensOn, isMenuOpen: false }),
   update: {
     ClickedPlay: ($) => $.send(PlayerProvider, REQUESTS.ClickedPlay()),
     ClickedPause: ($) => $.send(PlayerProvider, REQUESTS.ClickedPause()),

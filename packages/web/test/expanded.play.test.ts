@@ -12,6 +12,7 @@ import {
   type AppModel,
   PLAYER_CLOSES,
   PLAYER_FACE_CLOSES,
+  PLAYER_FACE_OPENS,
   PLAYER_OPENS,
   QUEUE_COLUMN_CLOSES,
   QUEUE_COLUMN_OPENS,
@@ -255,6 +256,39 @@ describe("the island pressed", () => {
 
         // The engine is asked where the sound is, for the bar.
         expect(app.fakes.engine.asks()).toBeGreaterThan(0);
+      }),
+    ));
+});
+
+describe("the song's details, chosen from a row of the track the player holds", () => {
+  test("are the player opened on that face, its cover landing on the thumbnail, and the song's the next time", () =>
+    played(Router.memoryHistory("/new"), {}, (app) =>
+      Effect.gen(function* () {
+        yield* app.click(`#new-page [data-track="${CSS.escape(firstTrack.id)}"] [data-row-play]`);
+        app.fakes.engine.say({ ...sound, positionSeconds: 42 });
+        yield* app.rest;
+        yield* app.press(`More: ${firstTrack.title}`);
+        yield* Effect.promise(() =>
+          userEvent.click(page.getByRole("menuitem", { name: /Song details/ })),
+        );
+        yield* app.rest;
+
+        // It is that track's page, taken at once, and what was asked for is on it.
+        expect(app.history.entries()).toEqual(["/new", `/track/${firstTrack.id}`]);
+        expect(face()).toBe("Details");
+        expect(reach()).toBe("Whole");
+        const cover = coverTransitionName(firstTrack.id);
+        const { types, pieces } = yield* lastStarted;
+        expect(types).toEqual([PLAYER_OPENS, cover, PLAYER_FACE_OPENS]);
+        expect(pieces).toEqual(expect.arrayContaining(["player", cover]));
+
+        // Closed, and opened again from its island, it shows the song.
+        yield* app.press("Close the player");
+        expect(sheet()).toBeNull();
+        expect(app.model().playerOpensOn).toBe("Artwork");
+        yield* app.click('[data-layout="island"] a');
+        expect(face()).toBe("Artwork");
+        expect((yield* lastStarted).types).toEqual([PLAYER_OPENS, cover]);
       }),
     ));
 });

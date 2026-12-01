@@ -64,6 +64,7 @@ import { SettingsPage } from "./pages/SettingsPage.ts";
 import type { SectionProps } from "./pages/section.ts";
 import { KeepTabStops } from "./kit/FocusGroup.ts";
 import { CloseReason, Reach } from "./kit/Sheet.ts";
+import { Face } from "./player/Deck.ts";
 import { ExpandedPlayer } from "./player/ExpandedPlayer.ts";
 import { Island } from "./player/Island.ts";
 import { PlayerAction } from "./player/PlayerMenu.ts";
@@ -243,6 +244,13 @@ export const AppModel = Schema.Struct({
   /** The track the player holds, as the player told it (`ChangedPlayerTrack`): until there is one there is no island. */
   playingTrackId: Schema.NullOr(TrackId),
   playerSheet: PlayerSheet,
+  /**
+   * The face the expanded player opens on: its song's, but when the listener
+   * chose Song details from a row of the track the player holds, which is
+   * that player's own face for them. It is the player's to keep once it is
+   * open (`face` in its Model), and is forgotten here as the player closes.
+   */
+  playerOpensOn: Face,
   /**
    * Whether the queue stands open beside the page, on a desktop's screen. It
    * is no page's and no list's: left open, it stays open on another page and
@@ -895,8 +903,15 @@ const chooseFromRow = (
   action: RowPageAction,
 ): Outcome => {
   switch (action) {
-    case "OpenSong":
-      return follow(AppRoute.Track({ params: { trackId: track.id } }))(model);
+    // NOTE: the page of the track the player holds is the player expanded
+    // (navigation rule 1), and what the listener asked for is what the
+    // catalog knows of the song: the player opens on that face.
+    case "OpenSong": {
+      const route = AppRoute.Track({ params: { trackId: track.id } });
+      return follow(route)(
+        isPlayersPage(model, route) ? evolve(model, { playerOpensOn: "Details" }) : model,
+      );
+    }
     case "OpenAlbum": {
       const route = AppRoute.Album({ params: { albumId: track.album.id } });
       return refusalOf(model, route) === "Missing"
@@ -1075,6 +1090,17 @@ const withSheetAnew =
         ? evolve(model, { playerSheet: SHEET_ENTERING })
         : model,
     );
+
+/**
+ * The face the next player opens on is its song's again, once this one has
+ * closed: what a row asked for was asked of this one.
+ */
+const withFaceForgotten: Step = (model) =>
+  done(
+    isPlayerExpanded(model) || model.playerOpensOn === "Artwork"
+      ? model
+      : evolve(model, { playerOpensOn: "Artwork" }),
+  );
 
 /**
  * Whether the menu would draw back for a page going down. It draws back to
@@ -1395,6 +1421,11 @@ export const PLAYER_CLOSES = "player-closes";
  * says it, so the host adds this (`viewTransitions.ts`).
  */
 export const PLAYER_FACE_CLOSES = "player-face-closes";
+/**
+ * Said with `PLAYER_OPENS` when the player opens on its song's details
+ * (`playerOpensOn`): the cover lands on a thumbnail there, and stays.
+ */
+export const PLAYER_FACE_OPENS = "player-face-opens";
 
 /** The name a route's own picture travels under, for a page that has one. */
 export const routeArtwork = (route: AppRoute): string | undefined =>
@@ -1475,7 +1506,11 @@ export const transitionOf = (
     const hasGone = after.playerSheet.reach === "Gone" || after.playerSheet.dismissedByKeyboard;
     if (wasExpanded && hasGone) return undefined;
     const cover = routeArtwork(isExpanded ? after.route : before.route);
-    return [isExpanded ? PLAYER_OPENS : PLAYER_CLOSES, ...(cover === undefined ? [] : [cover])];
+    return [
+      isExpanded ? PLAYER_OPENS : PLAYER_CLOSES,
+      ...(cover === undefined ? [] : [cover]),
+      ...(isExpanded && after.playerOpensOn !== "Artwork" ? [PLAYER_FACE_OPENS] : []),
+    ];
   }
   if (isSamePage(before.route, after.route)) return undefined;
   const behind = wayBackOn(before.trail);
@@ -2268,6 +2303,7 @@ const Expanded = (h: Html.H<AppMessage>, model: AppModel, session: Session) => {
       hasPageBehind: wayBackOn(model.trail) !== undefined,
       isAlbumOpening:
         headedFor?._tag === "Album" && headedFor.params.albumId === session.current.album.id,
+      opensOn: model.playerOpensOn,
       inputMethod: model.inputMethod,
     },
     onEmit: {
@@ -2609,6 +2645,7 @@ export const AppNoDeps = Html.component({
       queued: null,
       playingTrackId: null,
       playerSheet: SHEET_ENTERING,
+      playerOpensOn: "Artwork",
       columnOpen: false,
       stopped: false,
     };
@@ -2630,6 +2667,7 @@ export const AppNoDeps = Html.component({
     const outcome = combine($.model, [
       (model) => respond(model, message),
       withSheetAnew($.model),
+      withFaceForgotten,
       keepFoundTerm($.model),
       launchOnceShown,
     ]);
