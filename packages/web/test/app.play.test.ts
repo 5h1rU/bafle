@@ -7,7 +7,6 @@ import { TestClock } from "effect/testing";
 import { afterEach, describe, expect, test } from "vite-plus/test";
 import { App, type AppModel } from "../src/App.ts";
 import { AppRoute } from "../src/routes.ts";
-import { SHOWN_BY_BROWSER_ATTRIBUTE } from "../src/view/shownByBrowser.ts";
 import { allGenres, featured, fullAlbum, fullArtist, trending } from "./visual/catalog.ts";
 import {
   Answer,
@@ -133,28 +132,6 @@ describe("the history moves only when the screen does (navigation rule 2)", () =
         yield* app.press(ARTIST);
         expect(app.history.entries()).toEqual(["/"]);
         expect(app.model().route._tag).toBe("Home");
-      }),
-    ));
-});
-
-describe("a move through the history the browser drew itself (How it looks and installs, 4)", () => {
-  const sayDrawnByBrowser = Effect.sync(() =>
-    document.documentElement.setAttribute(SHOWN_BY_BROWSER_ATTRIBUTE, ""),
-  );
-  const isSaid = (): boolean => document.documentElement.hasAttribute(SHOWN_BY_BROWSER_ATTRIBUTE);
-
-  afterEach(() => document.documentElement.removeAttribute(SHOWN_BY_BROWSER_ATTRIBUTE));
-
-  test("is no longer said once the app has drawn the page it leads to", () =>
-    played("/", { ...homeAnswered, AlbumDetail: [Answer.value(fullAlbum)] }, (app) =>
-      Effect.gen(function* () {
-        yield* app.press(ALBUM);
-        expect(app.model().route._tag).toBe("Album");
-        yield* sayDrawnByBrowser;
-        app.history.go(-1);
-        yield* app.rest;
-        expect(app.model().route._tag).toBe("Home");
-        expect(isSaid()).toBe(false);
       }),
     ));
 });

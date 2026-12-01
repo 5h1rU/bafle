@@ -161,7 +161,7 @@ This answer was refuted in part; the corrected answer is used.
 - PlayerProvider asks for `choose-track` and `island-appears`, and ExpandedPlayer for the face turns. Those are the only steps of their flushes that ask, and Stories assert the merged `viewTransitionTypes` for each case.
 - `canSelectCover` becomes a constant read once.
 
-Spike 5e found transitions that cannot be derived, so Bafle mounts through the custom host and keeps `entry.ts`'s document reads at the edge: see "What the spikes found". Bafle keeps its own capture `popstate` listener and `data-shown-by-browser` either way, with `LetGoOfBrowserDrawing` running after `HtmlCommand.WaitForPaint` (`ui/src/html/HtmlCommand.ts:462-509`).
+Spike 5e found transitions that cannot be derived, so Bafle mounts through the custom host and keeps `entry.ts`'s document reads at the edge: see "What the spikes found". Bafle keeps its own capture `popstate` listener and `data-shown-by-browser` either way. It was let go by a Command of the shell's, `LetGoOfBrowserDrawing`, with a timer of two seconds for when that never came. Since 2026-12-01 the listener lets go of it itself, three frames after the move (`holdWhatBrowserDrew` in `view/shownByBrowser.ts`): the shell is not told of every move (`popped` in `ui/src/Router.ts` publishes nothing for the same address), and the Command came too early for the island, which was seen to change width. Since the shell is told where a move landed by `HistoryMoves`, a microtask after the Router delivers it, the Router's stilling covers none of the shell's own transitions, a page already loaded among them. `test/browserDrawn.play.test.ts` fails without any one part of this.
 
 ### 4. Sound inside the tap (playback rule 5)
 
@@ -682,7 +682,7 @@ What the plan feared for each rule, and what answers it. Step 20 went through th
 **How it looks 3 and 4 (transitions)**
 
 - There are no document reads at transition time on `BrowserHost.mount`. What the Model can say is derived there (`transitionOf`), and what only the document knows (`hasPicture`, `answersBrowser`) is read in the custom host's `viewTransition` hook (spike 5e).
-- The browser's own drawing is not held beyond the popstate flush. Keep `data-shown-by-browser` and `LetGoOfBrowserDrawing`.
+- The browser's own drawing is not held beyond the popstate flush. Keep `data-shown-by-browser` and `holdWhatBrowserDrew`.
 
 **How it looks 8 (installs, offline)**
 

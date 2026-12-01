@@ -7,7 +7,7 @@ import * as Layer from "effect/Layer";
 import * as HtmlAudioEngine from "./player/htmlAudioEngine.ts";
 import * as Telemetry from "./telemetry.ts";
 import * as Timing from "./timing.ts";
-import { SHOWN_BY_BROWSER_ATTRIBUTE } from "./view/shownByBrowser.ts";
+import { holdWhatBrowserDrew } from "./view/shownByBrowser.ts";
 import { App } from "./App.ts";
 import { CrashFallback } from "./components/Crash.ts";
 import { showFailedLaunch } from "./failedLaunch.ts";
@@ -117,39 +117,6 @@ const DevLog = import.meta.env.DEV
       ),
     )
   : Layer.empty;
-
-// A MOVE THE BROWSER DREW ITSELF
-
-// NOTE: a move through the history that the browser drew itself says so on
-// its `popstate`, which reaches the page before the Router is told. It is
-// noted here, at the edge, and said on the document for as long as the app
-// takes to draw the page the browser has already shown
-// (`view/shownByBrowser.ts`). How long that is cannot be told by a clock:
-// after a swipe from the screen's edge Safari keeps the page from drawing
-// for a third of a second or so. So it holds until the app draws the change
-// of page that answers this move (`LetGoOfBrowserDrawing` in `App.ts`). A
-// drawing that never comes lets go by itself.
-const LETS_GO_AFTER_MS = 2000;
-
-/** Says on the document that the browser drew a move itself, until the app lets go or its time runs out. */
-const holdWhatBrowserDrew = (): void => {
-  const timers = { lettingGo: 0 };
-  const letGo = (): void => {
-    window.clearTimeout(timers.lettingGo);
-    document.documentElement.removeAttribute(SHOWN_BY_BROWSER_ATTRIBUTE);
-  };
-  window.addEventListener(
-    "popstate",
-    (event) => {
-      if (event.hasUAVisualTransition) {
-        document.documentElement.setAttribute(SHOWN_BY_BROWSER_ATTRIBUTE, "");
-        window.clearTimeout(timers.lettingGo);
-        timers.lettingGo = window.setTimeout(letGo, LETS_GO_AFTER_MS);
-      }
-    },
-    { capture: true },
-  );
-};
 
 // THE HOST
 

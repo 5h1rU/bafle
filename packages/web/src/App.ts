@@ -22,7 +22,6 @@ import * as Stream from "effect/Stream";
 import { AudioEngine } from "./player/audioEngine.ts";
 import { DESKTOP_QUERY, Screen } from "./screen.ts";
 import { asWait } from "./timing.ts";
-import { SHOWN_BY_BROWSER_ATTRIBUTE } from "./view/shownByBrowser.ts";
 import { startWhenSeen, transitionsJustMade } from "./view/seenStart.ts";
 import { CatalogError, Unreachable } from "./catalog/CatalogError.ts";
 import { coverTransitionName, pictureFlightName } from "./components/Artwork.ts";
@@ -508,7 +507,6 @@ type AppCommand =
   | ReturnType<typeof ScrollPageToTop.make>
   | ReturnType<typeof MeasureReturnedPage.make>
   | ReturnType<typeof PaintSystemBar.make>
-  | ReturnType<typeof LetGoOfBrowserDrawing.make>
   | ReturnType<typeof WaitForTypingPause.make>
   | ReturnType<typeof LetGoOfSearchField.make>
   | ReturnType<typeof WaitToClearQueued.make>
@@ -898,10 +896,7 @@ const arriveAt =
   (model) => {
     const { entrance, ...around } = retraced(model, landing);
     const place = { route: landing.route, at: landing.at ?? FIRST_POSITION };
-    return combine(evolve(abandon(model), around), [
-      enterByUrl(place, entrance),
-      (entered) => giving(entered, LetGoOfBrowserDrawing.make({})),
-    ]);
+    return enterByUrl(place, entrance)(evolve(abandon(model), around));
   };
 
 /** What the catalog said of a page, noted: held from now on, and missing when it has none such. */
@@ -1936,7 +1931,9 @@ const afterPaint = Effect.andThen(nextFrame, nextFrame);
  * navigation has to stand as it stood beside it.
  */
 // NOTE: after the paint, so that the page is the one on screen and the focus
-// given back to what was left on it has brought that into view.
+// given back to what was left on it has brought that into view. A move the
+// browser drew itself is held for a frame longer than this takes
+// (`FRAMES_HELD` in `view/shownByBrowser.ts`).
 export const MeasureReturnedPage = Command.make(
   "MeasureReturnedPage",
   { args: { pageId: Schema.String } },
@@ -1963,23 +1960,6 @@ export const PaintSystemBar = Command.make("PaintSystemBar", {}, () =>
       colour.setAttribute("content", colour.getAttribute(CANVAS_ATTRIBUTE) ?? "");
     });
   }).pipe(Effect.as(Component.noop)),
-);
-
-/**
- * The browser has drawn a move through the history itself, and the app has now
- * drawn the screen that answers it, with nothing set moving: once that is
- * painted, the document stops saying so (`view/shownByBrowser.ts`). A page
- * that has to be waited for comes later, and is drawn moving as any page is,
- * since all the browser drew was the page that was held. Given whenever the
- * URL the app takes the browser to be at moves.
- */
-// NOTE: `entry.ts` says it on the `popstate`, and lets go by itself after a
-// while should this never come.
-export const LetGoOfBrowserDrawing = Command.make("LetGoOfBrowserDrawing", {}, () =>
-  Effect.andThen(
-    afterPaint,
-    Effect.sync(() => document.documentElement.removeAttribute(SHOWN_BY_BROWSER_ATTRIBUTE)),
-  ).pipe(Effect.as(Component.noop)),
 );
 
 // WHAT THE LISTENER CHOSE IN SETTINGS
