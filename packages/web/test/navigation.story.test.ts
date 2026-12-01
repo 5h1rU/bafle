@@ -927,6 +927,36 @@ describe("the pages behind the one on screen", () => {
     expect(shell.model).toMatchObject({ route: radio, at: -2, trail: [] });
   });
 
+  test("given up for a link, it leaves the page on screen an entry of its own, after it", () => {
+    const shell = shownAt(newMusic).move(1, genres).move(1, radio);
+    expect(shell.model).toMatchObject({ route: newMusic, at: 0 });
+    shell.link(searchFor("daft"));
+    expect(shell.pushed).toEqual(["/new"]);
+    expect(shell.model).toMatchObject({
+      route: newMusic,
+      at: 3,
+      trail: [newMusic, genres, radio],
+      ahead: [],
+    });
+    // The entry before it is one back.
+    shell.move(-1, radio);
+    expect(shell.model).toMatchObject({ trail: [newMusic, genres], ahead: [newMusic] });
+  });
+
+  test("the player gone on to its track is the page at its entry, and not at the one it was at", () => {
+    const next = trackPage(explicitTrack.id);
+    const shell = shownAt(home)
+      .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }))
+      .open(trackPage())
+      .move(1, next);
+    expect(shell.model.awaiting).toMatchObject({ _tag: "Arrival", route: next, at: 2 });
+    shell.tell(AppMessage.ChangedPlayerTrack({ trackId: explicitTrack.id }));
+    expect(shell.model).toMatchObject({ route: next, at: 2, trail: [home, trackPage()] });
+    expect(shell.model.awaiting._tag).toBe("Nothing");
+    shell.move(-1, trackPage());
+    expect(shell.model).toMatchObject({ trail: [home], ahead: [next] });
+  });
+
   test("a link to the page the browser is already at, on its way, shows it there, and adds no entry", () => {
     // On a desktop's screen the player's page is waited for; on a compact one it is not.
     const shell = onNew()

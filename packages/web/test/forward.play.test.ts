@@ -3,6 +3,7 @@ import * as Option from "effect/Option";
 import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { AppRoute } from "../src/routes.ts";
+import { MediaAction } from "../src/services/MediaSession.ts";
 import {
   albums,
   featured,
@@ -10,6 +11,8 @@ import {
   fullAlbum,
   fullArtist,
   fullPlaylist,
+  fullTrack,
+  secondTrack,
   trending,
 } from "./visual/catalog.ts";
 import { Answer, type CatalogScript, makeHistoryFake } from "./layers.ts";
@@ -40,6 +43,7 @@ const eachItsOwn: CatalogScript = {
   AlbumDetail: [({ albumId }) => Answer.value({ ...fullAlbum, id: albumId })],
   ArtistDetail: [Answer.value(fullArtist)],
   PlaylistDetail: [Answer.value(fullPlaylist)],
+  TrackDetail: [({ trackId }) => Answer.value({ ...fullTrack, id: trackId })],
 };
 
 /** Long enough for a view transition to end. */
@@ -96,6 +100,17 @@ const playedAt = (
   then: Parameters<typeof played>[2],
   script: CatalogScript = {},
 ) => played(at, { ...eachItsOwn, ...script }, then, SETTLE);
+
+/** The app loaded again at an artist's page, with a playlist's behind it and an album's ahead. */
+const loadedAgain = () => {
+  const history = makeHistoryFake(`/playlist/${fullPlaylist.id}`);
+  const state = (index: number) => ({ "@effect/ui": { index } });
+  history.replace(`/playlist/${fullPlaylist.id}`, state(4));
+  history.push(ARTIST, state(5));
+  history.push(ALBUM, state(6));
+  history.go(-1);
+  return history;
+};
 
 describe("a page gone back or forward to is where it was left", () => {
   test("a section", () =>
@@ -225,6 +240,125 @@ describe("a page gone back or forward to is where it was left", () => {
     ));
 });
 
+describe("a page left without being scrolled", () => {
+  test("is found where it stood, though no scroll ever said so", () =>
+    playedAt(ARTIST, (app) =>
+      Effect.gen(function* () {
+        yield* open(app, ALBUM);
+        yield* scroll(app, "album-page", 150);
+        yield* app.press('nav a[href="/"]');
+        // Another visit, which opens where the album stands and is left as it is.
+        yield* open(app, ALBUM);
+        expect(topOf("album-page")).toBe(150);
+        yield* app.press('nav a[href="/"]');
+        yield* goTo(app, -1, "album-page", 150);
+      }),
+    ));
+});
+
+describe("an entry the player rewrote for another track", () => {
+  test("opens at its top, whatever the page that was there before was left at", () =>
+    playedAt("/new", (app) =>
+      Effect.gen(function* () {
+        const system = (key: "Previous" | "Next") =>
+          Effect.andThen(
+            Effect.sync(() => {
+              // Later than this, Previous would take the track back to its start.
+              app.fakes.engine.say({ phase: "Sounding", positionSeconds: 1 });
+              expect(app.fakes.mediaSession.use(MediaAction.pressed(key))).toBe(true);
+            }),
+            app.rest,
+          );
+        const row = (id: string) => `#new-page [data-track="${id}"]`;
+        const [first, second] = [firstTrack, secondTrack].map(({ id }) =>
+          AppRoute.Track({ params: { trackId: id } }),
+        );
+
+        // The second track plays, and the first one's own page is left scrolled.
+        yield* app.press(`${row(secondTrack.id)} [data-row-play]`);
+        yield* app.press(`${row(firstTrack.id)} [aria-haspopup="menu"]`);
+        yield* Effect.sync(() => {
+          const items = document.querySelectorAll<HTMLElement>('[role="menuitem"]');
+          [...items].find(({ textContent }) => textContent.includes("Song details"))?.click();
+        });
+        yield* app.rest;
+        expect(app.model().route).toEqual(first);
+        yield* scroll(app, "track-page", 60);
+
+        // The first plays, so its page is the player, which goes on to the second.
+        yield* system("Previous");
+        expect(document.getElementById("player-sheet")).not.toBeNull();
+        yield* system("Next");
+        expect(app.model().route).toEqual(second);
+        expect(app.history.entries()).toEqual(["/new", `/track/${secondTrack.id}`]);
+
+        // Back on New the first plays, so that entry is the second one's own page.
+        yield* app.go(-1);
+        yield* system("Previous");
+        yield* goTo(app, 1, "track-page", 0);
+        expect(app.model().route).toEqual(second);
+        expect(document.getElementById("player-sheet")).toBeNull();
+      }),
+    ));
+});
+
+describe("a link chosen while a page gone forward to is on its way", () => {
+  test("leaves the page on screen where it stands, at an entry of its own", () =>
+    playedAt(
+      loadedAgain(),
+      (app) =>
+        Effect.gen(function* () {
+          yield* scroll(app, "artist-page", 200);
+          yield* app.go(1);
+          expect(app.model().awaiting).toMatchObject({ _tag: "Arrival", route: album });
+          yield* open(app, OTHER);
+          expect(app.history.entries().slice(1)).toEqual([ARTIST, ALBUM, ARTIST]);
+          expect(topOf("artist-page")).toBe(200);
+
+          yield* app.wait(1000);
+          expect(app.model().route).toEqual(AppRoute.Album({ params: { albumId: other.id } }));
+          expect(app.model().trail).toEqual([artist, album, artist]);
+          yield* goTo(app, -1, "artist-page", 200);
+          expect(app.model().trail).toEqual([artist, album]);
+        }),
+      {
+        AlbumDetail: [
+          ({ albumId }) => Answer.later("1 second", Answer.value({ ...fullAlbum, id: albumId })),
+        ],
+      },
+    ));
+});
+
+describe("a link chosen while a page gone back to is on its way", () => {
+  test("leaves the page on screen where it stands, though it is no longer behind", () => {
+    const history = makeHistoryFake(`/playlist/${fullPlaylist.id}`);
+    const state = (index: number) => ({ "@effect/ui": { index } });
+    history.replace(`/playlist/${fullPlaylist.id}`, state(4));
+    history.push(ALBUM, state(5));
+    history.push(ARTIST, state(6));
+    return playedAt(
+      history,
+      (app) =>
+        Effect.gen(function* () {
+          yield* scroll(app, "artist-page", 200);
+          yield* app.go(-2);
+          expect(app.model().awaiting).toMatchObject({ _tag: "Arrival", at: 4 });
+          expect(app.model().trail).toEqual([]);
+
+          // The artist's page is given the entry after the playlist's, two before its own.
+          yield* open(app, OTHER);
+          expect(app.history.entries()).toEqual([`/playlist/${fullPlaylist.id}`, ARTIST]);
+          expect(app.model()).toMatchObject({ route: artist, at: 5 });
+          expect(topOf("artist-page")).toBe(200);
+        }),
+      {
+        PlaylistDetail: [Answer.unanswered],
+        AlbumDetail: [Answer.unanswered],
+      },
+    );
+  });
+});
+
 describe("a link chosen after going back", () => {
   test("takes the place of what was ahead, and opens its page at the top", () =>
     playedAt("/new", (app) =>
@@ -251,16 +385,6 @@ describe("a link chosen after going back", () => {
 });
 
 describe("what there was before the app was loaded again", () => {
-  /** The app loaded again at an artist's page, with a playlist's behind it and an album's ahead. */
-  const loadedAgain = () => {
-    const history = makeHistoryFake(`/playlist/${fullPlaylist.id}`);
-    const state = (index: number) => ({ "@effect/ui": { index } });
-    history.replace(`/playlist/${fullPlaylist.id}`, state(4));
-    history.push(ARTIST, state(5));
-    history.push(ALBUM, state(6));
-    history.go(-1);
-    return history;
-  };
   const playlist = AppRoute.Playlist({ params: { playlistId: fullPlaylist.id } });
 
   test("is placed as it is come to, and kept from then on", () =>
