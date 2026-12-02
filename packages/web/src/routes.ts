@@ -61,31 +61,27 @@ const holdsBrokenEscape = (text: string): boolean => decoded(text) === undefined
 const escapingPercents = (text: string): string => text.replaceAll("%", "%25");
 
 /**
- * `address` (a path and its search, no hash) with each escape that does not
- * decode written so that it does: every `%` of a path segment, or of a search
- * pair, that `decodeURIComponent` refuses is written `%25`. Every other part
- * is left as it stands, so an address that decodes is returned unchanged.
+ * `address` (a path and its search, no hash) with each search pair that does
+ * not decode written so that it does: every `%` of a pair that
+ * `decodeURIComponent` refuses is written `%25`. The path, and every pair that
+ * decodes, is left as it stands, so an address that decodes is returned
+ * unchanged.
  *
- * NOTE: Effect UI's `resolve` makes an address the catch-all when a path
- * segment or a search pair of it does not decode (`malformed` and `parseSearch`,
- * `effect/src/ui/Route.ts:518-527`, `:852-875`): `/track/%` and `/new?x=%`
- * would both be NotFound. The entry tidies the address with this before the
- * Router reads it, so that the path decides the place. The id read from a
- * tidied segment is the segment as `encodeURIComponent` writes it
- * (`asWritten`): `/track/%` is the track `%25`. It names no track, so the page
- * says the catalog does not have it. (The snapshot of Effect UI this was
- * written for gave no route at all for such a path, and the BrowserRouter
- * died on it: `/track/%` was a blank page.)
+ * NOTE: Effect UI's `resolve` makes the whole address the catch-all when one
+ * search pair of it does not decode (`parseSearch`, `effect/src/ui/Route.ts:518-537`,
+ * `:875`): a link shared with `?utm=100%` would be NotFound, whatever its
+ * path. The entry tidies the address with this before the Router reads it, so
+ * that the path decides the place. A path segment that does not decode is
+ * left to Effect UI, which makes the address NotFound (`:853-875`): such a
+ * path names nothing the catalog has. (The snapshot of Effect UI this was
+ * first written for gave no route at all for such a path, and the
+ * BrowserRouter died on it, so the path was tidied too.)
  */
 export const tidiedAddress = (address: string): string => {
   const searchAt = address.indexOf("?");
-  const path = searchAt < 0 ? address : address.slice(0, searchAt);
-  const search = searchAt < 0 ? "" : address.slice(searchAt + 1);
-  const tidiedPath = path
-    .split("/")
-    .map((segment) => (holdsBrokenEscape(segment) ? escapingPercents(segment) : segment))
-    .join("/");
-  const tidiedSearch = search
+  if (searchAt < 0) return address;
+  const tidiedSearch = address
+    .slice(searchAt + 1)
     .split("&")
     .map((pair) =>
       pair.split("=").some((part) => holdsBrokenEscape(part.replaceAll("+", " ")))
@@ -93,7 +89,7 @@ export const tidiedAddress = (address: string): string => {
         : pair,
     )
     .join("&");
-  return searchAt < 0 ? tidiedPath : `${tidiedPath}?${tidiedSearch}`;
+  return `${address.slice(0, searchAt + 1)}${tidiedSearch}`;
 };
 
 /**

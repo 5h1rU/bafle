@@ -62,18 +62,15 @@ describe("every address", () => {
 /**
  * Addresses with an escape that does not decode, which the table does not
  * hold, and the place each leads to once the entry has tidied it
- * (`tidiedAddress`). Untidied, a path like these has no route at all, so the
- * Router dies on it, and a search pair like these makes the address NotFound.
- *
- * NOTE: Effect UI decodes the segment before its Schema sees it, and
- * `asWritten` writes it back as `encodeURIComponent` does, so the tidied
- * `%25` is the id `%25`, which names no track.
+ * (`tidiedAddress`). A search pair like these, untidied, makes the whole
+ * address NotFound. A path like these is left as it is, and Effect UI makes
+ * it NotFound, with the path as it was given.
  */
 const BROKEN_ESCAPES: ReadonlyArray<readonly [given: string, tidied: string, place: Place]> = [
-  ["/track/%", "/track/%25", { _tag: "Track", trackId: "%25" }],
-  ["/album/100%", "/album/100%25", { _tag: "Album", albumId: "100%25" }],
-  ["/track/%E0%A4%A", "/track/%25E0%25A4%25A", { _tag: "Track", trackId: "%25E0%25A4%25A" }],
-  ["/nowhere/%zz", "/nowhere/%25zz", { _tag: "NotFound", path: "/nowhere/%zz" }],
+  ["/track/%", "/track/%", { _tag: "NotFound", path: "/track/%" }],
+  ["/album/100%", "/album/100%", { _tag: "NotFound", path: "/album/100%" }],
+  ["/track/%E0%A4%A", "/track/%E0%A4%A", { _tag: "NotFound", path: "/track/%E0%A4%A" }],
+  ["/nowhere/%zz", "/nowhere/%zz", { _tag: "NotFound", path: "/nowhere/%zz" }],
   ["/?utm=100%", "/?utm=100%25", { _tag: "Home" }],
   ["/new?x=%", "/new?x=%25", { _tag: "New" }],
   ["/search?q=%", "/search?q=%25", { _tag: "Search", term: "%" }],
