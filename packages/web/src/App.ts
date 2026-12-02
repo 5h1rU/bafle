@@ -2259,10 +2259,19 @@ const headerStands = (model: AppModel): keyof typeof HEADER_CLASSES => {
   return isSheetAway(model) ? "Uncovered" : "UnderPlayer";
 };
 
-/** The place of a page, kept or on screen: every place is always in the document, in the same order. */
+/**
+ * The place of a page, kept or on screen: every place is always in the
+ * document, in the same order.
+ */
+// NOTE: a page kept is not seen, and its content is not worked out either
+// (`content-visibility: hidden`): its style and its layout are left as they
+// were, and so is where it was scrolled to, until it takes the screen again.
+// Only hidden, a list of 490 songs kept behind the page on screen had its
+// style worked out again on every press, and the player opened late over any
+// page after it, until the app was loaded again (`components/TrackRow.ts`).
 const PLACE_CLASSES: Readonly<Record<"Shown" | "Kept", string>> = {
   Shown: "absolute inset-0",
-  Kept: "absolute inset-0 invisible",
+  Kept: "absolute inset-0 invisible [content-visibility:hidden]",
 };
 
 const PagePlace = <M>(h: Html.H<M>, kind: string, presence: Presence) =>

@@ -322,11 +322,51 @@ const NowPlayingMark = <M>(h: Html.H<M>, status: TrackStatus, place: MarkPlace) 
  */
 export type RowLead = "Cover" | "Number";
 
-/** How close a row's parts are set, and how tall it is at the least. */
+/** How far a row's parts stand from its edges, and how tall it is at the least. */
 const ROW_DENSITY_CLASS: Readonly<Record<RowLead, string>> = {
-  Cover: "gap-4 py-2.5 pl-2",
-  Number: "min-h-13 gap-3 py-2.5 pl-2",
+  Cover: "py-2.5 pl-2",
+  Number: "min-h-13 py-2.5 pl-2",
 };
+
+/**
+ * When what a row shows is worked out: always, or only once it comes near
+ * the screen (`content-visibility: auto`). A long list (`LONG_LIST`) is drawn
+ * only where it is seen, and each row stands meanwhile at its own height, so
+ * that the list is as long as it will be and a scroll put back lands where it
+ * was; once drawn, it stands at the height it had. A shorter list is always
+ * drawn whole, as is a row whose record is out to break, which reaches past
+ * the row's thumbnail.
+ */
+export type RowDrawn = "Always" | "WhenNear";
+
+/** How many songs a list has for its rows to be drawn only where they are seen. */
+export const LONG_LIST = 50;
+
+// NOTE: on what the row shows, and not on the row: what is not worked out is
+// also cut at its edges, and the row's surface and what lights it reach past
+// the row on purpose. It is cut at the edges even once worked out, and the
+// glyphs it holds are placed a fraction of a pixel apart from where they were,
+// which is why a short list, whose cost is nothing, is left as it was drawn.
+// A cover is 44 px; a number and the words are less than what a numbered row
+// is at the least, which then decides its height. It stretches to the row's
+// height, so that what it shows is centred in the row as it always was.
+/** What a row shows, set close: its number or its cover, its words and its length. */
+const ROW_CONTENT_CLASSES: Readonly<Record<RowLead, Readonly<Record<RowDrawn, string>>>> = {
+  Cover: {
+    Always: "flex min-w-0 flex-1 items-center gap-4 self-stretch",
+    WhenNear:
+      "flex min-w-0 flex-1 items-center gap-4 self-stretch [content-visibility:auto] [contain-intrinsic-block-size:auto_2.75rem]",
+  },
+  Number: {
+    Always: "flex min-w-0 flex-1 items-center gap-3 self-stretch",
+    WhenNear:
+      "flex min-w-0 flex-1 items-center gap-3 self-stretch [content-visibility:auto] [contain-intrinsic-block-size:auto_2rem]",
+  },
+};
+
+/** When a row's content is worked out: near the screen in a long list, unless its record is out. */
+const drawnOf = (row: TrackRowOf, says: RowSays): RowDrawn =>
+  row.isInLongList && !hasFailed(says.pages) ? "WhenNear" : "Always";
 
 const ROW_SURFACE_HEIGHT_CLASS: Readonly<Record<RowLead, string | undefined>> = {
   Cover: undefined,
@@ -359,7 +399,8 @@ const titleLookOf = (track: TrackSummary, status: TrackStatus): TitleLook => {
  * One row of a list: its track, and what the list says of it. `maybePosition`
  * is the row's place where the list numbers its rows, a chart's or an
  * album's; `isColumnHead` is whether the row stands at the head of a column
- * of a list laid out in columns.
+ * of a list laid out in columns; `isInLongList` whether its list is long
+ * enough for its rows to be drawn only where they are seen (`LONG_LIST`).
  */
 export type TrackRowOf = Readonly<{
   track: TrackSummary;
@@ -367,6 +408,7 @@ export type TrackRowOf = Readonly<{
   lead: RowLead;
   loading: PictureLoading;
   isColumnHead: boolean;
+  isInLongList: boolean;
 }>;
 
 /**
@@ -497,13 +539,21 @@ const PlayRow = <M>(h: Html.H<M>, words: Words, row: TrackRowOf, says: RowSays, 
       ROW_TOUCH_CLASS,
       ROW_DENSITY_CLASS[row.lead],
     )
-    .children(RowContent(h, words, row, says));
+    .children(
+      h.span
+        .class(ROW_CONTENT_CLASSES[row.lead][drawnOf(row, says)])
+        .children(RowContent(h, words, row, says)),
+    );
 
 /** A track with nothing to play: the row is there to be read, and is not a control. */
 const SilentRow = <M>(h: Html.H<M>, words: Words, row: TrackRowOf, says: RowSays) =>
   h.div
     .class(ROW_BODY_CLASS, ROW_DENSITY_CLASS[row.lead])
-    .children(RowContent(h, words, row, { ...says, status: "Elsewhere" }));
+    .children(
+      h.span
+        .class(ROW_CONTENT_CLASSES[row.lead][drawnOf(row, says)])
+        .children(RowContent(h, words, row, { ...says, status: "Elsewhere" })),
+    );
 
 /**
  * What a row has to say in words, for assistive technology: what is shown of

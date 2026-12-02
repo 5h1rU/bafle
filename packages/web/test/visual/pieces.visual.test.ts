@@ -330,6 +330,7 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
                 lead: place.lead,
                 loading: index < place.rowsAtOnce ? "AtOnce" : "WhenNear",
                 isColumnHead: false,
+                isInLongList: false,
               }),
             );
           }

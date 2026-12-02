@@ -7,7 +7,7 @@ import type { TurnWay } from "../turn.ts";
 import { COLUMN_ROWS_AT_ONCE, ROWS_AT_ONCE } from "../view/firstPictures.ts";
 import { SECTION_HEADING_CLASS } from "../view/layout.ts";
 import type { PictureLoading } from "./Artwork.ts";
-import type { RowLead, TrackRowOf } from "./TrackRow.ts";
+import { LONG_LIST, type RowLead, type TrackRowOf } from "./TrackRow.ts";
 import { Turning, turningRowIdOf } from "./Turning.ts";
 import type { Words } from "../words/words.ts";
 
@@ -158,6 +158,7 @@ export const TrackList = <M>(h: Html.H<M>, words: Words, list: TrackListOf, list
       lead,
       loading: rowLoading(spread, index),
       isColumnHead: isColumnHead(index),
+      isInLongList: tracks.length > LONG_LIST,
     }),
   );
   const named = listOf.attrs({ "aria-labelledby": labelledBy, ...FOCUS_GRID });
