@@ -1,6 +1,7 @@
 import * as Layer from "effect/Layer";
 import { AlbumDetail } from "./AlbumDetail.ts";
 import { ArtistDetail } from "./ArtistDetail.ts";
+import { CatalogCheck } from "./CatalogCheck.ts";
 import { CatalogSearch } from "./CatalogSearch.ts";
 import { GenreDetail } from "./GenreDetail.ts";
 import { GenreList } from "./GenreList.ts";
@@ -34,4 +35,5 @@ export const CatalogQueries = Layer.mergeAll(
   PlaylistDetail.layer,
   GenreDetail.layer,
   StationDetail.layer,
+  CatalogCheck.layer,
 );

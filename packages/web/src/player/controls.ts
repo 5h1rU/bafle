@@ -4,7 +4,12 @@ import type { Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { coverTransitionName } from "../components/Artwork.ts";
+import {
+  FailedPicture,
+  PICTURE_BOX_CLASS,
+  PICTURE_CLASS,
+  coverTransitionName,
+} from "../components/Artwork.ts";
 import { PressButton } from "../components/Control.ts";
 import { NoteIcon, PauseIcon, PlayIcon, RetryIcon } from "../components/Icon.ts";
 import { PlayerProviderMessage } from "./PlayerProvider.ts";
@@ -341,7 +346,7 @@ export const PlayerCover = <M>(
   return h.div
     .key(track.id)
     .attrs({ "data-cover": "", "data-flight": options.isNamed ? name : undefined })
-    .class(options.boxClass, "catalog-art overflow-hidden bg-tile")
+    .class(options.boxClass, "catalog-art overflow-hidden bg-tile", PICTURE_BOX_CLASS)
     .style({
       viewTransitionName: options.isNamed ? name : "none",
       viewTransitionClass: "track-cover island-cover",
@@ -353,13 +358,14 @@ export const PlayerCover = <M>(
             .class("flex size-full items-center justify-center text-muted")
             .children(NoteIcon(h, "size-2/5")),
         onSome: (cover) => [
+          FailedPicture(h),
           h.img
             .attrs({ decoding: "sync", src: cover.small, alt: "" })
-            .class("absolute inset-0 size-full object-cover"),
+            .class("absolute inset-0 size-full object-cover", PICTURE_CLASS),
           options.rendition === "large"
             ? h.img
                 .attrs({ decoding: "async", src: cover.large, alt: "" })
-                .class("absolute inset-0 size-full object-cover")
+                .class("absolute inset-0 size-full object-cover", PICTURE_CLASS)
             : undefined,
         ],
       }),

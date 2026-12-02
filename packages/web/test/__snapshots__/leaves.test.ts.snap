@@ -938,7 +938,7 @@ exports[`each leaf view is drawn as it is kept > the notice, holding what loaded
 "<div class="absolute flex inset-x-3 justify-center md:inset-x-6 md:top-6 pointer-events-none top-[calc(env(safe-area-inset-top)+0.75rem)] z-30">
   <div aria-hidden="false" class="backdrop-blur-xl bg-panel/90 border border-line duration-300 ease-settle flex gap-2 items-center max-w-full opacity-100 pl-4 pointer-events-auto pr-1.5 py-1.5 rounded-2xl shadow-lg text-sm transition-[translate,opacity] translate-y-0" data-stale-notice="shown">
     <p class="min-w-0 text-pretty" role="status">
-      The catalog is not answering. Showing what loaded earlier.
+      The music service Bafle uses isn't answering. Showing what loaded earlier.
     <button class="cursor-pointer focus-ring font-semibold hover:no-underline px-2 py-1.5 rounded-full shrink-0 text-accent text-sm underline underline-offset-2 whitespace-nowrap" tabindex="0" type="button">
       Try again
     <button aria-label="Dismiss" class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted" tabindex="0" type="button">

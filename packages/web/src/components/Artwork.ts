@@ -1,9 +1,13 @@
 import type { Artwork as CatalogArtwork } from "@bafle/domain/Catalog/Artwork";
 import type { TrackId } from "@bafle/domain/Catalog/Track";
+import { Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Queue from "effect/Queue";
+import * as Stream from "effect/Stream";
 import type { Presence, TileKind } from "../view/layout.ts";
-import { NoteIcon } from "./Icon.ts";
+import { NoteIcon, PictureFailedIcon } from "./Icon.ts";
 import { likenessStyle } from "./Likeness.ts";
 
 // ARTWORK
@@ -40,13 +44,87 @@ const PICTURE_LOADINGS: Readonly<Record<PictureLoading, Readonly<Record<string, 
   WhenNear: { loading: "lazy", decoding: "async" },
 };
 
+// A PICTURE THAT DID NOT COME
+
+/**
+ * What a picture says of itself once its address did not answer, until one
+ * does: the browser would draw its own mark of a broken picture there, over
+ * the box. Written by `MarkFailedPictures`, and read by the class lists below.
+ */
+export const FAILED_PICTURE_ATTRIBUTE = "data-picture";
+
+/**
+ * What a picture wears: it is not seen once it has failed, and what stands
+ * under it in its box is (`FailedPicture`).
+ */
+export const PICTURE_CLASS = "data-[picture=failed]:invisible";
+
+/** What a picture's box wears, so that what stands in it can tell that its picture failed. */
+export const PICTURE_BOX_CLASS = "group/picture";
+
+/**
+ * Stands under a picture in its box, and is seen once the picture has failed:
+ * the box's own ground, with Bafle's mark of a picture that did not come, in
+ * place of the browser's. Until then the picture, or the likeness under it,
+ * is what is seen.
+ */
+// NOTE: written before the picture, so that the picture, positioned too, is
+// drawn over it.
+export const FailedPicture = <M>(h: Html.H<M>) =>
+  h.span
+    .attr("aria-hidden", "true")
+    .class(
+      "absolute inset-0 hidden items-center justify-center bg-tile text-muted group-has-[img[data-picture=failed]]/picture:flex",
+    )
+    .children(PictureFailedIcon(h, "size-2/5 max-h-16 max-w-16"));
+
+/**
+ * Marks every picture in the document that fails as failed, and puts it right
+ * when another address of it answers. Bound once by the shell, for every
+ * picture wherever it is drawn, and tells it of each picture that failed.
+ */
+// NOTE: a picture's `error` and `load` do not bubble, so they are heard on
+// the way down, at the document. Only the document knows that a picture
+// failed; the Models hear that one did, and never which.
+export const MarkFailedPictures = Mount.makeStream(
+  "MarkFailedPictures",
+  {},
+  (element: HTMLElement) =>
+    Stream.callback<void>((queue) =>
+      Effect.acquireRelease(
+        Effect.sync(() => {
+          const document = element.ownerDocument;
+          const onError = (event: Event) => {
+            if (!(event.target instanceof HTMLImageElement)) return;
+            event.target.setAttribute(FAILED_PICTURE_ATTRIBUTE, "failed");
+            Queue.offerUnsafe(queue, undefined);
+          };
+          const onLoad = (event: Event) => {
+            if (event.target instanceof HTMLImageElement) {
+              event.target.removeAttribute(FAILED_PICTURE_ATTRIBUTE);
+            }
+          };
+          document.addEventListener("error", onError, true);
+          document.addEventListener("load", onLoad, true);
+          return () => {
+            document.removeEventListener("error", onError, true);
+            document.removeEventListener("load", onLoad, true);
+          };
+        }),
+        (stop) => Effect.sync(stop),
+      ),
+    ),
+);
+
+// A PICTURE
+
 const Picture = <M>(h: Html.H<M>, url: string, loading: PictureLoading) =>
   h.img
     .attrs(PICTURE_LOADINGS[loading])
     .attr("src", url)
     // The title sits beside every picture, so the picture itself says nothing new.
     .attr("alt", "")
-    .class("size-full object-cover");
+    .class("relative size-full object-cover", PICTURE_CLASS);
 
 /** Stands where a picture would be when the catalog has none. */
 export const MissingPicture = <M>(h: Html.H<M>) =>
@@ -55,8 +133,8 @@ export const MissingPicture = <M>(h: Html.H<M>) =>
     .children(NoteIcon(h, "size-2/5"));
 
 const ARTWORK_CLASSES: Readonly<Record<ArtworkShape, string>> = {
-  Square: "aspect-square overflow-hidden bg-tile rounded-lg",
-  Round: "aspect-square overflow-hidden bg-tile rounded-full",
+  Square: "group/picture relative aspect-square overflow-hidden bg-tile rounded-lg",
+  Round: "group/picture relative aspect-square overflow-hidden bg-tile rounded-full",
 };
 
 /**
@@ -79,7 +157,10 @@ export const Artwork = <M>(
     .children(
       Option.match(options.maybeArtwork, {
         onNone: () => MissingPicture(h),
-        onSome: (artwork) => Picture(h, artwork[options.size], options.loading ?? "WhenNear"),
+        onSome: (artwork) => [
+          FailedPicture(h),
+          Picture(h, artwork[options.size], options.loading ?? "WhenNear"),
+        ],
       }),
     );
 
@@ -97,16 +178,17 @@ export const VEIL_CLASS = "after:pointer-events-none after:absolute after:inset-
  * decoding, and the larger one is drawn over it when it arrives.
  */
 const Renditions = <M>(h: Html.H<M>, artwork: CatalogArtwork, size: "medium" | "large") => [
+  FailedPicture(h),
   h.img
     .attr("decoding", "sync")
     .attr("src", artwork.small)
     .attr("alt", "")
-    .class("absolute inset-0 size-full object-cover"),
+    .class("absolute inset-0 size-full object-cover", PICTURE_CLASS),
   h.img
     .attrs({ decoding: "async", fetchpriority: "high" })
     .attr("src", artwork[size])
     .attr("alt", "")
-    .class("absolute inset-0 size-full object-cover"),
+    .class("absolute inset-0 size-full object-cover", PICTURE_CLASS),
 ];
 
 /** What a picture's box carries to travel: its name in a view transition, and the class its flight is timed by. */
@@ -144,7 +226,7 @@ const HeadPicture = <M>(
   }>,
 ) =>
   h.div
-    .class("catalog-art overflow-hidden bg-tile", options.boxClass)
+    .class("catalog-art overflow-hidden bg-tile", PICTURE_BOX_CLASS, options.boxClass)
     .attr("data-flight", flightOf(options.flight))
     .style(pictureBoxStyle(options.flight, options.maybeArtwork))
     .children(
@@ -307,7 +389,10 @@ export const Cover = <M>(
     isInPlayer: options.isInPlayer,
   });
   return h.div
-    .class("catalog-art relative aspect-square overflow-hidden rounded-2xl bg-tile")
+    .class(
+      "catalog-art relative aspect-square overflow-hidden rounded-2xl bg-tile",
+      PICTURE_BOX_CLASS,
+    )
     .attr("data-flight", flightOf(flight))
     .style(pictureBoxStyle(flight, options.maybeArtwork))
     .children(

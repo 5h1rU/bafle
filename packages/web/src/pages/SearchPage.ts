@@ -11,7 +11,14 @@ import * as Stream from "effect/Stream";
 import { TurnWay } from "../turn.ts";
 import type { CatalogError } from "../catalog/CatalogError.ts";
 import { AppLink } from "../components/AppLink.ts";
-import { VEIL_CLASS, flightOf, pictureFlightStyle } from "../components/Artwork.ts";
+import {
+  FailedPicture,
+  PICTURE_BOX_CLASS,
+  PICTURE_CLASS,
+  VEIL_CLASS,
+  flightOf,
+  pictureFlightStyle,
+} from "../components/Artwork.ts";
 import { PressButton } from "../components/Control.ts";
 import { CloseIcon, MarkIcon, OpenIcon, SearchIcon } from "../components/Icon.ts";
 import { PageBox, PageData, pageTitleIdOf } from "../components/Page.ts";
@@ -383,9 +390,10 @@ const TopResult = (
               ? undefined
               : h.span
                   .attrs({ "aria-hidden": "true", "data-flight": flightOf(flight) })
-                  .class("catalog-art absolute inset-0 -z-2")
+                  .class("catalog-art absolute inset-0 -z-2", PICTURE_BOX_CLASS)
                   .style(flight)
                   .children(
+                    FailedPicture(h),
                     h.img
                       .attrs({
                         loading: "eager",
@@ -395,7 +403,7 @@ const TopResult = (
                         alt: "",
                       })
                       // A portrait's face is in its upper part: that is what a wide card keeps.
-                      .class("size-full object-cover object-[center_30%]"),
+                      .class("relative size-full object-cover object-[center_30%]", PICTURE_CLASS),
                   ),
             h.span.class("text-13 font-demi text-on-night/80").children(words.tile.artist),
             h.span

@@ -34,6 +34,7 @@ import {
   fullStation,
   fullTrack,
   trending,
+  workingHealth,
 } from "./catalogFixtures.ts";
 
 // The fakes the app's tests give it in place of the platform: the catalog's
@@ -128,6 +129,7 @@ export const WORKING_CATALOG: CatalogScript = {
   PlaylistDetail: [({ playlistId }) => byId(fullPlaylist.id, fullPlaylist)(playlistId)],
   GenreDetail: [({ genreId }) => byId(fullGenre.id, fullGenre)(genreId)],
   StationDetail: [({ stationId }) => byId(fullStation.id, fullStation)(stationId)],
+  CatalogCheck: [Answer.value(workingHealth)],
 };
 
 /** The catalog's client, answering as a test says, and what it was asked. */
@@ -211,6 +213,9 @@ export const makeCatalogFake = (script: CatalogScript): CatalogFake => {
       asked("GenreDetail", args, () => new GenreNotFound({ genreId: args.genreId })),
     StationDetail: (args) =>
       asked("StationDetail", args, () => new StationNotFound({ stationId: args.stationId })),
+    // NOTE: the check declares no refusal, so a catalog's refusal is no
+    // answer it can give: told one, it is as broken as a wire cut.
+    CatalogCheck: (args) => asked("CatalogCheck", args).pipe(Effect.orDie),
   };
 
   return { layer: Layer.succeed(ListenerApi.Client, ListenerApi.Client.of(client)), calls };

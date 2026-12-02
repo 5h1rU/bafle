@@ -46,9 +46,12 @@ export const es: Words = {
     Unreachable: "No se pudo conectar con Bafle. Revisa tu conexión.",
   },
   notice: {
-    CatalogUnavailable: "El catálogo no responde.",
+    CatalogUnavailable: "El servicio de música que usa Bafle no responde.",
     Offline: "No tienes conexión.",
     Unreachable: "No tienes conexión.",
+    SoundDown:
+      "El servicio de música que usa Bafle está caído. Las canciones volverán a sonar cuando se recupere.",
+    PicturesDown: "El servicio de música que usa Bafle no está enviando imágenes por ahora.",
     withEarlier: (why) => `${why} Se muestra lo que se cargó antes.`,
     dismiss: "Cerrar",
   },

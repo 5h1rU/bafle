@@ -119,6 +119,8 @@ export type PlayerProviderMessage = typeof PlayerProviderMessage.Type;
 export const PlayerProviderEvents = UiSchema.TaggedEnum({
   /** Another track has become the one the player holds: chosen, or come by itself as the one before ended. */
   ChangedTrack: { fromTrackId: Schema.NullOr(TrackId), trackId: TrackId },
+  /** The track it holds could not be sounded, asked of the catalog again included (playback rule 7). */
+  CouldNotSound: {},
 });
 export type PlayerProviderEvents = typeof PlayerProviderEvents.Type;
 
@@ -943,7 +945,10 @@ const update = (
   const before = $.model;
   const outcome = stepOf(message)(before);
   const after = withLight(outcome.model);
-  const step = $.set(after).run(...outcome.commands);
+  const ran = $.set(after).run(...outcome.commands);
+  const failed =
+    before.session?.playback._tag !== "Failed" && after.session?.playback._tag === "Failed";
+  const step = failed ? ran.emit(PlayerProviderEvents.CouldNotSound()) : ran;
   const fromTrackId = before.session?.current.id ?? null;
   const trackId = after.session?.current.id ?? null;
   if (trackId === null || trackId === fromTrackId) return step;

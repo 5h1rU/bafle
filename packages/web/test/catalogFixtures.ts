@@ -1,5 +1,6 @@
 import { AlbumId, type AlbumSummary } from "@bafle/domain/Catalog/Album";
 import { ArtistId, type ArtistSummary } from "@bafle/domain/Catalog/Artist";
+import type { CatalogHealth } from "@bafle/domain/Catalog/CatalogHealth";
 import type { Album } from "@bafle/domain/Catalog/FullAlbum";
 import type { Artist } from "@bafle/domain/Catalog/FullArtist";
 import type { Genre } from "@bafle/domain/Catalog/FullGenre";
@@ -223,3 +224,20 @@ export const foundMore: SearchResults = {
 };
 
 export const nothingFound: SearchResults = { tracks: [], albums: [], artists: [], playlists: [] };
+
+/** A catalog whose every part works. */
+export const workingHealth: CatalogHealth = {
+  answers: "Working",
+  sound: "Working",
+  pictures: "Working",
+};
+
+/** A catalog that answers, and whose sound and pictures do not come: Audius on 2026-12-02. */
+export const soundlessHealth: CatalogHealth = {
+  answers: "Working",
+  sound: "Down",
+  pictures: "Down",
+};
+
+/** A catalog that cannot be asked anything. */
+export const downHealth: CatalogHealth = { answers: "Down", sound: "Down", pictures: "Down" };

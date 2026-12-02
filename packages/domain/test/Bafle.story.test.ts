@@ -5,6 +5,8 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { Bafle, BafleHandlers } from "../src/Bafle.model.ts";
 import { AlbumId } from "../src/Catalog/Album.ts";
+import { CatalogCheck } from "../src/Catalog/CatalogCheck.query.ts";
+import type { CatalogHealth } from "../src/Catalog/CatalogHealth.ts";
 import { AlbumDetail } from "../src/Catalog/AlbumDetail.query.ts";
 import { AlbumNotFound } from "../src/Catalog/AlbumNotFound.rejection.ts";
 import { ArtistId } from "../src/Catalog/Artist.ts";
@@ -46,6 +48,11 @@ import {
 // The catalog runs for real, through whichever adapter a test provides.
 const story = Story.make(Bafle, { layer: BafleHandlers });
 
+const working: CatalogHealth = { answers: "Working", sound: "Working", pictures: "Working" };
+
+/** A provider whose catalog answers, whose sound and pictures do not come. */
+const soundless: CatalogHealth = { answers: "Working", sound: "Down", pictures: "Down" };
+
 /** A catalog that answers every call with fixtures. */
 const WorkingCatalog = MusicCatalog.toLayer(
   Effect.succeed({
@@ -78,6 +85,7 @@ const WorkingCatalog = MusicCatalog.toLayer(
       stationId === fullStation.id
         ? Effect.succeed(fullStation)
         : Effect.fail(new StationNotFound({ stationId })),
+    health: () => Effect.succeed(working),
   }),
 );
 
@@ -95,6 +103,7 @@ const BrokenCatalog = MusicCatalog.toLayer(
     genre: () => Effect.fail(new CatalogUnavailable()),
     stations: () => Effect.fail(new CatalogUnavailable()),
     station: () => Effect.fail(new CatalogUnavailable()),
+    health: () => Effect.succeed(soundless),
   }),
 );
 
@@ -259,6 +268,22 @@ it.effect("opening a playlist the catalog does not have says which one is missin
     Story.failed(MusicCatalog.playlist, new PlaylistNotFound({ playlistId: gone })),
   ).pipe(Effect.provide(WorkingCatalog));
 });
+
+it.effect("the check says the catalog works, part by part, as its provider says", () =>
+  story(
+    Story.query(CatalogCheck, {}, working),
+    Story.call(MusicCatalog.health, undefined),
+    Story.returned(MusicCatalog.health, working),
+  ).pipe(Effect.provide(WorkingCatalog)),
+);
+
+it.effect("the check says what is down, even of a catalog that refuses everything else", () =>
+  story(
+    Story.query(CatalogCheck, {}, soundless),
+    Story.call(MusicCatalog.health, undefined),
+    Story.returned(MusicCatalog.health, soundless),
+  ).pipe(Effect.provide(BrokenCatalog)),
+);
 
 it.effect("Genres answers with every genre the catalog files music under", () =>
   story(

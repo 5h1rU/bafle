@@ -16,6 +16,7 @@ import * as Layer from "effect/Layer";
 import {
   allGenres,
   allStations,
+  downHealth,
   featured,
   found,
   fullAlbum,
@@ -25,6 +26,7 @@ import {
   fullStation,
   fullTrack,
   trending,
+  workingHealth,
 } from "./catalogFixtures.ts";
 
 // Bafle's Api hosted in memory over a catalog of the test's, and the app's
@@ -62,6 +64,7 @@ export const WorkingCatalog = MusicCatalog.toLayer(
       stationId === fullStation.id
         ? Effect.succeed(fullStation)
         : Effect.fail(new StationNotFound({ stationId })),
+    health: () => Effect.succeed(workingHealth),
   }),
 );
 
@@ -79,6 +82,7 @@ export const BrokenCatalog = MusicCatalog.toLayer(
     genre: () => Effect.fail(new CatalogUnavailable()),
     stations: () => Effect.fail(new CatalogUnavailable()),
     station: () => Effect.fail(new CatalogUnavailable()),
+    health: () => Effect.succeed(downHealth),
   }),
 );
 

@@ -11,9 +11,15 @@ import type { Words } from "../words/words.ts";
 /**
  * Why what is on screen may not be what the catalog has now: the browser says
  * there is no connection, Bafle could not be reached, or the catalog did not
- * answer.
+ * answer; or why something of the catalog's does not come: it said, checked,
+ * that its sound or its pictures are down.
  */
-export type NoticeReason = "Offline" | "Unreachable" | "CatalogUnavailable";
+export type NoticeReason =
+  | "Offline"
+  | "Unreachable"
+  | "CatalogUnavailable"
+  | "SoundDown"
+  | "PicturesDown";
 
 /**
  * What the notice over the page says, and whether it is there to be read:
@@ -26,8 +32,13 @@ export type NoticeOf = Readonly<{
   holdsEarlier: boolean;
 }>;
 
-/** Asking again needs a connection: without one the app asks by itself when it has one again. */
-const canTryAgain = (notice: NoticeOf): boolean => notice.reason !== "Offline";
+/**
+ * Asking again is for a page that could not be asked, and needs a connection:
+ * without one the app asks by itself when it has one again, and what the
+ * catalog said is down it checks again by itself.
+ */
+const canTryAgain = (notice: NoticeOf): boolean =>
+  notice.reason === "Unreachable" || notice.reason === "CatalogUnavailable";
 
 const NOTICE_HOLDER_CLASS =
   "pointer-events-none absolute inset-x-3 top-[calc(env(safe-area-inset-top)+0.75rem)] z-30 flex justify-center md:inset-x-6 md:top-6";

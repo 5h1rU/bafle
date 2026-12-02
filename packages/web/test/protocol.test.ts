@@ -80,6 +80,7 @@ const SILENT: CatalogClient = {
   PlaylistDetail: () => Effect.never,
   GenreDetail: () => Effect.never,
   StationDetail: () => Effect.never,
+  CatalogCheck: () => Effect.never,
 };
 
 /** A client of the test's own, in place of the one over HTTP: `calls` for the reads it answers, and silence for the rest. */
@@ -100,6 +101,7 @@ const clientDoing = (call: () => Effect.Effect<never>) =>
     PlaylistDetail: call,
     GenreDetail: call,
     StationDetail: call,
+    CatalogCheck: call,
   });
 
 /** The catalog's queries over `client`, with a query cache of their own. */

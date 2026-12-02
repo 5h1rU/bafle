@@ -230,6 +230,15 @@ export const AlertIcon = <M>(h: Html.H<M>, className: string) =>
     "M12 16.25v.01",
   ]);
 
+/** A picture's frame, with its hill and its sun, struck through: the picture did not come. */
+export const PictureFailedIcon = <M>(h: Html.H<M>, className: string) =>
+  OutlineIcon(h, className, [
+    "M6 4.5h12A1.5 1.5 0 0 1 19.5 6v12a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5Z",
+    "m4.5 15.5 4-4 3 3",
+    "M15.5 9.25v.01",
+    "M3.5 3.5l17 17",
+  ]);
+
 // NOTE: the two below are the marks of the places they lead to, drawn as
 // those places draw them: the one thing here that is not the app's own.
 

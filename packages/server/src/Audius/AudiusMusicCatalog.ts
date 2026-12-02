@@ -1,5 +1,6 @@
 import { AlbumNotFound } from "@bafle/domain/Catalog/AlbumNotFound.rejection";
 import { ArtistNotFound } from "@bafle/domain/Catalog/ArtistNotFound.rejection";
+import type { CatalogHealth, PartHealth } from "@bafle/domain/Catalog/CatalogHealth";
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
 import { GenreNotFound } from "@bafle/domain/Catalog/GenreNotFound.rejection";
 import {
@@ -130,6 +131,16 @@ const REFUSED_WAITS = Schedule.exponential(Duration.millis(300)).pipe(Schedule.j
 export const ASKED_EVERY = Duration.millis(200);
 
 /**
+ * How long what Audius says of its own health is told again without asking:
+ * in each isolate, so that the app's listeners, who ask when something
+ * failed, do not each ask Audius.
+ */
+export const HEALTH_KEPT_FOR = Duration.seconds(30);
+
+/** How long a question about Audius's health is given before what it asks of is taken to be down. */
+export const PROBED_WITHIN = Duration.seconds(5);
+
+/**
  * How long the answers to the questions asked for each genre are held to be
  * shared: Genres and Radio both ask what is played most in each genre this
  * week, and are no longer fresh at the same moment.
@@ -166,7 +177,8 @@ export const AudiusMusicCatalog = MusicCatalog.toLayer(
     // under every question there is: the lists', which are thrown away whole
     // for one answer missing, and a page's. One still refused after that is
     // the catalog being unavailable, as it was.
-    const client = (yield* HttpClient.HttpClient).pipe(
+    const http = yield* HttpClient.HttpClient;
+    const client = http.pipe(
       HttpClient.retryTransient({
         retryOn: "response-only",
         schedule: REFUSED_WAITS,
@@ -398,6 +410,53 @@ export const AudiusMusicCatalog = MusicCatalog.toLayer(
         Effect.map((found) => found?.data[0] ?? null),
       );
 
+    /**
+     * Whether an address of Audius's gives what it holds: its first byte is
+     * asked for, as a player or an image would ask for all of it, and
+     * neither as Bafle's app nor counted as a play. Anything but an answer
+     * that holds it, in time, is down.
+     */
+    const givesAt = (url: string, urlParams: Params = {}) =>
+      http.get(url, { urlParams, headers: { range: "bytes=0-0" } }).pipe(
+        Effect.map((response): PartHealth => (response.status < 400 ? "Working" : "Down")),
+        Effect.timeout(PROBED_WITHIN),
+        Effect.orElseSucceed((): PartHealth => "Down"),
+      );
+
+    /**
+     * Whether Audius works now, part by part, from what is played most there
+     * this week: that it is told is that Audius answers, and the first song's
+     * sound and picture are asked for as the app would ask for them. They
+     * come from Audius's content nodes, which can be down while its API
+     * answers (2026-12-02: every node said "database not healthy"). Audius's
+     * own account of a node's health is too large to ask for this often.
+     * What cannot be asked, when Audius does not answer, is down.
+     */
+    const checked = list("/tracks/trending", AudiusTrack, { time: "week", limit: 1 }).pipe(
+      Effect.timeout(PROBED_WITHIN),
+      Effect.map((tracks) => tracks[0]),
+      Effect.flatMap((first) => {
+        if (first === undefined) return Effect.succeed(DOWN);
+        const track = toTrack(first);
+        return Effect.all(
+          {
+            answers: Effect.succeed<PartHealth>("Working"),
+            sound:
+              track.previewUrl === null
+                ? Effect.succeed<PartHealth>("Working")
+                : givesAt(track.previewUrl, { skip_play_count: true }),
+            pictures:
+              track.album.cover === null
+                ? Effect.succeed<PartHealth>("Working")
+                : givesAt(track.album.cover.small),
+          },
+          together,
+        );
+      }),
+      Effect.orElseSucceed(() => DOWN),
+    );
+    const health = yield* Effect.cachedWithTTL(checked, HEALTH_KEPT_FOR);
+
     const catalog = {
       featured: () => featured,
       trending: () => trending,
@@ -512,6 +571,7 @@ export const AudiusMusicCatalog = MusicCatalog.toLayer(
         const dealt = Array.take(yield* Random.shuffle(asked.dealsFrom), tracks);
         return toFullStation(window, genre, asked.week ?? asked.dealsFrom, dealt);
       }),
+      health: () => health,
     } satisfies MusicCatalog["Service"];
 
     // NOTE: the likenesses are added to each reply as it leaves, and not to
@@ -529,6 +589,10 @@ export const AudiusMusicCatalog = MusicCatalog.toLayer(
       genre: (args) => catalog.genre(args).pipe(Effect.flatMap(pictured)),
       stations: () => catalog.stations().pipe(Effect.flatMap(pictured)),
       station: (args) => catalog.station(args).pipe(Effect.flatMap(pictured)),
+      health: () => catalog.health(),
     };
   }),
 );
+
+/** What Audius is when it cannot be asked: nothing of it can be told to work. */
+const DOWN: CatalogHealth = { answers: "Down", sound: "Down", pictures: "Down" };

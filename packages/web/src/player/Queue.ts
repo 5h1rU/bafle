@@ -4,6 +4,7 @@ import { Html } from "effect/ui/html";
 import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
 import { formatDuration } from "../view/time.ts";
+import { FailedPicture, PICTURE_BOX_CLASS, PICTURE_CLASS } from "../components/Artwork.ts";
 import { IconButton, PressButton } from "../components/Control.ts";
 import { CloseIcon, GripDotsIcon, GripIcon, NoteIcon } from "../components/Icon.ts";
 import {
@@ -334,14 +335,18 @@ const NextCard = (h: H, words: Words, row: QueueRow, reorder: Reorder) => {
                 h.span
                   .attr("aria-hidden", "true")
                   .class(
-                    "flex size-14 flex-none items-center justify-center overflow-hidden rounded-lg bg-tile text-muted",
+                    "relative flex size-14 flex-none items-center justify-center overflow-hidden rounded-lg bg-tile text-muted",
+                    PICTURE_BOX_CLASS,
                   )
                   .children(
                     cover === undefined || cover === null
                       ? NoteIcon(h, "size-2/5")
-                      : h.img
-                          .attrs({ decoding: "async", src: cover.small, alt: "" })
-                          .class("size-full object-cover"),
+                      : [
+                          FailedPicture(h),
+                          h.img
+                            .attrs({ decoding: "async", src: cover.small, alt: "" })
+                            .class("relative size-full object-cover", PICTURE_CLASS),
+                        ],
                   ),
                 ColumnWords(
                   h,

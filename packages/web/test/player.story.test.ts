@@ -399,6 +399,8 @@ describe("a source that cannot be loaded", () => {
     const failed = told(sounding, said(1, "Failed", { positionSeconds: 12 }));
     expect(playback(failed.model)).toEqual(Playback.Recovering());
     expect(failed.asked).toEqual([["player/RefreshSource", { order: 1, trackId: track.id }]]);
+    // Not yet a failure: the shell is told nothing while it is asked again.
+    expect(failed.emitted).toEqual([]);
 
     const retried = told(failed.model, answered(refreshed));
     expect(playback(retried.model)).toEqual(Playback.Starting());
@@ -417,6 +419,9 @@ describe("a source that cannot be loaded", () => {
     const again = told(retried.model, said(2, "Failed"));
     expect(playback(again.model)).toEqual(Playback.Failed());
     expect(again.asked).toEqual([]);
+    // The shell is told, once, so that it has the catalog checked.
+    expect(again.emitted).toEqual([PlayerProviderEvents.CouldNotSound()]);
+    expect(told(again.model, said(2, "Failed")).emitted).toEqual([]);
     expect(session(again.model).current.id).toBe(track.id);
     expect(ids(session(again.model).later)).toEqual([explicitTrack.id, thirdTrack.id]);
   });
@@ -425,6 +430,9 @@ describe("a source that cannot be loaded", () => {
     expect(playback(after(recovering, Message.FailedRefreshSource({ order: 1 })))).toEqual(
       Playback.Failed(),
     );
+    expect(told(recovering, Message.FailedRefreshSource({ order: 1 })).emitted).toEqual([
+      PlayerProviderEvents.CouldNotSound(),
+    ]);
     expect(playback(after(recovering, answered({ ...fullTrack, previewUrl: null })))).toEqual(
       Playback.Failed(),
     );
@@ -788,7 +796,10 @@ const Owner = Html.component({
     view: (h) =>
       PlayerProvider(h, {
         props: { screen: "Desktop", inputMethod: "Pointer" },
-        onEmit: { ChangedTrack: ({ trackId }) => OwnerMessage.ChangedTrack({ trackId }) },
+        onEmit: {
+          ChangedTrack: ({ trackId }) => OwnerMessage.ChangedTrack({ trackId }),
+          CouldNotSound: () => undefined,
+        },
         view: () => Asker(h, {}),
       }),
   })

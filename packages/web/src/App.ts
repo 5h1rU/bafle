@@ -1,5 +1,6 @@
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
 import { AlbumId } from "@bafle/domain/Catalog/Album";
+import type { CatalogHealth } from "@bafle/domain/Catalog/CatalogHealth";
 import { TrackId, TrackSummary } from "@bafle/domain/Catalog/Track";
 import {
   Command,
@@ -24,7 +25,12 @@ import { DESKTOP_QUERY, Screen } from "./screen.ts";
 import { asWait } from "./timing.ts";
 import { startWhenSeen, transitionsJustMade } from "./view/seenStart.ts";
 import { CatalogError, Unreachable } from "./catalog/CatalogError.ts";
-import { coverTransitionName, pictureFlightName } from "./components/Artwork.ts";
+import { CatalogCheck } from "./queries/CatalogCheck.ts";
+import {
+  MarkFailedPictures,
+  coverTransitionName,
+  pictureFlightName,
+} from "./components/Artwork.ts";
 import { BesideWords } from "./components/Beside.ts";
 import { Pill } from "./components/Control.ts";
 import { Crash } from "./components/Crash.ts";
@@ -245,7 +251,20 @@ export const AppModel = Schema.Struct({
   staleNotice: Schema.Literals(["Open", "Dismissed"]),
   connection: Schema.Literals(["Online", "Offline"]),
   /** Why the notice last spoke, so that it says the same as it goes. */
-  lastNoticeReason: Schema.Literals(["Offline", "Unreachable", "CatalogUnavailable"]),
+  lastNoticeReason: Schema.Literals([
+    "Offline",
+    "Unreachable",
+    "CatalogUnavailable",
+    "SoundDown",
+    "PicturesDown",
+  ]),
+  /**
+   * Whether the catalog is being checked (`CatalogCheck`): from the moment
+   * something it gives outside its answers failed (a song's sound, a
+   * picture) until it says it all works again. A page it did not answer says
+   * so already. What the check says is the query's, and not the Model's.
+   */
+  checkingCatalog: Schema.Boolean,
   screen: Screen,
   inputMethod: InputMethod,
   /** The navigation at the foot of a narrow screen: whole, or drawn back to its circle. */
@@ -293,6 +312,14 @@ export const AppMessage = UiSchema.TaggedEnum({
   ClickedLink: { route: AppRoute },
   ClickedTryAgain: {},
   ClickedDismissStaleNotice: {},
+  /** A picture in the document did not come (`MarkFailedPictures`). */
+  FailedPicture: {},
+  /** The player could not sound the track it holds, asked again included. */
+  PlayerCouldNotSound: {},
+  /** The catalog was checked: what of it is down, the first of what the listener would miss, or nothing. */
+  CheckedCatalog: {
+    down: Schema.NullOr(Schema.Literals(["SoundDown", "PicturesDown", "CatalogUnavailable"])),
+  },
   ClickedShowNavigation: {},
   /** Another language was chosen, in Settings. */
   ChoseLanguage: { language: Language },
@@ -927,6 +954,30 @@ const noteRefused = (model: AppModel, route: AppRoute, error: CatalogError): App
 };
 
 /**
+ * Something the catalog gives failed: whether the catalog itself is down is
+ * asked (`CatalogCheck`), and asked again every minute until it all works.
+ */
+const startCheckingCatalog = (model: AppModel): AppModel =>
+  model.checkingCatalog ? model : evolve(model, { checkingCatalog: true });
+
+/**
+ * What of the catalog is down, as the notice would say it: the first of what
+ * the listener would miss. Its sound, which nothing else can make up for; its
+ * pictures, which the app draws a mark in place of; and its answers, which a
+ * page asked of it says too.
+ */
+export const catalogDownOf = (
+  health: CatalogHealth,
+): "SoundDown" | "PicturesDown" | "CatalogUnavailable" | null =>
+  health.sound === "Down"
+    ? "SoundDown"
+    : health.pictures === "Down"
+      ? "PicturesDown"
+      : health.answers === "Down"
+        ? "CatalogUnavailable"
+        : null;
+
+/**
  * The answer to the page awaited has come. A page that can take the screen
  * does, and the URL with it. A track does so only with the track itself:
  * one that failed to open, or that the catalog does not have, says so on its
@@ -1366,6 +1417,19 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
       ]),
     FailedPart: () => done(evolve(model, { stopped: true })),
     ClickedDismissStaleNotice: () => done(evolve(model, { staleNotice: "Dismissed" })),
+    FailedPicture: () => done(startCheckingCatalog(model)),
+    PlayerCouldNotSound: () => done(startCheckingCatalog(model)),
+    // NOTE: what is down is news when it was not what the notice last said,
+    // even to a listener who put the notice away.
+    CheckedCatalog: ({ down }) =>
+      done(
+        down === null
+          ? evolve(model, { checkingCatalog: false })
+          : evolve(model, {
+              lastNoticeReason: down,
+              staleNotice: model.lastNoticeReason === down ? model.staleNotice : "Open",
+            }),
+      ),
     ClickedSkipToContent: () =>
       giving(
         model,
@@ -2125,23 +2189,39 @@ const pageStatus = (model: AppModel, words: Words, { session }: Player): PageSta
  * Why the notice over the page speaks, when it does. Without a connection it
  * says so at once, whatever the page holds, unless the page says it itself,
  * having nothing to show but that it could not be asked. With one, it says
- * that a refresh behind what is on screen failed.
+ * that a refresh behind what is on screen failed; and failing that, what the
+ * catalog said is down when it was checked (`maybeCatalogHealth`), which is
+ * the catalog's and not Bafle's.
  */
-const maybeNoticeReason = (model: AppModel): NoticeReason | undefined => {
+const maybeNoticeReason = (
+  model: AppModel,
+  maybeCatalogHealth: Option.Option<CatalogHealth>,
+): NoticeReason | undefined => {
   const stale = staleErrorOf(model);
   const saysItItself = loadErrorOf(model, model.route) !== undefined && stale === undefined;
-  return model.connection === "Offline" && !saysItItself ? "Offline" : stale;
+  if (model.connection === "Offline" && !saysItItself) return "Offline";
+  if (stale !== undefined) return stale;
+  if (!model.checkingCatalog) return undefined;
+  return Option.match(maybeCatalogHealth, {
+    onNone: () => undefined,
+    onSome: (health) => catalogDownOf(health) ?? undefined,
+  });
 };
 
-const noticeOf = (model: AppModel): NoticeOf => {
-  const maybeReason = maybeNoticeReason(model);
+const noticeOf = (model: AppModel, maybeCatalogHealth: Option.Option<CatalogHealth>): NoticeOf => {
+  const maybeReason = maybeNoticeReason(model, maybeCatalogHealth);
+  const reason = maybeReason ?? model.lastNoticeReason;
+  // NOTE: what the catalog said is down is no page shown in place of a newer
+  // one: the page is as new as it was.
+  const isOfThePage = reason !== "SoundDown" && reason !== "PicturesDown";
   return {
     // NOTE: under the expanded player there is no page to speak of.
     isShown: model.staleNotice === "Open" && !isPlayerExpanded(model) && maybeReason !== undefined,
-    reason: maybeReason ?? model.lastNoticeReason,
+    reason,
     holdsEarlier:
-      staleErrorOf(model) !== undefined ||
-      (pageEntryOf(model.route) !== undefined && isHeld(model, model.route)),
+      isOfThePage &&
+      (staleErrorOf(model) !== undefined ||
+        (pageEntryOf(model.route) !== undefined && isHeld(model, model.route))),
   };
 };
 
@@ -2639,7 +2719,13 @@ const IslandPlace = (h: Html.H<AppMessage>, model: AppModel, { session, light }:
  * for it: a page the player's sheet uncovers too, as it did before the
  * player was opened over it, and will once it is closed.
  */
-const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Player) =>
+const Shell = (
+  h: Html.H<AppMessage>,
+  model: AppModel,
+  words: Words,
+  player: Player,
+  maybeCatalogHealth: Option.Option<CatalogHealth>,
+) =>
   h.div
     .attrs({
       ...(player.session !== null && (!isPlayerExpanded(model) || isSheetAway(model))
@@ -2706,11 +2792,18 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
             .children(Pages(h, model, words, player)),
           // NOTE: over the page and no part of it: the page does not move
           // when this comes or is put away.
+          //
+          // NOTE: the notice's place is always in the document, and is drawn
+          // after the navigation and the pages: so it binds, for the whole
+          // document, the Mount that marks every picture that fails and tells
+          // the shell of it. Bound to a piece drawn before one that could not
+          // be, it was left waiting for a piece that never came, and the
+          // page that says the app stopped never ended (`launch.test.ts`).
           Notice(h, words, {
-            notice: noticeOf(model),
+            notice: noticeOf(model, maybeCatalogHealth),
             onTryAgain: AppMessage.ClickedTryAgain(),
             onDismiss: AppMessage.ClickedDismissStaleNotice(),
-          }),
+          }).onMount(MarkFailedPictures().pipe(Mount.map(() => AppMessage.FailedPicture()))),
           IslandPlace(h, model, player),
         ),
       // NOTE: past the page, in a column of its own. The page beside it is
@@ -2743,6 +2836,21 @@ export const AppNoDeps = Html.component({
   props: AppProps,
   model: AppModel,
   message: AppMessage,
+  // NOTE: watched only while the catalog is being checked, and asked again
+  // every minute meanwhile (`CatalogCheck`). What it says is drawn from the
+  // query; the shell hears only whether something is down, to know when to
+  // stop and what the notice last said.
+  queries: {
+    catalogCheck: {
+      query: CatalogCheck,
+      args: ({ model }) => (model.checkingCatalog ? {} : undefined),
+      onChange: (result) =>
+        Option.match(AsyncResult.value(result), {
+          onNone: () => undefined,
+          onSome: (health) => AppMessage.CheckedCatalog({ down: catalogDownOf(health) }),
+        }),
+    },
+  },
   restore: false,
 }).make({
   init: ($) => {
@@ -2765,6 +2873,7 @@ export const AppNoDeps = Html.component({
       staleNotice: "Open",
       connection: "Online",
       lastNoticeReason: "Offline",
+      checkingCatalog: false,
       screen: "Compact",
       inputMethod: "Pointer",
       navigation: "Open",
@@ -2890,8 +2999,10 @@ export const AppNoDeps = Html.component({
           },
           onEmit: {
             ChangedTrack: ({ trackId }) => AppMessage.ChangedPlayerTrack({ trackId }),
+            CouldNotSound: () => AppMessage.PlayerCouldNotSound(),
           },
-          view: (player) => Shell(h, model, words, player),
+          view: (player) =>
+            Shell(h, model, words, player, AsyncResult.value(h.queries.catalogCheck)),
         }),
     });
   },

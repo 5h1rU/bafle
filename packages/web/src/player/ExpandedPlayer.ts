@@ -5,7 +5,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { AppLink } from "../components/AppLink.ts";
-import { coverTransitionName } from "../components/Artwork.ts";
+import { PICTURE_CLASS, coverTransitionName } from "../components/Artwork.ts";
 import { PressButton } from "../components/Control.ts";
 import { Said } from "../components/Feedback.ts";
 import { pageTitleIdOf } from "../components/Page.ts";
@@ -310,9 +310,11 @@ const FaceHead = (h: H, words: Words, { current }: Session, face: Face) => {
               "pointer-events-none absolute inset-0 -z-1 after:absolute after:inset-0 after:bg-ambience",
             )
             .children(
+              // NOTE: the air round the song is the cover's colours alone:
+              // a cover that did not come leaves it clear, with no mark.
               h.img
                 .attrs({ decoding: "sync", src: cover.small, alt: "" })
-                .class("size-full object-cover"),
+                .class("size-full object-cover", PICTURE_CLASS),
             ),
       h.div
         .key("track")

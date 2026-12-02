@@ -57,9 +57,11 @@ export const en = {
   },
   /** The notice over the page: why it shows what it loaded earlier, in a few words. */
   notice: {
-    CatalogUnavailable: "The catalog is not answering.",
+    CatalogUnavailable: "The music service Bafle uses isn't answering.",
     Offline: "You are offline.",
     Unreachable: "You are offline.",
+    SoundDown: "The music service Bafle uses is down. Songs will play again once it's back.",
+    PicturesDown: "The music service Bafle uses isn't sending pictures right now.",
     withEarlier: (why: string) => `${why} Showing what loaded earlier.`,
     dismiss: "Dismiss",
   },

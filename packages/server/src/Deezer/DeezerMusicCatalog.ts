@@ -1,5 +1,6 @@
 import { AlbumNotFound } from "@bafle/domain/Catalog/AlbumNotFound.rejection";
 import { ArtistNotFound } from "@bafle/domain/Catalog/ArtistNotFound.rejection";
+import type { CatalogHealth } from "@bafle/domain/Catalog/CatalogHealth";
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
 import { GenreNotFound } from "@bafle/domain/Catalog/GenreNotFound.rejection";
 import {
@@ -410,6 +411,17 @@ export const DeezerMusicCatalog = MusicCatalog.toLayer(
         const playing = yield* list(`/radio/${stationId}/tracks`, DeezerTrack, { limit: tracks });
         return toFullStation(answer, playing);
       }),
+      // NOTE: Deezer's sound and pictures come from the same place its
+      // answers do, so all of it works when it answers, and none when not.
+      health: () =>
+        list("/chart/0/tracks", DeezerTrack, { limit: 1 }).pipe(
+          Effect.as<CatalogHealth>({ answers: "Working", sound: "Working", pictures: "Working" }),
+          Effect.orElseSucceed((): CatalogHealth => ({
+            answers: "Down",
+            sound: "Down",
+            pictures: "Down",
+          })),
+        ),
     };
 
     // NOTE: the likenesses are added to each reply as it leaves, and not to
@@ -427,6 +439,7 @@ export const DeezerMusicCatalog = MusicCatalog.toLayer(
       genre: (args) => catalog.genre(args).pipe(Effect.flatMap(pictured)),
       stations: () => catalog.stations().pipe(Effect.flatMap(pictured)),
       station: (args) => catalog.station(args).pipe(Effect.flatMap(pictured)),
+      health: () => catalog.health(),
     };
   }),
 );

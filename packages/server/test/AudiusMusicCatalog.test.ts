@@ -813,3 +813,77 @@ it.effect("answers that failed are not shared: the list asked next asks Audius a
     expect(counts).toHaveLength(1 + ASKED_AGAIN + 1);
   }).pipe(Effect.provide(layer));
 });
+
+// HEALTH
+
+/** Where the first song played most this week is heard from and drawn from, as the check asks. */
+const SOUND = `/tracks/${audiusTrack.track_id}/stream`;
+const PICTURE = "/content/jack/150x150.jpg";
+
+/** What Audius answers the check with: what is played most, and the first song's sound and picture. */
+const checkedOver = (sound: number, picture: number) => [
+  { path: "/tracks/trending", params: { limit: "1" }, answer: data([audiusTrack]) },
+  { path: SOUND, answer: { body: "", status: sound } },
+  { path: PICTURE, answer: { body: "", status: picture } },
+];
+
+it.effect(
+  "the check says Audius works when it answers and the first song is heard and drawn",
+  () => {
+    const { audius, layer } = catalogOver(checkedOver(206, 206));
+    return Effect.gen(function* () {
+      const catalog = yield* MusicCatalog;
+      expect(yield* inTime(catalog.health())).toEqual({
+        answers: "Working",
+        sound: "Working",
+        pictures: "Working",
+      });
+      // Its first byte alone, and not counted as a play.
+      const heard = audius.asked.find((url) => url.pathname.endsWith("/stream"));
+      expect(heard?.searchParams.get("skip_play_count")).toBe("true");
+    }).pipe(Effect.provide(layer));
+  },
+);
+
+it.effect("the check says the sound and the pictures are down while Audius still answers", () => {
+  const { layer } = catalogOver(checkedOver(503, 503));
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    expect(yield* inTime(catalog.health())).toEqual({
+      answers: "Working",
+      sound: "Down",
+      pictures: "Down",
+    });
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("the check says all of it is down when Audius does not answer", () => {
+  const { layer } = catalogOver([
+    { path: "/tracks/trending", answer: { body: { error: "boom" }, status: 500 } },
+  ]);
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    expect(yield* inTime(catalog.health())).toEqual({
+      answers: "Down",
+      sound: "Down",
+      pictures: "Down",
+    });
+  }).pipe(Effect.provide(layer));
+});
+
+it.effect("the check is told again for half a minute without asking Audius", () => {
+  const { audius, layer } = catalogOver(checkedOver(206, 206));
+  return Effect.gen(function* () {
+    const catalog = yield* MusicCatalog;
+    // NOTE: nothing here is refused, so nothing waits: the clock moves only
+    // as the test moves it.
+    yield* catalog.health();
+    const asked = audius.asked.length;
+    yield* TestClock.adjust(Duration.seconds(29));
+    yield* catalog.health();
+    expect(audius.asked.length).toBe(asked);
+    yield* TestClock.adjust(Duration.seconds(1));
+    yield* catalog.health();
+    expect(audius.asked.length).toBeGreaterThan(asked);
+  }).pipe(Effect.provide(layer));
+});

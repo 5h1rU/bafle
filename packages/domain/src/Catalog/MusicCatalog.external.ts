@@ -4,6 +4,7 @@ import { AlbumId, AlbumSummary } from "./Album.ts";
 import { AlbumNotFound } from "./AlbumNotFound.rejection.ts";
 import { ArtistId, ArtistSummary } from "./Artist.ts";
 import { ArtistNotFound } from "./ArtistNotFound.rejection.ts";
+import { CatalogHealth } from "./CatalogHealth.ts";
 import { CatalogUnavailable } from "./CatalogUnavailable.rejection.ts";
 import { Album } from "./FullAlbum.ts";
 import { Artist } from "./FullArtist.ts";
@@ -112,6 +113,11 @@ export class MusicCatalog extends Domain.ExternalSystem(
       success: Station,
       error: [StationNotFound, CatalogUnavailable],
     },
+    /**
+     * Whether the catalog works right now, part by part, as its provider
+     * says of itself. It never fails: what the adapter cannot tell is down.
+     */
+    health: { success: CatalogHealth },
   },
   { description: "The music provider whose catalog Bafle browses and searches." },
 ) {}

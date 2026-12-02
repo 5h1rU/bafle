@@ -23,6 +23,7 @@ import {
   secondTrack,
   trending,
 } from "./visual/catalog.ts";
+import { soundlessHealth, workingHealth } from "./catalogFixtures.ts";
 import { Answer, type CatalogScript } from "./layers.ts";
 import { type Played, played } from "./played.ts";
 
@@ -463,7 +464,7 @@ describe("the notice over the page (How it looks and installs, 11)", () => {
           yield* app.press(item("/"));
           expect(shown(app)).toBe("shown");
           expect(textOf(app, notice)).toContain(
-            "The catalog is not answering. Showing what loaded earlier.",
+            "The music service Bafle uses isn't answering. Showing what loaded earlier.",
           );
           expect(app.find("#home-page")?.querySelector(notice)).toBeNull();
           expect(tiles()).toBe(before);
@@ -471,7 +472,7 @@ describe("the notice over the page (How it looks and installs, 11)", () => {
           yield* app.press(`${notice} button[aria-label="Dismiss"]`);
           expect(shown(app)).toBe("gone");
           // It goes back up saying what it said, with nothing in it to press.
-          expect(app.container.querySelector(notice)?.textContent).toContain("not answering");
+          expect(app.container.querySelector(notice)?.textContent).toContain("isn't answering");
           expect(app.container.querySelector(`${notice} button`)).toBeNull();
 
           // Asked again and failed again is news, and is said again.
@@ -496,6 +497,49 @@ describe("the notice over the page (How it looks and installs, 11)", () => {
         window.dispatchEvent(new Event("online"));
         yield* app.rest;
       }),
+    ));
+
+  // NOTE: a picture's own failure, as the browser tells it: an `error` on the
+  // picture, which goes by the document on its way down.
+  test("a picture that does not come has the catalog checked until it all works", () =>
+    played(
+      "/",
+      {
+        ...everySection,
+        CatalogCheck: [Answer.value(soundlessHealth), Answer.value(workingHealth)],
+      },
+      (app) =>
+        Effect.gen(function* () {
+          const checks = () =>
+            app.fakes.catalog.calls.filter(({ read }) => read === "CatalogCheck").length;
+          expect(checks()).toBe(0);
+          const picture = app.container.querySelector<HTMLImageElement>("#home-page img");
+          if (picture === null) throw new Error("Home draws no picture");
+          picture.dispatchEvent(new Event("error"));
+          yield* app.rest;
+
+          // Marked as failed: how it then looks is `pictures.play.test.ts`'s.
+          expect(picture.getAttribute("data-picture")).toBe("failed");
+
+          // The catalog says its sound is down, and the notice says so, with
+          // nothing to try again.
+          expect(checks()).toBe(1);
+          expect(shown(app)).toBe("shown");
+          expect(textOf(app, notice)).toBe(
+            "The music service Bafle uses is down. Songs will play again once it's back.",
+          );
+          expect(app.container.querySelector(`${notice} button`)?.textContent).not.toBe(
+            "Try again",
+          );
+
+          // A minute later it is asked again, says it all works, and the
+          // notice goes, and nothing more is asked.
+          yield* app.wait(60_000);
+          expect(checks()).toBe(2);
+          expect(shown(app)).toBe("gone");
+          yield* app.wait(60_000);
+          expect(checks()).toBe(2);
+        }),
     ));
 });
 

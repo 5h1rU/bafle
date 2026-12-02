@@ -2,6 +2,7 @@ import * as Domain from "@alchemy.run/domain";
 import * as Layer from "effect/Layer";
 import { AlbumDetail, AlbumDetailLive } from "./Catalog/AlbumDetail.query.ts";
 import { ArtistDetail, ArtistDetailLive } from "./Catalog/ArtistDetail.query.ts";
+import { CatalogCheck, CatalogCheckLive } from "./Catalog/CatalogCheck.query.ts";
 import { CatalogSearch, CatalogSearchLive } from "./Catalog/CatalogSearch.query.ts";
 import { GenreDetail, GenreDetailLive } from "./Catalog/GenreDetail.query.ts";
 import { GenreList, GenreListLive } from "./Catalog/GenreList.query.ts";
@@ -31,6 +32,7 @@ export class Bafle extends Domain.Model("Bafle", {
     GenreDetail,
     StationList,
     StationDetail,
+    CatalogCheck,
   ],
 }) {}
 
@@ -47,4 +49,5 @@ export const BafleHandlers = Layer.mergeAll(
   GenreDetailLive,
   StationListLive,
   StationDetailLive,
+  CatalogCheckLive,
 );
