@@ -49,9 +49,13 @@ const PICTURE_LOADINGS: Readonly<Record<PictureLoading, Readonly<Record<string, 
 /**
  * What a picture says of itself once its address did not answer, until one
  * does: the browser would draw its own mark of a broken picture there, over
- * the box. Written by `MarkFailedPictures`, and read by the class lists below.
+ * the box. Its box says it too, while any picture in it has failed. Written by
+ * `MarkFailedPictures`, and read by the class lists below.
  */
 export const FAILED_PICTURE_ATTRIBUTE = "data-picture";
+
+/** The class a picture's box is known by (`PICTURE_BOX_CLASS`). */
+const PICTURE_BOX_GROUP = "group/picture";
 
 /**
  * What a picture wears: it is not seen once it has failed, and what stands
@@ -60,7 +64,7 @@ export const FAILED_PICTURE_ATTRIBUTE = "data-picture";
 export const PICTURE_CLASS = "data-[picture=failed]:invisible";
 
 /** What a picture's box wears, so that what stands in it can tell that its picture failed. */
-export const PICTURE_BOX_CLASS = "group/picture";
+export const PICTURE_BOX_CLASS = PICTURE_BOX_GROUP;
 
 /**
  * Stands under a picture in its box, and is seen once the picture has failed:
@@ -69,12 +73,15 @@ export const PICTURE_BOX_CLASS = "group/picture";
  * is what is seen.
  */
 // NOTE: written before the picture, so that the picture, positioned too, is
-// drawn over it.
+// drawn over it. It goes by what its box says, and not by `:has()` over the
+// picture in it: such a rule on every thumbnail of a long list is weighed
+// again by Safari for every row in the document on every change (the row's
+// own frame says why, `components/TrackRow.ts`).
 export const FailedPicture = <M>(h: Html.H<M>) =>
   h.span
     .attr("aria-hidden", "true")
     .class(
-      "absolute inset-0 hidden items-center justify-center bg-tile text-muted group-has-[img[data-picture=failed]]/picture:flex",
+      "absolute inset-0 hidden items-center justify-center bg-tile text-muted group-data-[picture=failed]/picture:flex",
     )
     .children(PictureFailedIcon(h, "size-2/5 max-h-16 max-w-16"));
 
@@ -83,6 +90,12 @@ export const FailedPicture = <M>(h: Html.H<M>) =>
  * when another address of it answers. Bound once by the shell, for every
  * picture wherever it is drawn, and tells it of each picture that failed.
  */
+/** The box a picture is drawn in, when it is in one. */
+const boxOf = (picture: HTMLImageElement): Element | null => {
+  const box = picture.parentElement;
+  return box?.classList.contains(PICTURE_BOX_GROUP) === true ? box : null;
+};
+
 // NOTE: a picture's `error` and `load` do not bubble, so they are heard on
 // the way down, at the document. Only the document knows that a picture
 // failed; the Models hear that one did, and never which.
@@ -97,11 +110,15 @@ export const MarkFailedPictures = Mount.makeStream(
           const onError = (event: Event) => {
             if (!(event.target instanceof HTMLImageElement)) return;
             event.target.setAttribute(FAILED_PICTURE_ATTRIBUTE, "failed");
+            boxOf(event.target)?.setAttribute(FAILED_PICTURE_ATTRIBUTE, "failed");
             Queue.offerUnsafe(queue, undefined);
           };
           const onLoad = (event: Event) => {
-            if (event.target instanceof HTMLImageElement) {
-              event.target.removeAttribute(FAILED_PICTURE_ATTRIBUTE);
+            if (!(event.target instanceof HTMLImageElement)) return;
+            event.target.removeAttribute(FAILED_PICTURE_ATTRIBUTE);
+            const box = boxOf(event.target);
+            if (box?.querySelector(`:scope > img[${FAILED_PICTURE_ATTRIBUTE}]`) === null) {
+              box.removeAttribute(FAILED_PICTURE_ATTRIBUTE);
             }
           };
           document.addEventListener("error", onError, true);

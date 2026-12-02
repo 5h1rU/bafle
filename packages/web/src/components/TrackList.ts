@@ -158,7 +158,6 @@ export const TrackList = <M>(h: Html.H<M>, words: Words, list: TrackListOf, list
       lead,
       loading: rowLoading(spread, index),
       isColumnHead: isColumnHead(index),
-      isColumnFoot: isColumnHead(index + 1),
     }),
   );
   const named = listOf.attrs({ "aria-labelledby": labelledBy, ...FOCUS_GRID });

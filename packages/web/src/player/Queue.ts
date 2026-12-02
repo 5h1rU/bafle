@@ -9,9 +9,10 @@ import { IconButton, PressButton } from "../components/Control.ts";
 import { CloseIcon, GripDotsIcon, GripIcon, NoteIcon } from "../components/Icon.ts";
 import {
   ROW_CELL_CLASS,
-  ROW_CLASSES,
+  ROW_CLASS,
   ROW_PLAY_ATTRIBUTES,
   ROW_PLAY_CLASS,
+  ROW_PLAY_LIT_CLASSES,
   ROW_SURFACE_CLASSES,
   ROW_TOUCH_CLASS,
 } from "../components/TrackRow.ts";
@@ -222,7 +223,12 @@ const ColumnLength = (h: H, track: TrackSummary) =>
 const RowSong = (h: H, words: Words, row: QueueRow, place: number, face: QueueFace) =>
   face === "OnSheet"
     ? Play(h, words, row)
-        .class(ROW_PLAY_CLASS, ROW_TOUCH_CLASS, "-ml-2 min-h-14.25 gap-3.5 pl-2")
+        .class(
+          ROW_PLAY_CLASS,
+          ROW_SURFACES.OnSheet.lit,
+          ROW_TOUCH_CLASS,
+          "-ml-2 min-h-14.25 gap-3.5 pl-2",
+        )
         .children(
           h.span
             .attr("aria-hidden", "true")
@@ -233,7 +239,7 @@ const RowSong = (h: H, words: Words, row: QueueRow, place: number, face: QueueFa
             .children(row.track.title),
         )
     : Play(h, words, row)
-        .class(ROW_PLAY_CLASS, "-ml-2 min-h-13 gap-3 pl-2 text-left")
+        .class(ROW_PLAY_CLASS, ROW_SURFACES.InColumn.lit, "-ml-2 min-h-13 gap-3 pl-2 text-left")
         .children(
           h.span
             .attr("aria-hidden", "true")
@@ -251,9 +257,19 @@ const RowSong = (h: H, words: Words, row: QueueRow, place: number, face: QueueFa
 // NOTE: a row of the queue is a list's row (`components/TrackRow.ts`): the
 // same row with the line under it, the same surface that a press lights, the
 // same control that plays.
-const ROW_SURFACES: Readonly<Record<QueueFace, Readonly<{ ground: string; height: string }>>> = {
-  OnSheet: { ground: ROW_SURFACE_CLASSES.OnPage.Free, height: "min-h-14.25 px-2" },
-  InColumn: { ground: ROW_SURFACE_CLASSES.OnPanel.Free, height: "min-h-13 px-2" },
+const ROW_SURFACES: Readonly<
+  Record<QueueFace, Readonly<{ ground: string; lit: string; height: string }>>
+> = {
+  OnSheet: {
+    ground: ROW_SURFACE_CLASSES.OnPage.Free,
+    lit: ROW_PLAY_LIT_CLASSES.OnPage,
+    height: "min-h-14.25 px-2",
+  },
+  InColumn: {
+    ground: ROW_SURFACE_CLASSES.OnPanel.Free,
+    lit: ROW_PLAY_LIT_CLASSES.OnPanel,
+    height: "min-h-13 px-2",
+  },
 };
 
 /** A song of those to come: what the face shows of it, and the handle it is moved by. */
@@ -261,7 +277,7 @@ const Row = (h: H, words: Words, row: QueueRow, place: number, face: QueueFace, 
   reorder
     .item(h.li.key(row.rowId), row.rowId)
     .attrs(GRID_ROW)
-    .class(ROW_CLASSES.InColumn, MOVE_CLASS)
+    .class(ROW_CLASS, MOVE_CLASS)
     .children(
       h.div
         .class(ROW_SURFACES[face].ground, ROW_SURFACES[face].height)

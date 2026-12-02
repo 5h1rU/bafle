@@ -39,56 +39,70 @@ import type { Words } from "../words/words.ts";
 // and reaches a little past the lines between the rows, so a line that ran
 // up to a lit surface would meet a curve it does not follow. A lit surface
 // therefore stands free: the line under its own row and the line under the
-// row above it are not drawn. A row is lit while it is pressed, while a
+// row above it are not seen. A row is lit while it is pressed, while a
 // pointer is over it, and for as long as the player holds its track.
 //
-// NOTE: the row at the head of a column comes after the foot of the column
-// before in the list, and is no neighbour of it on the page: lit, it leaves
-// that row's line alone. Where the list is narrow it is one column, and that
-// row is its neighbour like any other.
-
-/** Whether the row after a row stands at the head of the next column of a list laid out in columns. */
-export type RowFoot = "InColumn" | "ColumnFoot";
+// NOTE: a lit row covers the two lines with the ground's own colour, a strip
+// a line high over each, drawn by what lights it: the control that plays,
+// while it is pressed or a pointer is over it, and the surface, while the
+// player holds its track. The row at the head of a column of a list laid out
+// in columns has no line over it there, and its strip covers nothing. The
+// lines were once taken away instead, by the rows round the lit one asking
+// what was in them (`:has()`, eight of them on every row): Safari weighs
+// such rules again for every row in the document whenever anything changes,
+// and a playlist of 500 songs, kept in the document behind the page on
+// screen, slowed every page after it until the app was loaded again (the
+// player took a second to open over a list of twenty songs).
 
 /** A row, with the line under it. */
-export const ROW_CLASSES: Readonly<Record<RowFoot, string>> = {
-  InColumn:
-    "border-b border-line transition-[border-color] duration-150 has-[>[data-in-player]]:border-b-transparent has-[[data-row-play]:active]:border-b-transparent can-hover:has-[[data-row-play]:hover]:border-b-transparent has-[+_*>[data-in-player]]:border-b-transparent has-[+_*_[data-row-play]:active]:border-b-transparent can-hover:has-[+_*_[data-row-play]:hover]:border-b-transparent",
-  ColumnFoot:
-    "border-b border-line transition-[border-color] duration-150 has-[>[data-in-player]]:border-b-transparent has-[[data-row-play]:active]:border-b-transparent can-hover:has-[[data-row-play]:hover]:border-b-transparent @max-2xl:has-[+_*>[data-in-player]]:border-b-transparent @max-2xl:has-[+_*_[data-row-play]:active]:border-b-transparent @max-2xl:can-hover:has-[+_*_[data-row-play]:hover]:border-b-transparent",
-};
+export const ROW_CLASS = "border-b border-line";
 
 /**
- * What a row's surface is lit with. On a page it is the panel's colour, and a
- * tile's while pressed; in the queue's column, whose ground is the panel's
- * own colour, it is a share of the ink's.
+ * What a row's surface is lit with, and the ground its strips are in. On a
+ * page it is the panel's colour, and a tile's while pressed, over the page's
+ * ground; in the queue's column, whose ground is the panel's own colour, it
+ * is a share of the ink's.
  */
 export type SurfaceGround = "OnPage" | "OnPanel";
 
 /** Whether the player holds the row's track: its surface is then tinted for as long as it does. */
 export type SurfaceHeld = "Free" | "InPlayer";
 
-// NOTE: a pointer over a row that is being pressed is still over it, so what
-// a pointer lights is said not to hold during a press: the two never both
-// hold, and which is written first does not matter.
 /**
- * A row's surface: it reaches a little past the row at both ends. The
- * surface of the track the player holds is tinted for as long as the player
- * holds it.
+ * A row's surface: it reaches a little past the row at both ends, and is the
+ * box what lights it is drawn in. The surface of the track the player holds
+ * is tinted for as long as the player holds it, and covers the lines next to
+ * it.
  */
 export const ROW_SURFACE_CLASSES: Readonly<
   Record<SurfaceGround, Readonly<Record<SurfaceHeld, string>>>
 > = {
   OnPage: {
-    Free: "-mx-2 flex items-center rounded-lg transition-[background-color] duration-150 has-[[data-row-play]:active]:bg-tile can-hover:has-[[data-row-play]:hover:not(:active)]:bg-panel",
+    Free: "relative isolate -mx-2 flex items-center rounded-lg transition-[background-color] duration-150",
     InPlayer:
-      "-mx-2 flex items-center rounded-lg transition-[background-color] duration-150 has-[[data-row-play]:active]:bg-tile can-hover:has-[[data-row-play]:hover:not(:active)]:bg-panel bg-accent-wash",
+      "relative isolate -mx-2 flex items-center rounded-lg transition-[background-color] duration-150 bg-accent-wash after:pointer-events-none after:absolute after:inset-x-2 after:-inset-y-px after:-z-1 after:border-y after:border-canvas",
   },
   OnPanel: {
-    Free: "-mx-2 flex items-center rounded-lg transition-[background-color] duration-150 has-[[data-row-play]:active]:bg-ink/12 has-[[data-row-play]:hover:not(:active)]:bg-ink/8",
+    Free: "relative isolate -mx-2 flex items-center rounded-lg transition-[background-color] duration-150",
     InPlayer:
-      "-mx-2 flex items-center rounded-lg transition-[background-color] duration-150 has-[[data-row-play]:active]:bg-ink/12 has-[[data-row-play]:hover:not(:active)]:bg-ink/8 bg-accent-wash",
+      "relative isolate -mx-2 flex items-center rounded-lg transition-[background-color] duration-150 bg-accent-wash after:pointer-events-none after:absolute after:inset-x-2 after:-inset-y-px after:-z-1 after:border-y after:border-panel",
   },
+};
+
+// NOTE: a pointer over a row that is being pressed is still over it, so what
+// a pointer lights is said not to hold during a press: the two never both
+// hold, and which is written first does not matter.
+/**
+ * How the control that plays lights its row: under all of the surface, the
+ * last control's place included (`::before`, placed by the surface), and
+ * over the two lines next to it (`::after`), while it is pressed, or while a
+ * pointer is over it where there is one.
+ */
+export const ROW_PLAY_LIT_CLASSES: Readonly<Record<SurfaceGround, string>> = {
+  OnPage:
+    "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-lg before:transition-[background-color] before:duration-150 active:before:bg-tile can-hover:hover:not-active:before:bg-panel after:pointer-events-none after:absolute after:inset-x-2 after:-inset-y-px after:-z-1 after:border-y after:border-canvas after:opacity-0 after:transition-opacity after:duration-150 active:after:opacity-100 can-hover:hover:after:opacity-100",
+  OnPanel:
+    "before:pointer-events-none before:absolute before:inset-0 before:-z-1 before:rounded-lg before:transition-[background-color] before:duration-150 active:before:bg-ink/12 hover:not-active:before:bg-ink/8 after:pointer-events-none after:absolute after:inset-x-2 after:-inset-y-px after:-z-1 after:border-y after:border-panel after:opacity-0 after:transition-opacity after:duration-150 active:after:opacity-100 can-hover:hover:after:opacity-100",
 };
 
 /**
@@ -345,8 +359,7 @@ const titleLookOf = (track: TrackSummary, status: TrackStatus): TitleLook => {
  * One row of a list: its track, and what the list says of it. `maybePosition`
  * is the row's place where the list numbers its rows, a chart's or an
  * album's; `isColumnHead` is whether the row stands at the head of a column
- * of a list laid out in columns, and `isColumnFoot` whether the row after it
- * does.
+ * of a list laid out in columns.
  */
 export type TrackRowOf = Readonly<{
   track: TrackSummary;
@@ -354,7 +367,6 @@ export type TrackRowOf = Readonly<{
   lead: RowLead;
   loading: PictureLoading;
   isColumnHead: boolean;
-  isColumnFoot: boolean;
 }>;
 
 /**
@@ -479,7 +491,12 @@ const PlayRow = <M>(h: Html.H<M>, words: Words, row: TrackRowOf, says: RowSays, 
       ...FOCUS_STOP,
       ...besideOf("Menu"),
     })
-    .class(ROW_PLAY_CLASS, ROW_TOUCH_CLASS, ROW_DENSITY_CLASS[row.lead])
+    .class(
+      ROW_PLAY_CLASS,
+      ROW_PLAY_LIT_CLASSES.OnPage,
+      ROW_TOUCH_CLASS,
+      ROW_DENSITY_CLASS[row.lead],
+    )
     .children(RowContent(h, words, row, says));
 
 /** A track with nothing to play: the row is there to be read, and is not a control. */
@@ -553,7 +570,7 @@ export const TrackRow = <M, C extends View.Children<M>>(
   return h.li
     .key(track.id)
     .attrs({ ...GRID_ROW, ...(row.isColumnHead ? { "data-column-head": "" } : {}) })
-    .class(ROW_CLASSES[row.isColumnFoot ? "ColumnFoot" : "InColumn"])
+    .class(ROW_CLASS)
     .children(
       h.div
         .attrs({
