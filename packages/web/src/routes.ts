@@ -4,7 +4,7 @@ import { GenreId } from "@bafle/domain/Catalog/Genre";
 import { PlaylistId } from "@bafle/domain/Catalog/Playlist";
 import { StationId } from "@bafle/domain/Catalog/Station";
 import { TrackId } from "@bafle/domain/Catalog/Track";
-import { Route } from "@effect/ui";
+import { Route } from "effect/ui";
 import * as Schema from "effect/Schema";
 import * as SchemaTransformation from "effect/SchemaTransformation";
 
@@ -26,8 +26,8 @@ const unescaped = (text: string): string => decoded(text) ?? text;
  * An id as it stands in the address, escapes and all.
  *
  * NOTE: Effect UI undoes a path segment's escapes before it decodes the
- * segment's Schema (`resolve` in `@effect/ui/src/Route.ts:852-859`), and
- * escapes the encoded value again as it prints (`:789`), so a plain id would
+ * segment's Schema (`resolve` in `effect/src/ui/Route.ts:852-860`), and
+ * escapes the encoded value again as it prints (`:791`), so a plain id would
  * be the track `a b` at `/track/a%20b`. This Schema escapes the segment back
  * as it decodes it and undoes that as it encodes, so the id is the one in the
  * address, the track `a%20b` (`test/routeTable.ts`). It is the address as
@@ -66,18 +66,16 @@ const escapingPercents = (text: string): string => text.replaceAll("%", "%25");
  * pair, that `decodeURIComponent` refuses is written `%25`. Every other part
  * is left as it stands, so an address that decodes is returned unchanged.
  *
- * NOTE: Effect UI's `resolve` gives no route at all for a path segment that
- * does not decode (`@effect/ui/src/Route.ts:853-857`), the catch-all included,
- * and the BrowserRouter dies while it is built on such an address
- * (`Router.ts:1467-1473`): `/track/%` was a blank page. A search pair that
- * does not decode makes the whole address the catch-all (`Route.ts:513-521`,
- * `:859`): `/new?x=%` was NotFound. The entry tidies the address with this
- * before the Router reads it, so that the path decides the place. A link
- * inside the app to such an address is loaded whole by the Router
- * (`Router.ts:1853-1857`), and so tidied the same way. The id read from a
+ * NOTE: Effect UI's `resolve` makes an address the catch-all when a path
+ * segment or a search pair of it does not decode (`malformed` and `parseSearch`,
+ * `effect/src/ui/Route.ts:518-527`, `:852-875`): `/track/%` and `/new?x=%`
+ * would both be NotFound. The entry tidies the address with this before the
+ * Router reads it, so that the path decides the place. The id read from a
  * tidied segment is the segment as `encodeURIComponent` writes it
  * (`asWritten`): `/track/%` is the track `%25`. It names no track, so the page
- * says the catalog does not have it.
+ * says the catalog does not have it. (The snapshot of Effect UI this was
+ * written for gave no route at all for such a path, and the BrowserRouter
+ * died on it: `/track/%` was a blank page.)
  */
 export const tidiedAddress = (address: string): string => {
   const searchAt = address.indexOf("?");
@@ -104,7 +102,7 @@ export const tidiedAddress = (address: string): string => {
  * with nothing typed. Settings is where the listener says how the app is to
  * be for them, and asks nothing of the catalog. Anything else is NotFound, which carries the path it
  * was given, less its leading slash (the `"*"` param of a catch-all,
- * `Route.ts:595-600`).
+ * `Route.ts:600-605`).
  */
 export const AppRoute = Route.union({
   Home: Route.make("/"),

@@ -1,5 +1,5 @@
-import { Mount, UiSchema } from "@effect/ui";
-import { Html, HtmlSubscription } from "@effect/ui/html";
+import { Mount, UiSchema } from "effect/ui";
+import { Html, HtmlSubscription } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Queue from "effect/Queue";

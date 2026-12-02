@@ -1,5 +1,5 @@
-import { UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";

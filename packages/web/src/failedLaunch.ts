@@ -1,5 +1,5 @@
-import { Head } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { Head } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";

@@ -1,6 +1,6 @@
-import type { View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
-import { makeRadioGroup } from "@effect/ui-kit";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
+import { makeRadioGroup } from "effect/ui/kit";
 import { AUTHOR, AUTHOR_HANDLES, AUTHOR_HREFS, AUTHOR_PLACES, type AuthorPlace } from "../about.ts";
 import { CheckIcon, LinkedInIcon, XIcon } from "../components/Icon.ts";
 import { PageBox, PageTitle } from "../components/Page.ts";

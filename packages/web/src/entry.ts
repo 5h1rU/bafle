@@ -1,6 +1,6 @@
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Renderer, Router } from "@effect/ui";
-import { BrowserHost, BrowserRouter } from "@effect/ui/html";
+import { Renderer, Router } from "effect/ui";
+import { BrowserHost, BrowserRouter } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as Layer from "effect/Layer";
@@ -35,8 +35,9 @@ import { sayLanguage } from "./words/languages.ts";
  *
  * NOTE: a platform Layer, so the entry provides it; the queries that call it
  * (`CatalogQueries` in `queries/catalogLayer.ts`) are a domain Layer, which
- * the component that owns them provides (`@effect/ui/AGENTS.md`, "Organizing
- * an app"). No headers are set on a call.
+ * the component that owns them provides
+ * (`effect/ai-docs/src/90_ui/02_composition/LLMS.md`, "Organizing an Effect
+ * UI app"). No headers are set on a call.
  */
 const CatalogConnection = ListenerApi.layerClientHttp(`${location.origin}/api`).pipe(
   Layer.provide(FetchHttpClient.layer),
@@ -49,7 +50,7 @@ const CatalogConnection = ListenerApi.layerClientHttp(`${location.origin}/api`).
  * NOTE: the shell moves the scroll and the focus itself and says nothing on
  * a change of page (navigation rules 9 and 11). Left on, the Router would
  * restore the window's scroll, move the focus and announce the page's `h1`
- * as each navigation settles (`html/BrowserRouter.ts:319-362`).
+ * as each navigation settles (`html/BrowserRouter.ts:330-379`).
  */
 const AppRouter = Layer.provideMerge(
   HistoryMoves.layer,

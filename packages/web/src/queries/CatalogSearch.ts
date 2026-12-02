@@ -1,7 +1,7 @@
 import { CatalogSearch as Read } from "@bafle/domain/Catalog/CatalogSearch.query";
 import { SearchResults } from "@bafle/domain/Catalog/MusicCatalog.external";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Query } from "@effect/ui";
+import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";
@@ -25,7 +25,7 @@ export type SearchAnswer = typeof SearchAnswer.Type;
  * NOTE: never stale by age, and kept while nothing watches it
  * (`"Infinity"`), so that a term searched for before shows its results at
  * once, typed again or gone back to, with no wait for the typing pause
- * (`@effect/ui/src/internal/queryRun.ts:391-427`, spike 5g): the app asks
+ * (`effect/src/ui/internal/queryRun.ts:485-523`, spike 5g): the app asks
  * it again itself behind them, by invalidating it once the typing pause is
  * over (navigation rule 8).
  */

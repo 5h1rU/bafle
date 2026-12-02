@@ -1,5 +1,5 @@
-import { Component } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import { Said } from "../components/Feedback.ts";

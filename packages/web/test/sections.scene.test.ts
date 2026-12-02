@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
-import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
-import { Menu, MenuEvents } from "@effect/ui-kit";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
+import { Menu, MenuEvents } from "effect/ui/kit";
 import * as Effect from "effect/Effect";
 import { GenresPageEvents, GenresPageNoDeps } from "../src/pages/GenresPage.ts";
 import { NewPageEvents, NewPageNoDeps } from "../src/pages/NewPage.ts";

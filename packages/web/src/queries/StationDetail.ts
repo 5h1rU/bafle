@@ -2,7 +2,7 @@ import { StationId } from "@bafle/domain/Catalog/Station";
 import { StationDetail as Read } from "@bafle/domain/Catalog/StationDetail.query";
 import { Station } from "@bafle/domain/Catalog/FullStation";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Query } from "@effect/ui";
+import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";

@@ -1,7 +1,7 @@
 import { Track, TrackId } from "@bafle/domain/Catalog/Track";
 import { TrackDetail as Read } from "@bafle/domain/Catalog/TrackDetail.query";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Query } from "@effect/ui";
+import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";

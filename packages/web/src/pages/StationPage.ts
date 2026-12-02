@@ -1,7 +1,7 @@
 import type { Station } from "@bafle/domain/Catalog/FullStation";
 import { StationId } from "@bafle/domain/Catalog/Station";
-import { Component, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { ThingHeadPicture } from "../components/Artwork.ts";

@@ -2,7 +2,7 @@ import { GenreId } from "@bafle/domain/Catalog/Genre";
 import { GenreDetail as Read } from "@bafle/domain/Catalog/GenreDetail.query";
 import { Genre } from "@bafle/domain/Catalog/FullGenre";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Query } from "@effect/ui";
+import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";

@@ -1,6 +1,6 @@
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import { Renderer, Router } from "@effect/ui";
-import { BrowserHost } from "@effect/ui/html";
+import { Renderer, Router } from "effect/ui";
+import { BrowserHost } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";

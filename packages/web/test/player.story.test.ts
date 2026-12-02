@@ -1,7 +1,7 @@
 import type { Track, TrackSummary } from "@bafle/domain/Catalog/Track";
-import { Component, UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
-import { Story } from "@effect/ui/testing";
+import { Component, UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
+import { Story } from "effect/ui/testing";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

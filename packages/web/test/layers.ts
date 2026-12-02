@@ -7,7 +7,7 @@ import { PlaylistNotFound } from "@bafle/domain/Catalog/PlaylistNotFound.rejecti
 import { StationNotFound } from "@bafle/domain/Catalog/StationNotFound.rejection";
 import { TrackNotFound } from "@bafle/domain/Catalog/TrackNotFound.rejection";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Router } from "@effect/ui";
+import { Router } from "effect/ui";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

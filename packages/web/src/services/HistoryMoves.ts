@@ -1,4 +1,4 @@
-import { Router } from "@effect/ui";
+import { Router } from "effect/ui";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -12,9 +12,9 @@ import { channel, fromEvent } from "./streams.ts";
 
 // Where each move through the browser's history lands, which takes more than
 // the Router says. It tells of an address, and one address can be behind and
-// ahead at once, so Back cannot be told from Forward by it. And of a move
-// between two entries of one address it says nothing (`popped` in
-// `@effect/ui/src/Router.ts`), though other pages are behind it then.
+// ahead at once, so Back cannot be told from Forward by it. Of a move between
+// two entries of one address it delivers the same place again (`popped` in
+// `effect/src/ui/Router.ts`), though other pages are behind it then.
 
 /**
  * The entry the browser landed on: its page, and its position, which is how
@@ -39,18 +39,19 @@ export const landings: Stream.Stream<Landing, never, HistoryMoves> = Stream.unwr
 );
 
 // NOTE: the Router keeps the position in each entry's own state, where a
-// reload finds it again, and tells nobody (`stateKey` and `EntryState` in
-// `@effect/ui/src/Router.ts`; its `Location` has no place for it). The
+// reload finds it again (`stateKey` and `EntryState` in
+// `effect/src/ui/Router.ts`). Its `Location` says an `index` too, but that
+// is 0 for an entry the Router did not write, which has no position here. The
 // format is its own, and is read here and nowhere else. An entry it cannot
 // be read from has no position, and what is round it is forgotten rather
 // than trusted (`retraced` in `App.ts`). `test/historyMoves.test.ts` fails
 // when the format changes.
 const EntryState = Schema.Struct({
-  "@effect/ui": Schema.Struct({ index: Schema.Number }),
+  "effect/ui": Schema.Struct({ index: Schema.Number }),
 });
 
 const positionIn = (state: unknown): Option.Option<number> =>
-  Option.map(Schema.decodeUnknownOption(EntryState)(state), ({ "@effect/ui": { index } }) => index);
+  Option.map(Schema.decodeUnknownOption(EntryState)(state), ({ "effect/ui": { index } }) => index);
 
 /** The position the Router takes an entry to be at: the first, when it did not write the entry. */
 export const FIRST_POSITION = 0;

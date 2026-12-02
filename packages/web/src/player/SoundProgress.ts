@@ -1,5 +1,5 @@
-import type { Html } from "@effect/ui/html";
-import { Slider } from "@effect/ui-kit";
+import type { Html } from "effect/ui/html";
+import { Slider } from "effect/ui/kit";
 import * as Option from "effect/Option";
 import { formatDuration } from "../view/time.ts";
 import type { ControlMessages } from "./controls.ts";

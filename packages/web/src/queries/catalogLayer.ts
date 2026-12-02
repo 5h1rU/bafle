@@ -18,9 +18,9 @@ import { TrackDetail } from "./TrackDetail.ts";
  * NOTE: a domain Layer, so it is provided by the component that owns its
  * lifetime, with `Component.provide` (the shell, step 11), and never by the
  * entry, which provides the client (`CatalogConnection` in `entry.ts`):
- * `@effect/ui/AGENTS.md`, "Organizing an app". Provided around a mount's
- * Effect instead, its fetchers would be closed as soon as the mount returns
- * (spike 5g).
+ * `effect/ai-docs/src/90_ui/02_composition/LLMS.md`, "Organizing an Effect UI
+ * app". Provided around a mount's Effect instead, its fetchers would be
+ * closed as soon as the mount returns (spike 5g).
  */
 export const CatalogQueries = Layer.mergeAll(
   HomeFeed.layer,

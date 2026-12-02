@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { FOCUS_GRID } from "../kit/FocusGroup.ts";
 import type { TurnWay } from "../turn.ts";
 import type { AppRoute } from "../routes.ts";

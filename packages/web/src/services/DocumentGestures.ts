@@ -14,7 +14,7 @@ import { channel, fromEvent } from "./streams.ts";
 // page scrolling, a finger laid on the screen, the way they reach the app
 // (keys or a pointer), a finger dragging under Search's field. They are a
 // service, since a Subscription's source is "a service or the clock, never a
-// captured global" (`@effect/ui/src/Subscription.ts:11-13`), and the two
+// captured global" (`effect/src/ui/Subscription.ts:11-13`), and the two
 // moments the dock is told of (`wentDown`, `reachedTop`) are built from it.
 
 /** Where a page stands: which page, and how far down from its top. */

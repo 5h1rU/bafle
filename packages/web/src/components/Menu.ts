@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { AlbumIcon, DetailsIcon, PlayLastIcon, PlayNextIcon } from "./Icon.ts";
 import type { Words } from "../words/words.ts";
 

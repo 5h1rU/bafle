@@ -1,5 +1,5 @@
-import { Router } from "@effect/ui";
-import { BrowserHost } from "@effect/ui/html";
+import { Router } from "effect/ui";
+import { BrowserHost } from "effect/ui/html";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

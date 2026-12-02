@@ -13,7 +13,7 @@ export default mergeConfig(
   defineConfig({
     // NOTE: what only a test imports is not found as Vite starts with nothing
     // bundled yet, as in CI. Found while the tests run, it is bundled then and
-    // the page is reloaded under them, and `@effect/ui/testing` goes on with
+    // the page is reloaded under them, and `effect/ui/testing` goes on with
     // another copy of it: `Story.check` could then generate nothing.
     optimizeDeps: { include: ["effect/Arbitrary"] },
     test: {

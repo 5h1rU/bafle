@@ -9,7 +9,7 @@ import * as Effect from "effect/Effect";
 //
 // NOTE: it does not keep back what a query says. A result a component
 // watches is drawn at once, and what is above it, which is waiting to be
-// drawn, is drawn first (`renderAbove` in `@effect/ui/src/internal/queryRun.ts`):
+// drawn, is drawn first (`renderAbove` in `effect/src/ui/internal/queryRun.ts`):
 // the new screen was then there before the old one had been pictured, and a
 // player that closed was seen to slide the page away in place of its sheet.
 // So what asks again for a page that takes the screen waits for the page to

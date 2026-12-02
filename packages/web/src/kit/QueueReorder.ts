@@ -1,6 +1,6 @@
-import { Command, type Component, Mount, Subscription, UiSchema } from "@effect/ui";
-import { Html, HtmlCommand } from "@effect/ui/html";
-import { ListNavigation } from "@effect/ui-kit";
+import { Command, type Component, Mount, Subscription, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
+import { ListNavigation } from "effect/ui/kit";
 import * as Effect from "effect/Effect";
 import * as Queue from "effect/Queue";
 import * as Schema from "effect/Schema";
@@ -398,7 +398,7 @@ export const QueueReorder = Html.component({
           .attrs({
             type: "button",
             tabindex: "0",
-            "aria-pressed": String(isKeyed && move.id === id),
+            "aria-pressed": isKeyed && move.id === id ? "true" : "false",
             [HANDLE_ATTRIBUTE]: id,
           })
           .style({

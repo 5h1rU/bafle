@@ -1,7 +1,7 @@
 import { NewMusic as Read } from "@bafle/domain/Catalog/NewMusic.query";
 import { TrendingMusic } from "@bafle/domain/Catalog/MusicCatalog.external";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Query } from "@effect/ui";
+import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import { CatalogError } from "../catalog/CatalogError.ts";
 import { askingList } from "./asking.ts";

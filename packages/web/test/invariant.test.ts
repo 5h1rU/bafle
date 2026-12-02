@@ -1,8 +1,8 @@
 import { AlbumId } from "@bafle/domain/Catalog/Album";
 import { TrackId } from "@bafle/domain/Catalog/Track";
-import { Component } from "@effect/ui";
-import { Html } from "@effect/ui/html";
-import { Story } from "@effect/ui/testing";
+import { Component } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { Story } from "effect/ui/testing";
 import * as Arbitrary from "effect/Arbitrary";
 import * as Array from "effect/Array";
 import * as Effect from "effect/Effect";
@@ -23,7 +23,6 @@ import {
   PaintSystemBar,
   PaintTheme,
   RefreshPage,
-  SayLanguage,
   ScrollPageToTop,
   WaitForTypingPause,
   WaitToClearQueued,
@@ -396,7 +395,6 @@ describe("the shell", () => {
           [LetGoOfSearchField, { success: noop }],
           [KeepLanguage, {}],
           [KeepTheme, {}],
-          [SayLanguage, { success: noop }],
           [PaintTheme, { success: noop }],
         ],
         invariant: ({ model, pending }) => {

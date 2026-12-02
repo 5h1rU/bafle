@@ -1,6 +1,6 @@
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import * as Option from "effect/Option";
 import * as Record from "effect/Record";
 import { describe, expect, test } from "vite-plus/test";

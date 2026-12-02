@@ -1,7 +1,7 @@
 import type { RadioStations } from "@bafle/domain/Catalog/MusicCatalog.external";
 import type { StationGroup } from "@bafle/domain/Catalog/Station";
-import { Component, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Schema from "effect/Schema";
 import { TurnWay } from "../turn.ts";
 import { PAGE_SECTIONS_CLASS, SectionPage, Sections } from "../components/Page.ts";

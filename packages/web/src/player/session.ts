@@ -1,5 +1,5 @@
 import { type Track, type TrackId, TrackSummary } from "@bafle/domain/Catalog/Track";
-import { UiSchema } from "@effect/ui";
+import { UiSchema } from "effect/ui";
 import * as Array from "effect/Array";
 import { pipe } from "effect/Function";
 import * as Option from "effect/Option";

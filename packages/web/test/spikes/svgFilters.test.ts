@@ -1,22 +1,23 @@
-import type { View } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import type { View } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { describe, expect, test, vi } from "vite-plus/test";
 
 // Spike 5d (`EFFECT_UI_MIGRATION.md`): the island's glow is an
-// `feGaussianBlur` (`player/IslandFigure.ts`). The installed @effect/ui
-// creates an element in the SVG namespace only when its tag is in `svgTags`
-// (`html/internal/dom.ts:771-772`), and that list has no `fe*` tag
-// (`html/internal/elements.ts:4-30`), so `patches/@effect__ui@0.0.0.patch`
-// adds `feGaussianBlur` to it, with its builder and attributes on `h`.
+// `feGaussianBlur` (`player/IslandFigure.ts`). `h` has no builder for an
+// `fe*` tag (`svgTags` in `effect/src/ui/html/internal/elements.ts`), so the
+// island builds it with `h.el`. What Effect UI writes under an SVG element is
+// in the SVG namespace whatever its tag (`inSvg` and `createElement` in
+// `effect/src/ui/html/internal/dom.ts`), so the primitive is an SVG one. The
+// snapshot this app first ran on went by `svgTags` alone, and a patch of it
+// added the tag there.
 //
 // Each test mounts a component in the real browser and draws what it built:
 // the SVG is serialized and drawn on a canvas, and a pixel just outside a
 // sharp black square says whether the square was blurred.
 
 const SVG = "http://www.w3.org/2000/svg";
-const XHTML = "http://www.w3.org/1999/xhtml";
 
 /** The square is 20 across at 10; the pixel read is 2 outside its left edge. */
 const SIZE = 40;
@@ -43,7 +44,7 @@ const filtered = <M>(h: Html.H<M>, primitive: View.Content<M>) =>
       }),
     );
 
-/** The blur built with `h`'s own builder, as the island builds it. */
+/** The blur, built as the island builds it. */
 const Blurred = Html.component({
   name: "Blurred",
   model: Schema.Struct({}),
@@ -51,21 +52,18 @@ const Blurred = Html.component({
 }).make({
   init: () => ({}),
   update: ($) => $.model,
-  view: (h) => filtered(h, h.feGaussianBlur.attr("stdDeviation", "4")),
+  view: (h) => filtered(h, h.el("feGaussianBlur").attr("stdDeviation", "4")),
 });
 
-/**
- * A primitive that blurs just the same, by a tag the patch does not add:
- * what the island's blur was before the patch.
- */
-const Unlisted = Html.component({
-  name: "Unlisted",
+/** A primitive that moves the square by nothing: it draws it as sharp as it is. */
+const Sharp = Html.component({
+  name: "Sharp",
   model: Schema.Struct({}),
   message: Schema.Never,
 }).make({
   init: () => ({}),
   update: ($) => $.model,
-  view: (h) => filtered(h, h.el("feDropShadow").attrs({ dx: "0", dy: "0", stdDeviation: "4" })),
+  view: (h) => filtered(h, h.el("feOffset").attrs({ dx: "0", dy: "0" })),
 });
 
 /** The alpha drawn at each point when `svg` is serialized and drawn as an image. */
@@ -93,7 +91,7 @@ type Drawn = {
 };
 
 /** Mounts `component` in the document and reads what it drew, while it is mounted. */
-const drawnBy = (component: typeof Blurred | typeof Unlisted): Promise<Drawn> =>
+const drawnBy = (component: typeof Blurred | typeof Sharp): Promise<Drawn> =>
   Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
@@ -128,7 +126,7 @@ const expectBlurs = ({ primitive, alphas }: Drawn): void => {
 };
 
 describe("an SVG filter built with h", () => {
-  test("h.feGaussianBlur is an SVG primitive, and the square it filters is blurred", async () => {
+  test('h.el("feGaussianBlur") is an SVG primitive, and the square it filters is blurred', async () => {
     const drawn = await drawnBy(Blurred);
     const { primitive } = drawn;
     if (!(primitive instanceof SVGFEGaussianBlurElement)) {
@@ -138,18 +136,18 @@ describe("an SVG filter built with h", () => {
     expectBlurs(drawn);
   });
 
-  test("a primitive whose tag is not in svgTags is HTML, and filters nothing out", async () => {
-    const { primitive, alphas } = await drawnBy(Unlisted);
-    expect(primitive.namespaceURI).toBe(XHTML);
-    expect(primitive).toBeInstanceOf(HTMLUnknownElement);
-    // An HTML element's attribute names are folded to lower case.
-    expect(primitive.getAttributeNames()).toEqual(["dx", "dy", "stddeviation"]);
-    // A filter with no primitive of its own draws its element as nothing.
-    expect(alphas).toEqual({ inside: 0, outside: 0 });
+  test("any primitive written under the filter is an SVG one, with its names as written", async () => {
+    const { primitive, alphas } = await drawnBy(Sharp);
+    expect(primitive.namespaceURI).toBe(SVG);
+    expect(primitive).toBeInstanceOf(SVGFEOffsetElement);
+    expect(primitive.getAttributeNames()).toEqual(["dx", "dy"]);
+    // Drawn sharp: nothing outside the square.
+    expect(alphas.inside).toBeGreaterThan(240);
+    expect(alphas.outside).toBe(0);
   });
 
   // The check the first test makes, made of the second: it fails, so it can.
-  test.fails("the blur's check fails for a primitive whose tag is not in svgTags", async () => {
-    expectBlurs(await drawnBy(Unlisted));
+  test.fails("the blur's check fails for a primitive that does not blur", async () => {
+    expectBlurs(await drawnBy(Sharp));
   });
 });

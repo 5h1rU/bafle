@@ -1,5 +1,5 @@
 import type { Artwork } from "@bafle/domain/Catalog/Artwork";
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import type * as Option from "effect/Option";
 import { likenessStyle as likenessOf } from "../view/likeness.ts";
 

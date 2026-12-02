@@ -1,7 +1,7 @@
 import { AlbumId } from "@bafle/domain/Catalog/Album";
 import type { Album } from "@bafle/domain/Catalog/FullAlbum";
-import { Component, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import {

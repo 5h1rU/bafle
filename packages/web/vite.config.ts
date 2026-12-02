@@ -23,8 +23,8 @@ const devTools = DevToolsVite.plugin({ overlay: false, hot: false });
 // whose script is `src/entry.ts`.
 export default defineConfig({
   plugins: [tailwindcss(), devTools],
-  // NOTE: one copy of Effect must be served, the one `@effect/ui` and
-  // `@effect/ui-kit` import with the app. Nothing is excluded from
+  // NOTE: one copy of Effect must be served, the one Effect UI (`effect/ui`)
+  // and the devtools import with the app. Nothing is excluded from
   // pre-bundling, so the scan from this entry finds every bare import of
   // Effect, the app's and the framework's, and all of them go to the one
   // pre-bundle.

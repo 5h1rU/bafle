@@ -2,7 +2,7 @@ import { PlaylistId } from "@bafle/domain/Catalog/Playlist";
 import { PlaylistDetail as Read } from "@bafle/domain/Catalog/PlaylistDetail.query";
 import { Playlist } from "@bafle/domain/Catalog/FullPlaylist";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Query } from "@effect/ui";
+import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";

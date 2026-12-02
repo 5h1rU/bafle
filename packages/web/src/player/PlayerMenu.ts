@@ -1,6 +1,6 @@
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import type { Html } from "@effect/ui/html";
-import { Menu } from "@effect/ui-kit";
+import type { Html } from "effect/ui/html";
+import { Menu } from "effect/ui/kit";
 import * as Schema from "effect/Schema";
 import { iconControlClass } from "../components/Control.ts";
 import { MoreIcon } from "../components/Icon.ts";

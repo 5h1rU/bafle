@@ -2,7 +2,7 @@ import { AlbumId } from "@bafle/domain/Catalog/Album";
 import { AlbumDetail as Read } from "@bafle/domain/Catalog/AlbumDetail.query";
 import { Album } from "@bafle/domain/Catalog/FullAlbum";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Query } from "@effect/ui";
+import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";

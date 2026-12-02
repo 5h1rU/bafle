@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import type { CatalogError } from "../catalog/CatalogError.ts";
 import { Pill } from "./Control.ts";
 import { reason } from "./Feedback.ts";

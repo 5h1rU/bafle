@@ -35,13 +35,13 @@ const routeOf = (place: Place): AppRoute =>
 
 const parse = (address: string): AppRoute => Option.getOrThrow(AppRoute.parse(address));
 
-// NOTE: Route prints a search value with `encodeURIComponent`
-// (`@effect/ui/src/Route.ts:532-543`, `:538`), so a space is written `%20`,
-// and reads a `+` as a space too (`:515-520`). It strips a trailing slash
-// before it matches (`:849-851`), so `/track/` is the catch-all at `track`,
-// the path `/track`. The BrowserRouter replaces an address with the one
-// printed for its route, since `resolve` says it was normalised (`:898`;
-// `canonical` in `@effect/ui/src/internal/url.ts:73`).
+// NOTE: Route prints a search value as a form does (`encodeSearchComponent`,
+// `effect/src/ui/Route.ts:545`, `internal/url.ts:34-41`), so a space is
+// written `+`, and reads a `%20` as a space too (`Route.ts:525-526`). It
+// strips a trailing slash before it matches (`:849`), so `/track/` is the
+// catch-all at `track`, the path `/track`. The BrowserRouter replaces an
+// address with the one printed for its route, since `resolve` says it was
+// normalised (`canonical` in `effect/src/ui/internal/url.ts:78`).
 
 describe("every address", () => {
   for (const address of ADDRESSES) {

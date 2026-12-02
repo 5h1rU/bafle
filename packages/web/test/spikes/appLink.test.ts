@@ -1,6 +1,6 @@
 import { AlbumId } from "@bafle/domain/Catalog/Album";
-import { Command, Router, UiSchema } from "@effect/ui";
-import { BrowserHost, BrowserRouter, Html } from "@effect/ui/html";
+import { Command, Router, UiSchema } from "effect/ui";
+import { BrowserHost, BrowserRouter, Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
@@ -22,7 +22,7 @@ import { MicrotaskScheduler } from "../../src/scheduler.ts";
 //   plain click and returns `undefined` for any other, so the browser keeps
 //   it (a new tab, a new window, a download);
 // - a plain anchor with no handler, which the BrowserRouter follows at once
-//   (`BrowserRouter.ts:478-513`): the opposite of what the app needs;
+//   (`BrowserRouter.ts:497-549`): the opposite of what the app needs;
 // - a link that sends `ClickedLink` whatever the click, which keeps a
 //   modified click from the browser: the opposite of what `AppLink` does
 //   with one.
@@ -129,7 +129,7 @@ let clicks: Array<{ readonly defaultPrevented: boolean }> = [];
 let keepFromBrowser = false;
 /**
  * The history entries added since the test began: every `history.pushState`,
- * which is how the Router adds one (`html/BrowserRouter.ts:369`).
+ * which is how the Router adds one (`html/BrowserRouter.ts:386`).
  *
  * NOTE: not `history.length`, which counts the whole tab's joint session
  * history: the page that runs the tests holds this one in an iframe, and in
@@ -158,7 +158,7 @@ const mount = async (): Promise<Mounted> => {
   // NOTE: the Layers are built in the test's Scope, as `Layer.launch` builds
   // the entry's for the page's life. `Effect.provide` would build them for
   // the mount alone, and the Router's listener on `document` would be gone
-  // by the first click (`BrowserRouter.ts:616-620`): a plain anchor was then
+  // by the first click (`BrowserRouter.ts:656-661`): a plain anchor was then
   // loaded by the browser.
   const platform = await Effect.runPromise(
     Layer.buildWithScope(Layer.mergeAll(SpikeRouter, MicrotaskScheduler), opened),
@@ -193,7 +193,7 @@ beforeEach(() => {
   pushes = 0;
   countPushes();
   // NOTE: the bubble phase of the window, after the container's capture
-  // listener (`dom.ts:723`) and the Router's bubble listener on `document`.
+  // listener (`dom.ts:771`) and the Router's bubble listener on `document`.
   window.addEventListener("click", recordClick);
 });
 

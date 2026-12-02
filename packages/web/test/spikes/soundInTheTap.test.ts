@@ -1,5 +1,5 @@
-import { Command, Component, UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { Command, Component, UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
@@ -330,19 +330,19 @@ describe("a tap that plays", () => {
     expect(played).toBe("resolved");
   });
 
-  test("under BrowserHost's own HtmlScheduler, the Command runs in a task after the tap's", async () => {
+  test("under BrowserHost's own HtmlScheduler, the Command runs in the tap's own task too", async () => {
     watchPostTask();
     const element = mountRoot((into) => BrowserHost.mount(Plays, {}, into), "html");
     await expect.poll(() => element.querySelector("button")).not.toBeNull();
 
     await tapUntilHeard(buttonIn(element, "Play"));
 
-    // `HtmlScheduler` posts a task for the Command (`scheduler.postTask`,
-    // `html/HtmlScheduler.ts:205-217`), and the body runs there, after the
-    // message posted at the start of the click.
-    expect(marksAfterClick()).toEqual(["click", "postTask", "dispatched", "channel", "body"]);
-    // Still active: Chromium's transient activation outlives the task, which
-    // a phone's does not count on.
+    // A Command starts before whoever sent the message gets control back, and
+    // its body runs in that task until its first wait, whatever the Scheduler
+    // (`effect/src/ui/Command.ts:40-49`). The snapshot this app first ran on
+    // posted a task for it, after the click's; that is what the microtask
+    // Scheduler of `src/scheduler.ts` was for.
+    expect(marksAfterClick()).toEqual(["click", "body", "dispatched", "channel"]);
     expect(markOf("body")?.active).toBe(true);
   });
 
@@ -357,15 +357,15 @@ describe("a tap that plays", () => {
     await tapUntilHeard(buttonIn(element, "Play"));
     await expect.poll(() => markOf("transition updates")).toBeDefined();
 
-    // The flush starts the transition inside the tap, and the transition
-    // holds it: its update, the drawing of the new state, comes in a later
-    // task, after the channel's message. The Command is issued by `send`,
-    // before the flush (`kernel.ts:598-645`), and its body still runs in the
-    // tap, in a microtask after the transition was started.
+    // The Command's body runs first, as `send` applies the update and before
+    // it returns (`effect/src/ui/Command.ts:40-49`). The flush then starts
+    // the transition inside the tap, and the transition holds it: its update,
+    // the drawing of the new state, comes in a later task, after the
+    // channel's message.
     expect(marksAfterClick()).toEqual([
       "click",
-      "transition starts",
       "body",
+      "transition starts",
       "dispatched",
       "channel",
       "transition updates",

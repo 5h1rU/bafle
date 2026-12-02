@@ -1,6 +1,6 @@
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import { Mount, type View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import { Mount, type View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

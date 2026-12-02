@@ -22,7 +22,7 @@ export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable"
  * or station is no failure: a detail read answers it as `Option.none()`
  * (`askingDetail` in `queries/asking.ts`). A Failure in the query cache is
  * always stale and would be asked again on every watch
- * (`@effect/ui/src/Query.ts:5282-5288`), and that a thing is missing is a
+ * (`effect/src/ui/Query.ts:5387-5393`), and that a thing is missing is a
  * final answer (navigation rule 7).
  */
 export const CatalogError = Schema.Union([CatalogUnavailable, Unreachable]);

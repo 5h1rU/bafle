@@ -1,6 +1,6 @@
 import type { Artwork as CatalogArtwork } from "@bafle/domain/Catalog/Artwork";
 import type { TrackId } from "@bafle/domain/Catalog/Track";
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import * as Option from "effect/Option";
 import type { Presence, TileKind } from "../view/layout.ts";
 import { NoteIcon } from "./Icon.ts";

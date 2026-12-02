@@ -1,6 +1,6 @@
 import { Track, TrackId, TrackSummary } from "@bafle/domain/Catalog/Track";
-import { Command, type Component, Subscription, UiSchema } from "@effect/ui";
-import { Html, HtmlSubscription } from "@effect/ui/html";
+import { Command, type Component, Subscription, UiSchema } from "effect/ui";
+import { Html, HtmlSubscription } from "effect/ui/html";
 import * as Array from "effect/Array";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -49,7 +49,8 @@ import {
 // PROPS
 
 // NOTE: both optional, so that a component that reads the player can be
-// tested with none above it (`ui/AGENTS.md`, "Shared state").
+// tested with none above it (`effect/ai-docs/src/90_ui/05_state/LLMS.md`,
+// "Sharing state with descendants").
 export const PlayerProviderProps = Schema.Struct({
   /** On a desktop's screen the island has the bar of the sound's progress, which the engine is asked for. */
   screen: Schema.optional(Screen),

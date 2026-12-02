@@ -1,6 +1,6 @@
 import type { MusicGenres } from "@bafle/domain/Catalog/MusicCatalog.external";
-import { Component, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Schema from "effect/Schema";
 import { QUIET_LINE_CLASS, SectionPage, pageTitleIdOf } from "../components/Page.ts";
 import { TileGridPlaceholder } from "../components/Placeholders.ts";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 import * as Effect from "effect/Effect";
 import { SearchPageEvents, SearchPageNoDeps, ShowSearchFromTop } from "../src/pages/SearchPage.ts";
 import { ROWS_AT_REST } from "../src/pages/rows.ts";

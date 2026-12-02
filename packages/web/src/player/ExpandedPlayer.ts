@@ -1,6 +1,6 @@
 import { AlbumId } from "@bafle/domain/Catalog/Album";
-import { Component, Head, Mount, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, Head, Mount, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";

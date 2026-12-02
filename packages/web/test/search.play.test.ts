@@ -1,5 +1,5 @@
-import { Router } from "@effect/ui";
-import { BrowserHost } from "@effect/ui/html";
+import { Router } from "effect/ui";
+import { BrowserHost } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
@@ -177,13 +177,13 @@ describe("typing in Search (navigation rule 8)", () => {
       }),
     ));
 
-  test("writes a space in the address as %20, and reads a + as one too", () =>
-    played("/search?q=daft+punk", daftThenOthers, (app) =>
+  test("writes a space in the address as +, and reads a %20 as one too", () =>
+    played("/search?q=daft%20punk", daftThenOthers, (app) =>
       Effect.gen(function* () {
         expect(searchPage(app.container).text).toBe("daft punk");
         expect(searched(app.catalog)).toEqual([{ term: "daft punk" }]);
         yield* app.type("daft punk live");
-        expect(app.history.entries()).toEqual(["/search?q=daft%20punk%20live"]);
+        expect(app.history.entries()).toEqual(["/search?q=daft+punk+live"]);
         expect(app.model().route).toEqual(AppRoute.Search({ search: { q: "daft punk live" } }));
       }),
     ));

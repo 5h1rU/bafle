@@ -1,7 +1,7 @@
-import { Command, Subscription, UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
-import { HtmlLocator, HtmlPlay } from "@effect/ui/html/testing";
-import { Locator, TestHost } from "@effect/ui/testing";
+import { Command, Subscription, UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
+import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import type * as Duration from "effect/Duration";
@@ -20,7 +20,7 @@ import { MicrotaskScheduler } from "../../src/scheduler.ts";
 // with `TestClock.adjust` and needs no fake timer services.
 //
 // NOTE: a mounted tree runs its Commands and Subscriptions with the context
-// it was mounted in (`ui/src/internal/runtime.ts:520-529`, `fork.ts:39-51`),
+// it was mounted in (`effect/src/ui/internal/runtime.ts:538-547`, `fork.ts:39-51`),
 // so the TestClock has to be provided around `BrowserHost.mountEffect`. One
 // provided only around `adjust` reaches nothing, and the tree goes by the
 // real clock: the last test holds that.
@@ -141,7 +141,7 @@ describe("a TestClock", () => {
 
   // NOTE: `TestClock.layer()` provides a Scheduler too, which wraps the one
   // it was built over, so BrowserHost then runs Commands on that one and
-  // not on its own `HtmlScheduler` (`html/BrowserHost.ts:611-617`). Built
+  // not on its own `HtmlScheduler` (`html/BrowserHost.ts:620-625`). Built
   // over the app's microtask Scheduler, the tree is scheduled as the app's
   // is. The Clock alone, with no Scheduler, leaves BrowserHost on its own.
   test("provided around the mount, drives them under BrowserHost, over the app's Scheduler", async () => {
@@ -158,7 +158,7 @@ describe("a TestClock", () => {
       const clock = yield* TestClock.make();
       yield* Effect.gen(function* () {
         // BrowserHost takes its HtmlScheduler only when the mount's context
-        // holds no Scheduler, by a raw lookup (`html/BrowserHost.ts:611-613`).
+        // holds no Scheduler, by a raw lookup (`html/BrowserHost.ts:620-622`).
         const context = yield* Effect.context<never>();
         expect(Context.getOrUndefined(context, Scheduler.Scheduler)).toBeUndefined();
         yield* rungBy(clock.adjust);

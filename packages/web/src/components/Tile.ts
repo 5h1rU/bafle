@@ -4,7 +4,7 @@ import type { Artwork as CatalogArtwork } from "@bafle/domain/Catalog/Artwork";
 import type { GenreId, GenreSummary } from "@bafle/domain/Catalog/Genre";
 import type { PlaylistId, PlaylistSummary } from "@bafle/domain/Catalog/Playlist";
 import type { StationId, StationSummary } from "@bafle/domain/Catalog/Station";
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import * as Option from "effect/Option";
 import { FOCUS_STOP, GRID_CELL, GRID_ROW } from "../kit/FocusGroup.ts";
 import { AppRoute } from "../routes.ts";

@@ -1,4 +1,4 @@
-import type { Query } from "@effect/ui";
+import type { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import type { AsyncResult } from "effect/reactivity";
 import type { CatalogError } from "../catalog/CatalogError.ts";

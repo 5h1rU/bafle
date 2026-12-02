@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import type { CatalogError } from "../catalog/CatalogError.ts";
 import type { Words } from "../words/words.ts";
 

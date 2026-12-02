@@ -1,6 +1,6 @@
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
-import type { View } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import type { View } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Option from "effect/Option";

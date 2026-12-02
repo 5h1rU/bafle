@@ -1,7 +1,7 @@
 import type { ArtistSummary } from "@bafle/domain/Catalog/Artist";
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import { Component, Mount, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, Mount, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";

@@ -7,7 +7,7 @@
 // Each entry is an address the browser may hold, the place it leads to, and
 // the address the app writes for that place. Where the two addresses differ,
 // the app tidies the one it was given: a trailing slash goes, and a search's
-// spaces, read as `%20` or as `+`, are written `%20`.
+// spaces, read as `%20` or as `+`, are written `+`.
 //
 // NOTE: an id is kept as it stands in the address, escapes and all
 // (`/track/a%20b` is the track `a%20b`): no id the catalog hands out has a
@@ -45,16 +45,16 @@ export const ADDRESSES: ReadonlyArray<Address> = [
   same("/search", { _tag: "Search", term: null }),
   same("/search?q=", { _tag: "Search", term: "" }),
   same("/search?q=daft", { _tag: "Search", term: "daft" }),
-  same("/search?q=daft%20punk", { _tag: "Search", term: "daft punk" }),
+  same("/search?q=daft+punk", { _tag: "Search", term: "daft punk" }),
   {
-    given: "/search?q=daft+punk",
+    given: "/search?q=daft%20punk",
     place: { _tag: "Search", term: "daft punk" },
-    written: "/search?q=daft%20punk",
+    written: "/search?q=daft+punk",
   },
   same("/search?q=a%26b", { _tag: "Search", term: "a&b" }),
   same("/search?q=%C3%B1and%C3%BA", { _tag: "Search", term: "ñandú" }),
-  same("/search?q=%20%20", { _tag: "Search", term: "  " }),
-  { given: "/search?q=++", place: { _tag: "Search", term: "  " }, written: "/search?q=%20%20" },
+  same("/search?q=++", { _tag: "Search", term: "  " }),
+  { given: "/search?q=%20%20", place: { _tag: "Search", term: "  " }, written: "/search?q=++" },
   { given: "/search?x=1", place: { _tag: "Search", term: null }, written: "/search" },
 
   same("/track/t-1", { _tag: "Track", trackId: "t-1" }),

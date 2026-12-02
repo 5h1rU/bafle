@@ -1,6 +1,6 @@
 import { expect, it } from "@effect/vitest";
-import { Html } from "@effect/ui/html";
-import { BrowserHost } from "@effect/ui/html";
+import { Html } from "effect/ui/html";
+import { BrowserHost } from "effect/ui/html";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";

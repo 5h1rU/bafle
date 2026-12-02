@@ -1,5 +1,5 @@
-import { HtmlScene } from "@effect/ui/html/testing";
-import { Locator, Story } from "@effect/ui/testing";
+import { HtmlScene } from "effect/ui/html/testing";
+import { Locator, Story } from "effect/ui/testing";
 import * as Option from "effect/Option";
 import { describe, expect, test } from "vite-plus/test";
 import {

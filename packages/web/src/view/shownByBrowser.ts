@@ -12,7 +12,7 @@
  *
  * NOTE: Effect UI holds none of this. It starts no view transition that is
  * asked for while the Router delivers such a move (`publish` in
- * `@effect/ui/src/Router.ts`), and the shell asks for its own a microtask
+ * `effect/src/ui/Router.ts`), and the shell asks for its own a microtask
  * after that, when it is told where the move landed
  * (`services/HistoryMoves.ts`). Neither the style sheet's transitions nor
  * what moves by script are Effect UI's to hold.

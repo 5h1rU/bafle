@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { SECTION_HEADING_CLASS } from "../view/layout.ts";
 import type { ArtworkShape } from "./Artwork.ts";
 import { ROWS_IN_COLUMN, type TrackSpread } from "./TrackList.ts";

@@ -1,4 +1,4 @@
-import { Html } from "@effect/ui/html";
+import { Html } from "effect/ui/html";
 import { AppRoute } from "../routes.ts";
 import { NAVIGATION_ID } from "../view/documentIds.ts";
 import { AppLink } from "./AppLink.ts";

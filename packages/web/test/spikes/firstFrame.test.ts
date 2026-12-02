@@ -1,5 +1,5 @@
-import { Command, Query, UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { Command, Query, UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { AsyncResult } from "effect/reactivity";
@@ -32,7 +32,7 @@ let fetched: Array<string> = [];
  * A page of the fake catalog, by its id.
  *
  * NOTE: `staleTime: "Infinity"`, so that the page's own watch of the entry,
- * which `get` has already filled, never asks again (`ui/src/Query.ts:370-373`).
+ * which `get` has already filled, never asks again (`effect/src/ui/Query.ts:375-378`).
  */
 class GetPage extends Query.Service<GetPage>()("spikes/GetPage", {
   args: { id: Schema.String },
@@ -103,9 +103,9 @@ type RootMessage = typeof RootMessage.Type;
  *
  * NOTE: a `Command.Service`, since `get` requires the query's own service
  * (its fetcher) beside the cache, and `Command.make` may require framework
- * services only (`ui/src/Command.ts:1196-1210`). The fetcher is captured as
+ * services only (`effect/src/ui/Command.ts:1227-1241`). The fetcher is captured as
  * the Layer is built; the cache is a framework service of every Command body
- * (`ui/src/Command.ts:283-316`), so it is the mount's own, the one the page's
+ * (`effect/src/ui/Command.ts:321-354`), so it is the mount's own, the one the page's
  * `queries` entry watches.
  */
 class OpenPage extends Command.Service<OpenPage>()("spikes/OpenPage", {
@@ -316,7 +316,7 @@ const microtaskScheduler = new Scheduler.MixedScheduler("async", (task) => {
 
 /**
  * Each scheduler the mount may run Commands on: `BrowserHost`'s own, when
- * the caller provides none (`ui/src/html/BrowserHost.ts:611-617`), and the
+ * the caller provides none (`effect/src/ui/html/BrowserHost.ts:620-625`), and the
  * app's.
  */
 const SCHEDULERS = [

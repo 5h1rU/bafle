@@ -1,6 +1,6 @@
 import { type Track, TrackId, TrackSummary } from "@bafle/domain/Catalog/Track";
-import { Component, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Cover } from "../components/Artwork.ts";

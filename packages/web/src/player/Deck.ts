@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import * as Schema from "effect/Schema";
 import { IconButton } from "../components/Control.ts";
 import { NextIcon, PreviousIcon, QueueIcon } from "../components/Icon.ts";

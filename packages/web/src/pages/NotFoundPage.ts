@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { AppLink } from "../components/AppLink.ts";
 import { pillClass } from "../components/Control.ts";
 import { PageBox, PageTitle } from "../components/Page.ts";

@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import type { Words } from "../words/words.ts";
 
 // WHAT STANDS BESIDE THE CONTROL THAT PLAYS A SONG, IN WORDS

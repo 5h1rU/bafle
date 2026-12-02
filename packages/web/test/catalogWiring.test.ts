@@ -1,5 +1,5 @@
-import { Component } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { Component } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";

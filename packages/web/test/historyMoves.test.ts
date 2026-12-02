@@ -1,5 +1,5 @@
-import { Router } from "@effect/ui";
-import { BrowserHost, BrowserRouter } from "@effect/ui/html";
+import { Router } from "effect/ui";
+import { BrowserHost, BrowserRouter } from "effect/ui/html";
 import { describe, expect, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -78,11 +78,17 @@ describe("where a move through the history lands", () => {
       expect(told).toEqual([]);
       expect(yield* position).toBe(start + 2);
 
-      // Between two entries of one address, of which the Router says nothing.
+      // Between two entries of one address: the Router delivers the same
+      // place again, with the entry's index, and no position of its own.
       const standing = router.location();
       yield* move(-1);
       yield* move(1);
-      expect(router.location()).toBe(standing);
+      expect(router.location()).toMatchObject({
+        route: standing.route,
+        url: standing.url,
+        action: "pop",
+        index: start + 2,
+      });
       expect(told).toEqual([
         { route: second, at: start + 1 },
         { route: second, at: start + 2 },

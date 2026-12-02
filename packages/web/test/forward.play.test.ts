@@ -104,7 +104,7 @@ const playedAt = (
 /** The app loaded again at an artist's page, with a playlist's behind it and an album's ahead. */
 const loadedAgain = () => {
   const history = makeHistoryFake(`/playlist/${fullPlaylist.id}`);
-  const state = (index: number) => ({ "@effect/ui": { index } });
+  const state = (index: number) => ({ "effect/ui": { index } });
   history.replace(`/playlist/${fullPlaylist.id}`, state(4));
   history.push(ARTIST, state(5));
   history.push(ALBUM, state(6));
@@ -332,7 +332,7 @@ describe("a link chosen while a page gone forward to is on its way", () => {
 describe("a link chosen while a page gone back to is on its way", () => {
   test("leaves the page on screen where it stands, though it is no longer behind", () => {
     const history = makeHistoryFake(`/playlist/${fullPlaylist.id}`);
-    const state = (index: number) => ({ "@effect/ui": { index } });
+    const state = (index: number) => ({ "effect/ui": { index } });
     history.replace(`/playlist/${fullPlaylist.id}`, state(4));
     history.push(ALBUM, state(5));
     history.push(ARTIST, state(6));

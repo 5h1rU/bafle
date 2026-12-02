@@ -1090,7 +1090,7 @@ describe("a search that could not be asked (navigation rule 8)", () => {
     // Try again asks at once: a retry is not typing.
     shell.tell(AppMessage.ClickedTryAgain());
     expect(shell.model.maybeFoundTerm).toBe("daft");
-    expect(shell.asked).toEqual([["OpenPage", "/search?q=daft%20punk"]]);
+    expect(shell.asked).toEqual([["OpenPage", "/search?q=daft+punk"]]);
   });
 
   test("with nothing before it says so on the page, and is asked again when it is typed again", () => {
@@ -1236,9 +1236,9 @@ describe("Settings", () => {
     expect(shell.model.language).toBe("en");
     shell.tell(AppMessage.ChoseLanguage({ language: "es" }));
     expect(shell.model.language).toBe("es");
-    expect(shell.names).toEqual(["app/KeepLanguage", "SayLanguage"]);
+    // The head says it on the document (`test/shell.play.test.ts`).
+    expect(shell.names).toEqual(["app/KeepLanguage"]);
     expect(shell.argsOf("app/KeepLanguage")).toEqual([{ language: "es" }]);
-    expect(shell.argsOf("SayLanguage")).toEqual([{ language: "es" }]);
     // Chosen again, it is the one the app speaks already: nothing is done.
     expect(shell.tell(AppMessage.ChoseLanguage({ language: "es" })).given).toEqual([]);
   });

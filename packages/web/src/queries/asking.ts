@@ -87,7 +87,7 @@ const toldBy = (read: Domain.Query.Any, cause: Cause.Cause<unknown>): Told => {
 /**
  * A call of the client, settled: its reply, or what it told (`settle`). An
  * interruption is no answer and is left alone, so the query cache reverts
- * the entry and stores nothing (`@effect/ui/src/Query.ts:5800-5808`), as the
+ * the entry and stores nothing (`effect/src/ui/Query.ts:5913-5921`), as the
  * bridge sends no Message for it.
  *
  * NOTE: a cause with neither a failure nor a defect holds interruptions only;
@@ -97,7 +97,7 @@ const toldBy = (read: Domain.Query.Any, cause: Cause.Cause<unknown>): Told => {
  * NOTE: `Effect.suspend`, so that a client that throws as it is called is a
  * defect of the read, as it is in the bridge's `Effect.fn`, and not of the
  * code that asks: a defect that escapes a fetcher fails the component that
- * watches it (`Query.ts:5744-5767`).
+ * watches it (`Query.ts:5852-5875`).
  *
  * The reply is given up on after `REPLY_TIMEOUT`, as `Unreachable`: a
  * failure, and not an interruption, which the cache would take for no answer
@@ -106,8 +106,8 @@ const toldBy = (read: Domain.Query.Any, cause: Cause.Cause<unknown>): Told => {
  *
  * NOTE: the wait is the call's, not the intention's. The cache makes one call
  * for an entry, and a `get` that finds it on the way joins it
- * (`Query.ts:5676`); a `get` given up on leaves it running for the cache
- * (`leave`, `Query.ts:5958-5966`). So a page asked again while an earlier,
+ * (`Query.ts:5782`); a `get` given up on leaves it running for the cache
+ * (`leave`, `Query.ts:6071-6079`). So a page asked again while an earlier,
  * abandoned call for it is still unanswered, or a section chosen while it is
  * asked ahead, fails when that call's `REPLY_TIMEOUT` runs out, sooner than
  * ten seconds after the tap. The tap's ten seconds are `OpenPage`'s to keep

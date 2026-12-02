@@ -1,5 +1,5 @@
-import type { View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 import * as Cause from "effect/Cause";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
@@ -116,7 +116,7 @@ const errorOf = (cause: Cause.Cause<CatalogError>): CatalogError =>
   Option.getOrElse(Cause.findErrorOption(cause), () => new Unreachable());
 
 /** Whether a request for the page is on its way: said on the page's body as `aria-busy`. */
-const busy = <A>(result: AsyncResult.AsyncResult<A, CatalogError>): string =>
+const busy = <A>(result: AsyncResult.AsyncResult<A, CatalogError>): "true" | "false" =>
   AsyncResult.isWaiting(result) ? "true" : "false";
 
 /** What a page is given to draw each state of what it holds. */

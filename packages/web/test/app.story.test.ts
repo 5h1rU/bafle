@@ -1,6 +1,6 @@
 import { AlbumId } from "@bafle/domain/Catalog/Album";
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
-import { Story } from "@effect/ui/testing";
+import { Story } from "effect/ui/testing";
 import { describe, expect, test } from "vite-plus/test";
 import {
   AppMessage,
@@ -43,7 +43,7 @@ const albumId = AlbumId.make(fullAlbum.id);
 const album = AppRoute.Album({ params: { albumId } });
 
 /** The name of the Command that pushes a history entry (`Router.push`). */
-const PUSH = "@effect/ui/Router/Push";
+const PUSH = "effect/ui/Router/Push";
 
 /** The names of the Commands pending, in order. */
 const pendingNames = (s: Steps): ReadonlyArray<string> =>
@@ -196,7 +196,7 @@ describe("Search (navigation rule 8)", () => {
   const searchFor = (q: string) => AppRoute.Search({ search: { q } });
 
   /** The name of the Command that rewrites the URL's search in place (`Router.patchSearch`). */
-  const PATCH_SEARCH = "@effect/ui/Router/PatchSearch";
+  const PATCH_SEARCH = "effect/ui/Router/PatchSearch";
 
   /** The app opened at Search with `q` in its field, which the catalog answered. */
   const searchShown = (q: string): Steps => {
@@ -289,8 +289,8 @@ describe("Search (navigation rule 8)", () => {
 });
 
 describe("the player expanded (playback rules 4, 9 and 10)", () => {
-  const REPLACE = "@effect/ui/Router/Replace";
-  const BACK = "@effect/ui/Router/Back";
+  const REPLACE = "effect/ui/Router/Replace";
+  const BACK = "effect/ui/Router/Back";
 
   const newRoute = AppRoute.New();
   const first = AppRoute.Track({ params: { trackId: firstTrack.id } });

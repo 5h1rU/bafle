@@ -1,6 +1,6 @@
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import type { View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 import * as Option from "effect/Option";
 import { FOCUS_GRID } from "../kit/FocusGroup.ts";
 import type { TurnWay } from "../turn.ts";

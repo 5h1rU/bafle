@@ -1,6 +1,6 @@
 import { TrackId, TrackSummary } from "@bafle/domain/Catalog/Track";
-import { type Component, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { type Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Array from "effect/Array";
 import * as Schema from "effect/Schema";
 import { formatDuration } from "../view/time.ts";

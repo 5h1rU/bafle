@@ -1,5 +1,5 @@
-import { Html } from "@effect/ui/html";
-import { Button } from "@effect/ui-kit";
+import { Html } from "effect/ui/html";
+import { Button } from "effect/ui/kit";
 
 // CONTROLS
 

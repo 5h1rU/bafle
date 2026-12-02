@@ -1,6 +1,6 @@
 import type { TrendingMusic } from "@bafle/domain/Catalog/MusicCatalog.external";
-import { Component, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Schema from "effect/Schema";
 import { TurnWay } from "../turn.ts";
 import { PAGE_SECTIONS_CLASS, SectionPage, Sections } from "../components/Page.ts";

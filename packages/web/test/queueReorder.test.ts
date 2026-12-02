@@ -1,8 +1,8 @@
 import { describe as effectDescribe, it } from "@effect/vitest";
-import { UiSchema } from "@effect/ui";
-import { BrowserHost, Html, HtmlCommand } from "@effect/ui/html";
-import { HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
+import { UiSchema } from "effect/ui";
+import { BrowserHost, Html, HtmlCommand } from "effect/ui/html";
+import { HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";

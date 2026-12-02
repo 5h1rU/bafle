@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { AppRoute } from "../routes.ts";
 import type { Words } from "../words/words.ts";
 import { AppLink } from "./AppLink.ts";

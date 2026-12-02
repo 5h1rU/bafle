@@ -819,9 +819,9 @@ describe("what Search says and keeps (navigation rule 8)", () => {
         yield* app.press(item("/"));
         expect(app.find("#home-page")).toBeDefined();
         expect(app.container.querySelector('nav a[href^="/search"]')?.getAttribute("href")).toBe(
-          "/search?q=daft%20punk",
+          "/search?q=daft+punk",
         );
-        yield* app.press(item("/search?q=daft%20punk"));
+        yield* app.press(item("/search?q=daft+punk"));
         expect(app.container.querySelector<HTMLInputElement>(`#${SEARCH_FIELD_ID}`)?.value).toBe(
           "daft punk",
         );

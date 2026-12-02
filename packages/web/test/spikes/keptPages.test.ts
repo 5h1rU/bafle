@@ -1,6 +1,6 @@
-import { UiSchema } from "@effect/ui";
-import type { Renderer } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { UiSchema } from "effect/ui";
+import type { Renderer } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schema from "effect/Schema";
@@ -9,12 +9,12 @@ import { afterEach, describe, expect, test } from "vite-plus/test";
 
 // Spike 5b (`EFFECT_UI_MIGRATION.md`, answer 2; navigation rule 9): going
 // back to a page finds it as it was left, the very `<img>` it painted and
-// the box scrolled where it stood. A shell that switches between two pages
-// keeps them in one of two ways: every page written on every render inside
-// a keyed place that is `hidden` and `inert` while it is not on screen
-// (what the plan uses), or the page off screen kept with `h.keepAlive` and
-// not written (what the plan rules out). The real browser is needed, since
-// only a real document lays out a box that scrolls.
+// the box scrolled where it stood. The shell writes every page on every
+// render, each inside a keyed place that is `hidden` and `inert` while it is
+// not on screen. Effect UI's `h.keepAlive`, which took the page off screen
+// out of the document and lost its scroll, was the other way, and the plan
+// ruled it out; Effect UI dropped it in effect 4.2.0. The real browser is
+// needed, since only a real document lays out a box that scrolls.
 
 /** A PNG of one pixel, so that nothing is asked of the network. */
 const PICTURE =
@@ -47,7 +47,7 @@ const Page = Html.component({
       ),
 });
 
-const Keeping = Schema.Literals(["HiddenPlace", "KeepAlive"]);
+const Keeping = Schema.Literals(["HiddenPlace"]);
 type Keeping = typeof Keeping.Type;
 
 const ShellMessage = UiSchema.TaggedEnum({
@@ -74,26 +74,18 @@ const Shell = Html.component({
       Relabelled: ({ label }) => ({ ...$.model, label }),
     }),
   view: (h, model) => {
-    if (h.props.keeping === "HiddenPlace") {
-      // Both pages written on every render, each in a keyed place that is
-      // hidden and inert while it is not on screen.
-      const place = (name: PageName) => {
-        const away = model.page !== name;
-        return h.div
-          .key(name)
-          .attr("data-place", name)
-          .attr("hidden", away ? "" : undefined)
-          .attr("inert", away ? "" : undefined)
-          .children(Page(h, { key: name, props: { name, label: model.label } }));
-      };
-      return h.main(place("A"), place("B"));
-    }
-    // The page off screen kept alive and not written.
-    return h.main(
-      model.page === "A"
-        ? h.keepAlive((s) => Page(s, { key: "A", props: { name: "A", label: model.label } }))
-        : h.keepAlive((s) => Page(s, { key: "B", props: { name: "B", label: model.label } })),
-    );
+    // Both pages written on every render, each in a keyed place that is
+    // hidden and inert while it is not on screen.
+    const place = (name: PageName) => {
+      const away = model.page !== name;
+      return h.div
+        .key(name)
+        .attr("data-place", name)
+        .attr("hidden", away ? "" : undefined)
+        .attr("inert", away ? "" : undefined)
+        .children(Page(h, { key: name, props: { name, label: model.label } }));
+    };
+    return h.main(place("A"), place("B"));
   },
 });
 
@@ -124,7 +116,7 @@ const mountShell = async (
   return root;
 };
 
-/** Two frames and a task: the render flush, and keepAlive's parking after it. */
+/** Two frames and a task: the render flush, and what follows it. */
 const settled = async (): Promise<void> => {
   await new Promise((done) => requestAnimationFrame(() => done(undefined)));
   await new Promise((done) => requestAnimationFrame(() => done(undefined)));
@@ -216,44 +208,5 @@ describe("a page in a hidden place (what the plan uses)", () => {
     expect(labelOf("B")).toBe("second");
     // Updated in place: the page's box is the one it had before.
     expect(boxOf("A")).toBe(box);
-  });
-});
-
-describe("a page kept with h.keepAlive (what the plan rules out)", () => {
-  // What keepAlive does, recorded: the page's node objects are kept and come
-  // back, but while away they are out of the document
-  // (`@effect/ui/src/internal/keptRun.ts:252-276`), and a box out of the
-  // document has no layout, so its scroll is gone when it comes back.
-  test("going back finds the same <img> node, taken out of the document while away, and the scroll lost", async () => {
-    const { box, img, away, back } = await roundTrip("KeepAlive");
-
-    expect(away).toEqual({ imgInDocument: false, boxInDocument: false, bDrawn: true });
-
-    expect(back).toBe(box);
-    expect(back?.querySelector("img")).toBe(img);
-    expect(img.isConnected).toBe(true);
-    expect(box.scrollTop).toBe(0);
-  });
-
-  test("a kept page keeps the props of the last render that wrote it", async () => {
-    const root = await mountShell("KeepAlive");
-    const box = boxOf("A");
-    root.send(ShellMessage.Showed({ page: "B" }));
-    await settled();
-
-    root.send(ShellMessage.Relabelled({ label: "second" }));
-    await settled();
-
-    // Page A is out of the document; its own nodes still say the old label.
-    expect(box?.isConnected).toBe(false);
-    expect(box?.querySelector('[data-label="A"]')?.textContent).toBe("first");
-    expect(labelOf("B")).toBe("second");
-  });
-
-  // The rule the plan relies on does not hold under keepAlive: this is the
-  // hidden place's assertion run against it, and it fails.
-  test.fails("going back keeps the box scrolled where it was (it does not)", async () => {
-    const { box } = await roundTrip("KeepAlive");
-    expect(box.scrollTop).toBe(300);
   });
 });

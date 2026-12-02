@@ -1,6 +1,6 @@
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import type { Html } from "@effect/ui/html";
-import { Menu } from "@effect/ui-kit";
+import type { Html } from "effect/ui/html";
+import { Menu } from "effect/ui/kit";
 import { FOCUS_STOP, GRID_CELL } from "../kit/FocusGroup.ts";
 import { TRACK_ROW_ATTRIBUTE } from "../view/layout.ts";
 import { type TrackStatus, isInPlayer, isPlayable } from "../view/track.ts";

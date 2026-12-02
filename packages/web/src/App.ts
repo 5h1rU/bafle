@@ -10,8 +10,8 @@ import {
   Subscription,
   UiSchema,
   type View,
-} from "@effect/ui";
-import { Html, HtmlSubscription } from "@effect/ui/html";
+} from "effect/ui";
+import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -104,7 +104,7 @@ import { type Presence, TILE_ATTRIBUTES, TRACK_ROW_ATTRIBUTE } from "./view/layo
 import { preparePictures } from "./view/pictures.ts";
 import { QueuePlace } from "./view/track.ts";
 import { LanguageProvider } from "./words/LanguageProvider.ts";
-import { DEFAULT_LANGUAGE, Language, sayLanguage } from "./words/languages.ts";
+import { DEFAULT_LANGUAGE, Language } from "./words/languages.ts";
 import { type Words, wordsOf } from "./words/words.ts";
 
 // THE SHELL
@@ -512,7 +512,6 @@ type AppCommand =
   | ReturnType<typeof WaitToClearQueued.make>
   | ReturnType<typeof KeepLanguage.make>
   | ReturnType<typeof KeepTheme.make>
-  | ReturnType<typeof SayLanguage.make>
   | ReturnType<typeof PaintTheme.make>
   | ReturnType<typeof pushed>
   | ReturnType<typeof replaced>
@@ -1348,7 +1347,7 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
     // and where it landed comes right behind (`Landed`), in this same task.
     // The Router is told of nothing more by it than that it was heard, and
     // without that no navigation of its own would ever end (`delivered` in
-    // `@effect/ui/src/Router.ts`).
+    // `effect/src/ui/Router.ts`).
     ChangedRoute: () => done(model),
     Landed: (landing) => land(landing)(model),
     ClickedLink: ({ route }) => follow(route)(forgetAlbumRow(model, route)),
@@ -1394,16 +1393,12 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
           );
     },
     // NOTE: what is chosen is the Model's at once, so the page is drawn in
-    // it in this very frame; it is then kept on the device and said on the
-    // document, each by a Command of its own.
+    // it in this very frame, and the head says it on the document; it is then
+    // kept on the device by a Command.
     ChoseLanguage: ({ language }) =>
       language === model.language
         ? done(model)
-        : giving(
-            evolve(model, { language }),
-            KeepLanguage.make({ language }),
-            SayLanguage.make({ language }),
-          ),
+        : giving(evolve(model, { language }), KeepLanguage.make({ language })),
     ChoseTheme: ({ theme }) =>
       theme === model.theme
         ? done(model)
@@ -1992,13 +1987,6 @@ export class KeepTheme extends Command.Service<KeepTheme>()("app/KeepTheme", {
   );
 }
 
-/** Says on the document which language the app now speaks (`sayLanguage` in `words/languages.ts`). */
-export const SayLanguage = Command.make(
-  "SayLanguage",
-  { args: { language: Language } },
-  ({ language }) => Effect.sync(() => sayLanguage(language)).pipe(Effect.as(Component.noop)),
-);
-
 /**
  * Says on the document which theme the app is now drawn in, which the
  * palettes' sheet reads, and gives the bar a phone draws that theme's ground
@@ -2293,7 +2281,7 @@ const visitOf = (model: AppModel): Parameters<typeof KeepVisitScroll>[0] => {
  * and the page that says so takes the screen.
  *
  * NOTE: a child that fails goes no further than itself and is left blank
- * (`fallback` in `@effect/ui/src/Component.ts`). Left at that, a page that
+ * (`fallback` in `effect/src/ui/Component.ts`). Left at that, a page that
  * could not be drawn would be an empty screen with nothing to reload it by,
  * and the player, which everything is drawn in, an empty place with the mark
  * the page opened with standing over it for good. A `fallback` would be drawn
@@ -2747,7 +2735,8 @@ const Shell = (h: Html.H<AppMessage>, model: AppModel, words: Words, player: Pla
  *
  * NOTE: `restore: false`, so that nothing of the shell is written into
  * `history.state` and a reload or Back starts it from `init` (playback rule
- * 9; `ui/AGENTS.md`, "History restore").
+ * 9; `effect/ai-docs/src/90_ui/05_state/LLMS.md`, "What Back and forward
+ * restore").
  */
 export const AppNoDeps = Html.component({
   name: "App",
@@ -2868,11 +2857,14 @@ export const AppNoDeps = Html.component({
     ),
   ],
   // NOTE: the page of one thing on screen gives the document its own title,
-  // the thing's, which the template wraps as it wraps the shell's.
+  // the thing's, which the template wraps as it wraps the shell's. The
+  // language is said on the document by the head: Effect UI owns `lang`, and
+  // puts back what it found at the start whenever no head says it.
   head: ({ model }) =>
     model.stopped
-      ? [Head.title(wordsOf(model.language).crash.title)]
+      ? [HtmlHead.lang(model.language), Head.title(wordsOf(model.language).crash.title)]
       : [
+          HtmlHead.lang(model.language),
           Head.titleTemplate((title) => `${title} · ${APP_NAME}`),
           Head.title(`${pageName(wordsOf(model.language), model.route)} · ${APP_NAME}`),
         ],

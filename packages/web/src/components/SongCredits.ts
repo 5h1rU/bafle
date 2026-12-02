@@ -1,7 +1,7 @@
 import type { ArtistSummary } from "@bafle/domain/Catalog/Artist";
 import type { Track } from "@bafle/domain/Catalog/Track";
-import type { View } from "@effect/ui";
-import type { Html } from "@effect/ui/html";
+import type { View } from "effect/ui";
+import type { Html } from "effect/ui/html";
 import * as Array from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import { pipe } from "effect/Function";

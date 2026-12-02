@@ -1,5 +1,5 @@
-import { Router, type View } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { Router, type View } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";

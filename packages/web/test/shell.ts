@@ -1,5 +1,5 @@
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
-import { Story } from "@effect/ui/testing";
+import { Story } from "effect/ui/testing";
 import * as Schema from "effect/Schema";
 import { AppMessage, type AppModel, AppNoDeps } from "../src/App.ts";
 import { type CatalogError, Unreachable } from "../src/catalog/CatalogError.ts";
@@ -17,10 +17,10 @@ import { AppRoute, addressOf, isSameRoute } from "../src/routes.ts";
 export type Given = Readonly<{ name: string; args: unknown }>;
 
 /** The names of the Commands by which the shell moves the browser's history. */
-export const PUSH = "@effect/ui/Router/Push";
-export const REPLACE = "@effect/ui/Router/Replace";
-export const BACK = "@effect/ui/Router/Back";
-export const PATCH_SEARCH = "@effect/ui/Router/PatchSearch";
+export const PUSH = "effect/ui/Router/Push";
+export const REPLACE = "effect/ui/Router/Replace";
+export const BACK = "effect/ui/Router/Back";
+export const PATCH_SEARCH = "effect/ui/Router/PatchSearch";
 
 export const refusals = {
   CatalogUnavailable: new CatalogUnavailable(),

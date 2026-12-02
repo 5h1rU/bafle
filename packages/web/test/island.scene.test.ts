@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
-import { HtmlLocator, HtmlScene } from "@effect/ui/html/testing";
-import { Locator } from "@effect/ui/testing";
+import { HtmlLocator, HtmlScene } from "effect/ui/html/testing";
+import { Locator } from "effect/ui/testing";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import { NewPageNoDeps } from "../src/pages/NewPage.ts";

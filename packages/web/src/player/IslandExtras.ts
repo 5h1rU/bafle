@@ -1,6 +1,6 @@
 import { TrackSummary } from "@bafle/domain/Catalog/Track";
-import { UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Schema from "effect/Schema";
 import { IconButton } from "../components/Control.ts";
 import { QueueIcon } from "../components/Icon.ts";

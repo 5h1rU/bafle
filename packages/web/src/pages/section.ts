@@ -43,7 +43,7 @@ export const tileStateOf =
  * catalog could not be asked for it.
  *
  * NOTE: a failure in the query cache is always stale, and a watch that
- * starts on one asks the catalog again (`@effect/ui/src/Query.ts:5282-5288`).
+ * starts on one asks the catalog again (`effect/src/ui/Query.ts:5387-5393`).
  * A section chosen from the navigation whose ask failed takes the screen
  * with its failure (navigation rule 6), and is written into the document
  * only then: watching from there would ask again behind the failure, with

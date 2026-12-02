@@ -1,5 +1,5 @@
-import { Command, Mount, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Command, Mount, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "vite-plus/test";
 import indexHtml from "../index.html?raw";
 import palettes from "../src/theme/palettes.css?raw";
 import styles from "../src/styles.css?raw";
-import { PaintSystemBar, PaintTheme, SayLanguage } from "../src/App.ts";
+import { PaintSystemBar, PaintTheme } from "../src/App.ts";
 import * as Preferences from "../src/services/Preferences.ts";
 import { DEFAULT_THEME, THEMES, type Theme, paintTheme } from "../src/theme/themes.ts";
 import { languageAmong } from "../src/words/languages.ts";
@@ -214,11 +214,6 @@ describe("the document", () => {
     expect(root.getAttribute("data-theme")).toBe("DeepOcean");
     expect([colour.content, colour.dataset["canvas"]]).toEqual(["#efdfec", "#fbf7fa"]);
     colour.remove();
-  });
-
-  test("is told the language the app speaks", async () => {
-    await Effect.runPromise(SayLanguage.make({ language: "es" }).effect);
-    expect(root.lang).toBe("es");
   });
 });
 

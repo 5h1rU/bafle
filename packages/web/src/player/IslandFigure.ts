@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { ISLAND_LIGHTS_ATTRIBUTE, LIGHT_LENGTH } from "./island/light.ts";
 import { ISLAND_LAYER_ATTRIBUTE, ISLAND_OUTLINE_ATTRIBUTE, PaceLight } from "./islandMounts.ts";
 import type { Light } from "./session.ts";
@@ -119,8 +119,8 @@ const FADE_BOX = { x: "-20", y: "-40", width: "200", height: "124" } as const;
  * The figure, and over it near the cover a blurred copy of the cover that
  * fades into the figure's own colour. The copy is cut to the outline.
  */
-// NOTE: `feGaussianBlur` is in the namespace its filter is in by the patch
-// of `@effect/ui` (`patches/@effect__ui@0.0.0.patch`, spike 5d).
+// NOTE: `h` has no builder for an `fe*` tag, so the blur is `h.el`'s. Under
+// the filter it is in the SVG namespace all the same (spike 5d).
 const Body = <M>(h: Html.H<M>, maybeCover: string | undefined) =>
   Layer(h)
     .attr(`data-${ISLAND_LAYER_ATTRIBUTE}`, "")
@@ -153,7 +153,7 @@ const Body = <M>(h: Html.H<M>, maybeCover: string | undefined) =>
             width: "320",
             height: "264",
           })
-          .children(h.feGaussianBlur.attr("stdDeviation", "16")),
+          .children(h.el("feGaussianBlur").attr("stdDeviation", "16")),
       ),
       Outline(h).class("fill-island"),
       h.g.attr("clip-path", "url(#island-within)").children(

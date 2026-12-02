@@ -1,4 +1,4 @@
-import { Head } from "@effect/ui";
+import { Head } from "effect/ui";
 import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import * as Schema from "effect/Schema";

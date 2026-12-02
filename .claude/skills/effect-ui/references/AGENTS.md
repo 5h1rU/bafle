@@ -1,1 +1,1 @@
-../../../../packages/web/node_modules/@effect/ui/AGENTS.md
+../../../../packages/web/node_modules/effect/AGENTS.md

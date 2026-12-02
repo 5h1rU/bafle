@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import waveform from "../assets/crash-waveform.png?inline";
 import { RetryIcon } from "./Icon.ts";
 import { saidLanguage } from "../words/languages.ts";
@@ -68,7 +68,7 @@ export const Crash = <M>(h: Html.H<M>, words: Words) =>
  * NOTE: a root's fallback has no head, and the shell's is gone with it. The
  * drawing under way ends by writing that: the title `index.html` has, over
  * any set as the page is drawn (`sync` in
- * `@effect/ui/src/html/internal/head.ts`). So the document is titled at once,
+ * `effect/src/ui/html/internal/head.ts`). So the document is titled at once,
  * and again in a task of its own, after that drawing.
  */
 // NOTE: the shell is gone, and its Model with it, so the page speaks the

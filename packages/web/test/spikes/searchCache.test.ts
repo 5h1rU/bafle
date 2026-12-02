@@ -1,5 +1,5 @@
-import { Component, Query, UiSchema } from "@effect/ui";
-import { BrowserHost, Html } from "@effect/ui/html";
+import { Component, Query, UiSchema } from "effect/ui";
+import { BrowserHost, Html } from "effect/ui/html";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -12,8 +12,8 @@ import { describe, expect, onTestFinished, test } from "vite-plus/test";
 // UI's own cache. A debounced query entry at a term whose result is cached
 // and never stale by age (`staleTime: "Infinity"`) shows that result at once,
 // with no wait for the debounce and no fetch, because the debounce applies
-// only to args that would fetch (`@effect/ui/src/internal/queryRun.ts:391-427`,
-// `wouldFetch` at `:416-424`). The tree is mounted with the real
+// only to args that would fetch (`effect/src/ui/internal/queryRun.ts:485-523`,
+// `wouldFetch` at `:515-523`). The tree is mounted with the real
 // `BrowserHost` in the real browser, on real timers.
 
 /** How long the entry waits for the term to hold still. */
@@ -34,8 +34,8 @@ const songsOf = (term: string): ReadonlyArray<string> => [`${term} one`, `${term
  *
  * NOTE: `"Infinity"` is a `Duration.Input` (`effect/src/Duration.ts:203-210`),
  * and the definition takes it: `nonNegative` gives `Infinity` milliseconds
- * (`@effect/ui/src/Query.ts:2505-2517`), so an entry is never stale by age
- * (`Query.ts:5289`, `now() - settledAt >= staleMs`).
+ * (`effect/src/ui/Query.ts:2584-2596`), so an entry is never stale by age
+ * (`Query.ts:5394`, `now() - settledAt >= staleMs`).
  */
 const searchBoxKeptFor = (staleTime: Duration.Input) => {
   const calls: Array<{ readonly term: string; readonly at: number }> = [];
@@ -86,11 +86,13 @@ const searchBoxKeptFor = (staleTime: Duration.Input) => {
           .on("input", ({ value }) => SearchBoxMessage.UpdatedTerm({ term: value })),
         AsyncResult.match(h.queries.results, {
           onInitial: ({ waiting }) =>
-            h.p.attrs({ "data-state": "Initial", "aria-busy": String(waiting) }).children("…"),
+            h.p
+              .attrs({ "data-state": "Initial", "aria-busy": waiting ? "true" : "false" })
+              .children("…"),
           onFailure: () => h.p.attr("data-state", "Failure").children("Couldn't search"),
           onSuccess: ({ value, waiting }) =>
             h.ul
-              .attrs({ "data-state": "Success", "aria-busy": String(waiting) })
+              .attrs({ "data-state": "Success", "aria-busy": waiting ? "true" : "false" })
               .children(value.map((song) => h.li.key(song).children(song))),
         }),
       ),
@@ -99,7 +101,7 @@ const searchBoxKeptFor = (staleTime: Duration.Input) => {
   // NOTE: provided on the component, as the app's pages provide their
   // queries, so the fetcher lives as long as the tree. Provided to the mount
   // Effect instead (`Effect.provide`), its Layer is closed as soon as the
-  // mount returns (`closeBuild`, `@effect/ui/src/Query.ts:2834-2841`), and
+  // mount returns (`closeBuild`, `effect/src/ui/Query.ts:2909-2916`), and
   // the cache then never runs the fetcher.
   return { calls, SearchBox: SearchBox.pipe(Component.provide(SearchCatalog.layer)) };
 };

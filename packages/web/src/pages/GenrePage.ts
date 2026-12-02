@@ -1,7 +1,7 @@
 import type { Genre } from "@bafle/domain/Catalog/FullGenre";
 import { GenreId } from "@bafle/domain/Catalog/Genre";
-import { Component, UiSchema } from "@effect/ui";
-import { Html } from "@effect/ui/html";
+import { Component, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type { TurnWay } from "../turn.ts";

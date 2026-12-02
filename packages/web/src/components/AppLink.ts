@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { AppRoute } from "../routes.ts";
 
 // A LINK WITHIN THE APP
@@ -10,11 +10,11 @@ import { AppRoute } from "../routes.ts";
 // then does the URL move (`Router.push` in `App.ts`).
 //
 // NOTE: the BrowserRouter follows any anchor its routes parse, at once
-// (`@effect/ui/src/html/BrowserRouter.ts:478-513`), and skips a click whose
-// default was already prevented (`:505`). An element's handler runs in the
+// (`effect/src/ui/html/BrowserRouter.ts:497-549`), and skips a click whose
+// default was already prevented (`:537`). An element's handler runs in the
 // container's capture phase, before the Router's listener on the document
-// (`html/internal/dom.ts:723`), and `preventDefault` cancels the click only
-// when the handler returns a message (`View.ts:122-149`): so a modified click
+// (`html/internal/dom.ts:771`), and `preventDefault` cancels the click only
+// when the handler returns a message (`View.ts:124-151`): so a modified click
 // (a new tab, a new window, a download) returns nothing and reaches the
 // browser untouched. Spike 5a (`test/spikes/appLink.test.ts`).
 

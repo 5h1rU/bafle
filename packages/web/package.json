@@ -15,8 +15,6 @@
   "dependencies": {
     "@alchemy.run/domain": "catalog:",
     "@bafle/domain": "workspace:*",
-    "@effect/ui": "catalog:",
-    "@effect/ui-kit": "catalog:",
     "alchemy": "catalog:",
     "effect": "catalog:",
     "thumbhash": "catalog:"

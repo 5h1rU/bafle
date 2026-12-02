@@ -13,7 +13,7 @@ import { StationNotFound } from "@bafle/domain/Catalog/StationNotFound.rejection
 import { TrackId } from "@bafle/domain/Catalog/Track";
 import { TrackNotFound } from "@bafle/domain/Catalog/TrackNotFound.rejection";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
-import { Query } from "@effect/ui";
+import { Query } from "effect/ui";
 import { describe, expect, it } from "@effect/vitest";
 import * as Cause from "effect/Cause";
 import * as Duration from "effect/Duration";
@@ -58,8 +58,8 @@ import { BrokenCatalog, WorkingCatalog, clientOver, connectedTo } from "./catalo
 //
 // NOTE: each read is run as a Command runs it, `Query.get` under a query
 // cache: `Query.layer()` is the cache for plain Effect code
-// (`@effect/ui/src/Query.ts:2030`), the same service the runtime gives every
-// Command body (`FrameworkServices.Cache`, `@effect/ui/src/Command.ts:315`),
+// (`effect/src/ui/Query.ts:2060`), the same service the runtime gives every
+// Command body (`FrameworkServices.Cache`, `effect/src/ui/Command.ts:353`),
 // and `get` stores, shares and reverts as it does under a mount. It needs no
 // document, so the cache's own rules (one fetch for one entry, nothing
 // stored for an interruption) are seen here too, which calling the fetcher
@@ -203,7 +203,7 @@ const EVERY_ANSWER: ReadonlyArray<NamedRead> = [
 /**
  * What a read failed with, held to be a failure and nothing else: a read
  * that died would fail the component that watches it
- * (`@effect/ui/src/Query.ts:5744-5767`), and one interrupted would leave its
+ * (`effect/src/ui/Query.ts:5852-5875`), and one interrupted would leave its
  * page waiting.
  */
 const failureOf = <A>(exit: Exit.Exit<A, CatalogError>): CatalogError | undefined => {

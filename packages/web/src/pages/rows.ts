@@ -1,7 +1,7 @@
 import { CatalogUnavailable } from "@bafle/domain/Catalog/CatalogUnavailable.rejection";
 import type { ArtistId } from "@bafle/domain/Catalog/Artist";
 import { TrackId, TrackSummary } from "@bafle/domain/Catalog/Track";
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { Unreachable } from "../catalog/CatalogError.ts";

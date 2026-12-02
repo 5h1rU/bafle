@@ -1,4 +1,4 @@
-import type { Html } from "@effect/ui/html";
+import type { Html } from "effect/ui/html";
 import { IconButton, Pill, iconControlClass, pillClass } from "./Control.ts";
 import { CloseIcon } from "./Icon.ts";
 import type { Words } from "../words/words.ts";
