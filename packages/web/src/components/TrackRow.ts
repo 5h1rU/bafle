@@ -643,6 +643,9 @@ export const TrackRow = <M, C extends View.Children<M>>(
     );
 };
 
+/** A row as `TrackRow` draws it: an item that a long list can place (`VirtualList`). */
+export type TrackRowElement<M> = ReturnType<typeof TrackRow<M, View.Children<M, never>>>;
+
 // THE ROW'S LAST CONTROL
 
 /**

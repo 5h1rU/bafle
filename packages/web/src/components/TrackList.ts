@@ -1,13 +1,13 @@
 import type { TrackSummary } from "@bafle/domain/Catalog/Track";
-import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import { VirtualList } from "effect/ui/kit";
 import * as Option from "effect/Option";
 import { FOCUS_GRID } from "../kit/FocusGroup.ts";
 import type { TurnWay } from "../turn.ts";
 import { COLUMN_ROWS_AT_ONCE, ROWS_AT_ONCE } from "../view/firstPictures.ts";
 import { SECTION_HEADING_CLASS } from "../view/layout.ts";
 import type { PictureLoading } from "./Artwork.ts";
-import { LONG_LIST, type RowLead, type TrackRowOf } from "./TrackRow.ts";
+import { LONG_LIST, type RowLead, type TrackRowElement, type TrackRowOf } from "./TrackRow.ts";
 import { Turning, turningRowIdOf } from "./Turning.ts";
 import type { Words } from "../words/words.ts";
 
@@ -103,6 +103,12 @@ const COLUMNS_CLASSES = {
     "-mx-5 mt-2 flex snap-x snap-mandatory scroll-px-5 flex-col overscroll-x-contain px-5 pb-3 md:-mx-10 md:scroll-px-10 md:px-10 @2xl:grid @2xl:grid-flow-col @2xl:grid-rows-[repeat(var(--rows),auto)] @2xl:gap-x-10 @2xl:*:snap-start @2xl:auto-cols-[calc((100%-5.5rem)/2)] turning-row overflow-x-auto [scrollbar-color:var(--color-line)_transparent] [scrollbar-width:thin] fine-pointer:[scrollbar-width:none] fine-pointer:[&::-webkit-scrollbar]:hidden",
 } as const;
 
+/** How tall a row is, line included, by how it leads (`ROW_DENSITY_CLASS` in `TrackRow.ts`). */
+const ROW_HEIGHTS: Readonly<Record<RowLead, number>> = { Cover: 65, Number: 53 };
+
+/** The rows of a long list drawn before it has measured where it stands: a tall screen's. */
+const ROWS_DRAWN_FIRST = 24;
+
 /** A list in one column: under its heading, a little nearer to it when its rows lead with a number. */
 const SINGLE_CLASSES: Readonly<Record<RowLead, string>> = {
   Cover: "mt-2",
@@ -132,8 +138,8 @@ const rowLoading = (spread: TrackSpread, index: number): PictureLoading =>
 /** What a list's view is given beside what it is: its tracks, how each row is drawn, and what its arrows say. */
 type Listed<M> = Readonly<{
   tracks: ReadonlyArray<TrackSummary>;
-  /** Each row, drawn from its place in the list. */
-  row: (row: TrackRowOf) => View.Content<M>;
+  /** Each row, drawn from its place in the list: an item a long list can place (`VirtualList`). */
+  row: (row: TrackRowOf) => TrackRowElement<M>;
   /** What each of the arrows of a list in columns says of its way. */
   onTurn: (way: TurnWay) => M;
 }>;
@@ -151,17 +157,34 @@ export const TrackList = <M>(h: Html.H<M>, words: Words, list: TrackListOf, list
     spread === "Columns" && index > 0 && index < tracks.length && index % rowsInColumn === 0;
   // A ranked list is an ordered one: the order is the catalog's chart.
   const listOf = order === "Ranked" ? h.ol : h.ul;
-  const rows = tracks.map((track, index) =>
+  const rowAt = (index: number) =>
     listed.row({
-      track,
+      track: tracks[index]!,
       maybePosition: order === "Ranked" ? Option.some(index + 1) : Option.none(),
       lead,
       loading: rowLoading(spread, index),
       isColumnHead: isColumnHead(index),
       isInLongList: tracks.length > LONG_LIST,
-    }),
-  );
+    });
   const named = listOf.attrs({ "aria-labelledby": labelledBy, ...FOCUS_GRID });
+
+  if (spread === "Single" && tracks.length > LONG_LIST) {
+    return VirtualList(h, {
+      key: `rows-${labelledBy}`,
+      props: {
+        count: tracks.length,
+        itemSize: ROW_HEIGHTS[lead],
+        keys: tracks.map((track) => track.id),
+        initialCount: ROWS_DRAWN_FIRST,
+        scrollContainer: "nearest",
+      },
+      view: (rows) =>
+        rows
+          .list(named.attrs({ "aria-rowcount": String(tracks.length) }).class(SINGLE_CLASSES[lead]))
+          .children(rows.items.map((index) => rows.item({ element: rowAt(index), index }))),
+    });
+  }
+  const rows = tracks.map((_, index) => rowAt(index));
 
   // NOTE: a list in columns goes on sideways, so where there is a pointer
   // it is turned by its two arrows, as a shelf is.

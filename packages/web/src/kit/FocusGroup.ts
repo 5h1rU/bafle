@@ -72,9 +72,63 @@ const pieceOf = (target: EventTarget | null): HTMLElement | undefined =>
   target instanceof HTMLElement && target.matches(STOPS) ? target : undefined;
 
 /**
+ * The row that Home or End go to in a list that draws only the rows near the
+ * screen (a long list, `VirtualList` in `components/TrackList.ts`), when it
+ * is not drawn: the list says how many rows it has in all (`aria-rowcount`),
+ * and each row which it is (`aria-rowindex`). Nothing in any other list.
+ */
+const undrawnEnd = (group: Element, key: string): Option.Option<string> => {
+  if (key !== "Home" && key !== "End") return Option.none();
+  const count = Number(group.getAttribute("aria-rowcount"));
+  if (!Number.isInteger(count) || count < 1) return Option.none();
+  const wanted = String(key === "Home" ? 1 : count);
+  return group.querySelector(`[aria-rowindex="${wanted}"]`) === null
+    ? Option.some(wanted)
+    : Option.none();
+};
+
+/** The element a list is scrolled by: the nearest one round it that scrolls. */
+const scrollerOf = (element: Element): Element | null => {
+  for (let at = element.parentElement; at !== null; at = at.parentElement) {
+    const { overflowY } = getComputedStyle(at);
+    if ((overflowY === "auto" || overflowY === "scroll") && at.scrollHeight > at.clientHeight) {
+      return at;
+    }
+  }
+  return null;
+};
+
+/** How many frames a list is given to draw the row it was scrolled to. */
+const FRAMES_TO_DRAW = 30;
+
+/**
+ * Takes a list that draws only the rows near the screen to its first row or
+ * its last, and gives the focus to its first piece or its last once that row
+ * is drawn.
+ */
+const reachEnd = (group: Element, key: string, wanted: string): void => {
+  const scroller = scrollerOf(group);
+  if (scroller === null) return;
+  if (key === "Home") group.scrollIntoView({ block: "start" });
+  else scroller.scrollTop = scroller.scrollHeight;
+  let frames = 0;
+  const focusWhenDrawn = () => {
+    if (group.querySelector(`[aria-rowindex="${wanted}"]`) === null) {
+      frames += 1;
+      if (frames < FRAMES_TO_DRAW) requestAnimationFrame(focusWhenDrawn);
+      return;
+    }
+    const drawn = piecesOf(group).filter((piece) => piece.getClientRects().length > 0);
+    (key === "Home" ? drawn[0] : drawn.at(-1))?.focus();
+  };
+  requestAnimationFrame(focusWhenDrawn);
+};
+
+/**
  * Keeps one stop of the Tab key in every list under `root` that says it is a
  * group, and moves the focus between a list's pieces with the arrows, Home
- * and End, until what it returns is called.
+ * and End, until what it returns is called. Home and End go to a long list's
+ * first row and its last even when it has not drawn them (`undrawnEnd`).
  */
 export const keepTabStops = (root: HTMLElement): (() => void) => {
   const document = root.ownerDocument;
@@ -124,6 +178,12 @@ export const keepTabStops = (root: HTMLElement): (() => void) => {
         return;
       }
       event.stopPropagation();
+      const undrawn = undrawnEnd(group, event.key);
+      if (Option.isSome(undrawn)) {
+        event.preventDefault();
+        reachEnd(group, event.key, undrawn.value);
+        return;
+      }
       // A piece that is not drawn has no place to go to by.
       const drawn = piecesOf(group).filter((piece) => piece.getClientRects().length > 0);
       Option.match(steppedFrom(event.key, drawn.indexOf(from), drawn.map(boxOf)), {
