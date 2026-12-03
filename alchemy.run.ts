@@ -33,11 +33,7 @@ export default Alchemy.Stack(
     const version = yield* release;
     // The player, built with Vite. Its Worker serves the build and forwards
     // /api to Bafle, so the app and the Api share one origin.
-    //
-    // NOTE: the app is Effect UI's. `Foldkit` is the name of Alchemy's
-    // resource, which builds any Vite app and needs nothing of Foldkit; it
-    // stays until Alchemy releases `Website.EffectUI`, which takes its place.
-    const app = yield* Cloudflare.Website.Foldkit("BafleApp", {
+    const app = yield* Cloudflare.Website.EffectUI("BafleApp", {
       rootDir: "packages/web",
       main: "src/worker.ts",
       env: { BAFLE: bafle },

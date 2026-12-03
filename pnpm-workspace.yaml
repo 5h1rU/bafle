@@ -16,10 +16,10 @@ blockExoticSubdeps: true
 catalog:
   # Where the telemetry goes (`packages/server/src/Telemetry`). One of
   # Alchemy's packages: it moves with the others.
-  "@alchemy.run/axiom": 2.0.0-beta.87
-  "@alchemy.run/cloudflare": 2.0.0-beta.87
-  "@alchemy.run/domain": 2.0.0-beta.87
-  "@alchemy.run/frontend-frameworks": 2.0.0-beta.87
+  "@alchemy.run/axiom": 2.0.0-beta.88
+  "@alchemy.run/cloudflare": 2.0.0-beta.88
+  "@alchemy.run/domain": 2.0.0-beta.88
+  "@alchemy.run/frontend-frameworks": 2.0.0-beta.88
   "@cloudflare/workers-types": 5.20261117.1
   "@effect/platform-node": ^4.2.0
   # Effect UI's devtools, the app's while it is worked on only (`vp dev`): the
@@ -34,7 +34,7 @@ catalog:
   # that every machine draws with the same Chromium: a screenshot is compared
   # pixel by pixel with one taken earlier.
   "@vitest/browser-playwright": 5.1.1
-  alchemy: 2.0.0-beta.87
+  alchemy: 2.0.0-beta.88
   # The app's type, which `packages/web/scripts/font.sh` cuts down to what the
   # app draws with. It is pinned: the cut is kept in the repository, and is
   # made again when this moves.
@@ -62,6 +62,25 @@ minimumReleaseAgeExclude:
   - "@effect/ui-devtools@4.2.0"
   - "@effect/vitest@4.2.0"
   - effect@4.2.0
+  - "@alchemy.run/acme@2.0.0-beta.88"
+  - "@alchemy.run/axiom@2.0.0-beta.88"
+  - "@alchemy.run/cloudflare-runtime@2.0.0-beta.88"
+  - "@alchemy.run/cloudflare@2.0.0-beta.88"
+  - "@alchemy.run/docker@2.0.0-beta.88"
+  - "@alchemy.run/domain@2.0.0-beta.88"
+  - "@alchemy.run/frontend-frameworks@2.0.0-beta.88"
+  - "@alchemy.run/node-utils@2.0.0-beta.88"
+  - "@alchemy.run/redis@2.0.0-beta.88"
+  - "@alchemy.run/sql@2.0.0-beta.88"
+  - "@distilled.cloud/acme@1.0.0-rc.23"
+  - "@distilled.cloud/aws4signer@1.0.0-rc.23"
+  - "@distilled.cloud/aws@1.0.0-rc.23"
+  - "@distilled.cloud/axiom@1.0.0-rc.23"
+  - "@distilled.cloud/cloudflare@1.0.0-rc.23"
+  - "@distilled.cloud/core@1.0.0-rc.23"
+  - "@distilled.cloud/iceberg@1.0.0-rc.23"
+  - "@distilled.cloud/s3@1.0.0-rc.23"
+  - alchemy@2.0.0-beta.88
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.3.8001
