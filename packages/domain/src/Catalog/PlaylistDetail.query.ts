@@ -21,15 +21,6 @@ export class PlaylistDetail extends Domain.Query(
 export const PlaylistDetailLive = PlaylistDetail.toLayer(
   Effect.gen(function* () {
     const catalog = yield* MusicCatalog;
-    return ({ playlistId }) =>
-      catalog.playlist({ playlistId }).pipe(
-        // A missing playlist and a catalog that cannot answer call for different
-        // things from the listener, so they stay apart all the way to the app.
-        Effect.mapError((refusal) =>
-          refusal._tag === "PlaylistNotFound"
-            ? new PlaylistNotFound({ playlistId: refusal.playlistId })
-            : new CatalogUnavailable(),
-        ),
-      );
+    return ({ playlistId }) => catalog.playlist({ playlistId });
   }),
 );

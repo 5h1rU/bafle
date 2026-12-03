@@ -24,15 +24,6 @@ export class ArtistDetail extends Domain.Query(
 export const ArtistDetailLive = ArtistDetail.toLayer(
   Effect.gen(function* () {
     const catalog = yield* MusicCatalog;
-    return ({ artistId }) =>
-      catalog.artist({ artistId, topTracks: TOP_TRACKS }).pipe(
-        // A missing artist and a catalog that cannot answer call for different
-        // things from the listener, so they stay apart all the way to the app.
-        Effect.mapError((refusal) =>
-          refusal._tag === "ArtistNotFound"
-            ? new ArtistNotFound({ artistId: refusal.artistId })
-            : new CatalogUnavailable(),
-        ),
-      );
+    return ({ artistId }) => catalog.artist({ artistId, topTracks: TOP_TRACKS });
   }),
 );

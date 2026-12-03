@@ -24,15 +24,6 @@ export class StationDetail extends Domain.Query(
 export const StationDetailLive = StationDetail.toLayer(
   Effect.gen(function* () {
     const catalog = yield* MusicCatalog;
-    return ({ stationId }) =>
-      catalog.station({ stationId, tracks: STATION_TRACKS }).pipe(
-        // A missing station and a catalog that cannot answer call for different
-        // things from the listener, so they stay apart all the way to the app.
-        Effect.mapError((refusal) =>
-          refusal._tag === "StationNotFound"
-            ? new StationNotFound({ stationId: refusal.stationId })
-            : new CatalogUnavailable(),
-        ),
-      );
+    return ({ stationId }) => catalog.station({ stationId, tracks: STATION_TRACKS });
   }),
 );

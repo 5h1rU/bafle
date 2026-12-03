@@ -27,15 +27,6 @@ export class GenreDetail extends Domain.Query(
 export const GenreDetailLive = GenreDetail.toLayer(
   Effect.gen(function* () {
     const catalog = yield* MusicCatalog;
-    return ({ genreId }) =>
-      catalog.genre({ genreId, topTracks: GENRE_TOP_TRACKS }).pipe(
-        // A missing genre and a catalog that cannot answer call for different
-        // things from the listener, so they stay apart all the way to the app.
-        Effect.mapError((refusal) =>
-          refusal._tag === "GenreNotFound"
-            ? new GenreNotFound({ genreId: refusal.genreId })
-            : new CatalogUnavailable(),
-        ),
-      );
+    return ({ genreId }) => catalog.genre({ genreId, topTracks: GENRE_TOP_TRACKS });
   }),
 );

@@ -20,15 +20,6 @@ export class TrackDetail extends Domain.Query(
 export const TrackDetailLive = TrackDetail.toLayer(
   Effect.gen(function* () {
     const catalog = yield* MusicCatalog;
-    return ({ trackId }) =>
-      catalog.track({ trackId }).pipe(
-        // A missing track and a catalog that cannot answer call for different
-        // things from the listener, so they stay apart all the way to the app.
-        Effect.mapError((refusal) =>
-          refusal._tag === "TrackNotFound"
-            ? new TrackNotFound({ trackId: refusal.trackId })
-            : new CatalogUnavailable(),
-        ),
-      );
+    return ({ trackId }) => catalog.track({ trackId });
   }),
 );
