@@ -23,6 +23,12 @@ const devTools = DevToolsVite.plugin({ overlay: false, hot: false });
 // whose script is `src/entry.ts`.
 export default defineConfig({
   plugins: [tailwindcss(), devTools],
+  // The release the build is of, as the deploy scripts name it with `git
+  // describe` (`BAFLE_RELEASE`, package.json), so that what the app sends
+  // says which release it came from (`src/telemetry.ts`). It is written into
+  // the script, so each release is a script of its own; empty while the app
+  // is worked on and in the tests.
+  define: { "import.meta.env.BAFLE_RELEASE": JSON.stringify(process.env["BAFLE_RELEASE"] ?? "") },
   // NOTE: one copy of Effect must be served, the one Effect UI (`effect/ui`)
   // and the devtools import with the app. Nothing is excluded from
   // pre-bundling, so the scan from this entry finds every bare import of

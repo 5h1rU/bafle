@@ -11,8 +11,10 @@ import * as Layer from "effect/Layer";
 import * as Scope from "effect/Scope";
 import {
   RELAY_PATH,
+  RELEASE,
   isNamed,
   leavesOutWhoAsked,
+  namesTheRelease,
   relayed,
 } from "../src/Telemetry/AxiomTelemetry.ts";
 
@@ -180,6 +182,37 @@ it.live("with what is bound alone, who asked is sent on: it is this layer that l
 
     expect(posted("/v1/traces")).toHaveLength(1);
     expect(posted("/v1/traces")[0]).toContain("203.0.113.7");
+  }),
+);
+
+// WHICH RELEASE
+
+// Every span and every log says which release the Worker runs: the tag of its version, which
+// the Worker reads off its own version metadata (`Effect.succeed` stands in for it here).
+
+/** What the Worker names beside what is bound, as it runs the version tagged `tag`. */
+const running = (tag: string) =>
+  Layer.mergeAll(leavesOutWhoAsked, namesTheRelease(Effect.succeed(tag)));
+
+it.live("every span and every log says the release the Worker runs", () =>
+  Effect.gen(function* () {
+    const posted = yield* sentBy(running("v0.1.0"));
+
+    for (const signal of ["/v1/traces", "/v1/logs"]) {
+      expect(posted(signal)).toHaveLength(1);
+      expect(posted(signal)[0]).toContain(`"key":"${RELEASE}","value":{"stringValue":"v0.1.0"}`);
+    }
+    // And still nothing of who asked.
+    expect(posted("/v1/traces")[0]).not.toContain("203.0.113.7");
+  }),
+);
+
+it.live("a version with no release named says nothing of one", () =>
+  Effect.gen(function* () {
+    const posted = yield* sentBy(running(""));
+
+    expect(posted("/v1/traces")[0]).not.toContain(RELEASE);
+    expect(posted("/v1/logs")[0]).not.toContain(RELEASE);
   }),
 );
 

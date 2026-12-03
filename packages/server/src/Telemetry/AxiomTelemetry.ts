@@ -1,4 +1,5 @@
 import * as Axiom from "@alchemy.run/axiom";
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Telemetry from "alchemy/Telemetry";
 import { Stage } from "alchemy/Stage";
 import * as Config from "effect/Config";
@@ -6,6 +7,7 @@ import * as Effect from "effect/Effect";
 import type * as Exit from "effect/Exit";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as Layer from "effect/Layer";
+import * as References from "effect/References";
 import * as Tracer from "effect/Tracer";
 
 // TELEMETRY
@@ -144,10 +146,48 @@ export const leavesOutWhoAsked = Layer.unwrap(
   ),
 );
 
+// WHICH RELEASE
+
+// Every span and every log the Worker sends says which release it came from,
+// so that what is read in Axiom is told apart by release (`v0.1.0`, or
+// `v0.1.0-3-g1a2b3c4` between two), as a version is in Cloudflare. It is the
+// tag of the version Cloudflare runs (`Release.ts`), which the Worker reads
+// off its own version metadata as it runs: what it says is what runs, a
+// rollback included. Alchemy's exporter makes the resource of what is sent
+// and has nothing for a version, so it is said on each span and each log.
+
+/** What a span or a log calls the release it came from, as OpenTelemetry names it. */
+export const RELEASE = "service.version";
+
+/**
+ * What an event's spans and logs say of the release, from `tagOf`, the tag of
+ * the version the Worker runs. A version uploaded with no release named
+ * (`alchemy deploy` run by itself, `alchemy dev`) has no tag, and they say
+ * nothing of it.
+ */
+export const namesTheRelease = <R>(tagOf: Effect.Effect<string, never, R>) =>
+  Layer.unwrap(
+    Effect.map(tagOf, (tag) =>
+      tag === ""
+        ? Layer.empty
+        : Layer.mergeAll(
+            Layer.effect(
+              References.TracerSpanAnnotations,
+              Effect.map(References.TracerSpanAnnotations, (said) => ({ ...said, [RELEASE]: tag })),
+            ),
+            Layer.effect(
+              References.CurrentLogAnnotations,
+              Effect.map(References.CurrentLogAnnotations, (said) => ({ ...said, [RELEASE]: tag })),
+            ),
+          ),
+    ),
+  );
+
 /**
  * The Worker's telemetry, sent to Axiom: a dataset for the traces and one for
  * the logs, each of the stage's own, and a token that can write to those two
- * and do nothing else, bound to the Worker as a secret.
+ * and do nothing else, bound to the Worker as a secret. What it sends says
+ * nothing of who asked, and which release it came from.
  *
  * NOTE: no metrics: they would be a dataset more (`metrics` here, of the
  * kind `otel:metrics:v1`), for numbers nothing reads yet.
@@ -156,6 +196,7 @@ export const AxiomTelemetry = Layer.unwrap(
   Effect.gen(function* () {
     const stage = yield* Stage;
     if (!isNamed(yield* AXIOM_TELEMETRY, stage)) return Layer.empty;
+    const version = yield* Cloudflare.Workers.VersionMetadata();
     const names = { traces: `bafle-${stage}-traces`, logs: `bafle-${stage}-logs` };
     const traces = yield* Axiom.Dataset("Traces", { name: names.traces, kind: "otel:traces:v1" });
     const logs = yield* Axiom.Dataset("Logs", { name: names.logs, kind: "otel:logs:v1" });
@@ -169,10 +210,12 @@ export const AxiomTelemetry = Layer.unwrap(
     });
     return Layer.mergeAll(
       Axiom.Telemetry({ token, traces, logs, serviceName: SERVICE }),
-      Telemetry.layer(leavesOutWhoAsked),
+      Telemetry.layer(
+        Layer.mergeAll(leavesOutWhoAsked, namesTheRelease(Effect.map(version, ({ tag }) => tag))),
+      ),
     );
   }),
-);
+).pipe(Layer.provide(Cloudflare.Workers.VersionMetadataBinding));
 
 // THE APP'S TELEMETRY
 

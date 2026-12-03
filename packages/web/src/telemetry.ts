@@ -24,8 +24,18 @@ import * as OtlpTracer from "effect/observability/OtlpTracer";
  */
 const RELAY = `${location.origin}/api/telemetry`;
 
-/** What the app is called in what it sends. */
-const resource = { serviceName: "bafle-web" };
+/**
+ * What the app is called in what it sends, and the release it was built from
+ * (`vite.config.ts`), which a build with no release named leaves out. A page
+ * can run a release older than the server's, kept by the service worker, and
+ * says its own.
+ */
+const resource = {
+  serviceName: "bafle-web",
+  ...(import.meta.env.BAFLE_RELEASE === ""
+    ? {}
+    : { serviceVersion: import.meta.env.BAFLE_RELEASE }),
+};
 
 /**
  * The Tracer and the Logger that send on what they are given, a batch every
