@@ -1,6 +1,6 @@
 import * as Domain from "@alchemy.run/domain";
 import * as Effect from "effect/Effect";
-import { CatalogUnavailable, catalogUnavailable } from "./CatalogUnavailable.rejection.ts";
+import { CatalogUnavailable } from "./CatalogUnavailable.rejection.ts";
 import { MusicCatalog, TrendingMusic } from "./MusicCatalog.external.ts";
 
 /** The New page: what is being played most right now. */
@@ -14,6 +14,6 @@ export class NewMusic extends Domain.Query(
 export const NewMusicLive = NewMusic.toLayer(
   Effect.gen(function* () {
     const catalog = yield* MusicCatalog;
-    return () => catalog.trending().pipe(Effect.mapError(catalogUnavailable));
+    return () => catalog.trending();
   }),
 );

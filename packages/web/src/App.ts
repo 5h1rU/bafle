@@ -2171,7 +2171,7 @@ const pageStatus = (model: AppModel, words: Words, { session }: Player): PageSta
   if (model.maybeFailedTile !== null) {
     const failed = AppRoute.parse(model.maybeFailedTile);
     const refusal = model.refused[model.maybeFailedTile];
-    if (failed._tag === "Some" && refusal !== undefined && refusal !== "Missing") {
+    if (Option.isSome(failed) && refusal !== undefined && refusal !== "Missing") {
       const error = refusal === "Unreachable" ? new Unreachable() : new CatalogUnavailable();
       return says(words.status.couldNotOpen(nameOf(failed.value), reason(words, error)));
     }

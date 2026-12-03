@@ -9,9 +9,3 @@ export class CatalogUnavailable extends Domain.Rejection(
   {},
   { httpApiStatus: 503 },
 ) {}
-
-/**
- * Refuse a query because its catalog call failed. The catalog's only declared
- * failure is this one, so there is nothing to tell apart.
- */
-export const catalogUnavailable = () => new CatalogUnavailable();

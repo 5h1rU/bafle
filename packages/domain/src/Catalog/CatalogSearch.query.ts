@@ -1,7 +1,7 @@
 import * as Domain from "@alchemy.run/domain";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { CatalogUnavailable, catalogUnavailable } from "./CatalogUnavailable.rejection.ts";
+import { CatalogUnavailable } from "./CatalogUnavailable.rejection.ts";
 import { MusicCatalog, SearchResults } from "./MusicCatalog.external.ts";
 
 /** How many results of each kind a search answers with. */
@@ -32,9 +32,7 @@ export const CatalogSearchLive = CatalogSearch.toLayer(
       const wanted = term.trim();
       return wanted === ""
         ? Effect.succeed(noResults)
-        : catalog
-            .search({ term: wanted, limit: SEARCH_LIMIT })
-            .pipe(Effect.mapError(catalogUnavailable));
+        : catalog.search({ term: wanted, limit: SEARCH_LIMIT });
     };
   }),
 );
