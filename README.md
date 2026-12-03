@@ -155,7 +155,7 @@ everystate models/PlayerOrders.tla
 `packages/domain/src/Catalog/MusicCatalog.external.ts` declares what Bafle asks of a catalog, in its own words. An adapter is the only code that knows its provider:
 
 - `packages/server/src/Audius/`, the one in use.
-- `packages/server/src/Deezer/`, kept for reference: Deezer no longer lets its audio be played outside its own apps.
+- `packages/server/src/Deezer/`, kept: it plays a preview of 30 seconds of each track, and stood in for Audius on 2026-12-02, while Audius's content nodes refused its audio and its pictures.
 
 To use another provider, write a `MusicCatalog.toLayer(...)` for it and name it in `packages/server/src/BafleWorker.ts`. What a provider lacks, its adapter makes out of what it has, so the app never knows.
 
