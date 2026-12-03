@@ -6,6 +6,9 @@ import type { Words } from "./words.ts";
 // calls a track a `canción`, as the English calls it a song. A playlist is a
 // `playlist` in Spanish too, as its speakers call it.
 
+/** A count as Spanish writes it: `1284`, and `12.840` from five figures on. */
+const COUNTED = new Intl.NumberFormat("es");
+
 export const es: Words = {
   dates: "es",
   pages: {
@@ -85,7 +88,7 @@ export const es: Words = {
     Back: "Mostrar anteriores",
     Onward: "Mostrar más",
   },
-  songCount: (count) => `${count} ${count === 1 ? "canción" : "canciones"}`,
+  songCount: (count) => `${COUNTED.format(count)} ${count === 1 ? "canción" : "canciones"}`,
   headings: {
     songs: "Canciones",
     albums: "Álbumes",

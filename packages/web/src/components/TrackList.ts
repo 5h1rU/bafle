@@ -7,7 +7,13 @@ import type { TurnWay } from "../turn.ts";
 import { COLUMN_ROWS_AT_ONCE, ROWS_AT_ONCE } from "../view/firstPictures.ts";
 import { SECTION_HEADING_CLASS } from "../view/layout.ts";
 import type { PictureLoading } from "./Artwork.ts";
-import { LONG_LIST, type RowLead, type TrackRowElement, type TrackRowOf } from "./TrackRow.ts";
+import {
+  LONG_LIST,
+  type RowLead,
+  type TrackRowElement,
+  type TrackRowOf,
+  figuresOf,
+} from "./TrackRow.ts";
 import { Turning, turningRowIdOf } from "./Turning.ts";
 import type { Words } from "../words/words.ts";
 
@@ -161,6 +167,7 @@ export const TrackList = <M>(h: Html.H<M>, words: Words, list: TrackListOf, list
     listed.row({
       track: tracks[index]!,
       maybePosition: order === "Ranked" ? Option.some(index + 1) : Option.none(),
+      figures: figuresOf(tracks.length),
       lead,
       loading: rowLoading(spread, index),
       isColumnHead: isColumnHead(index),

@@ -373,10 +373,28 @@ const ROW_SURFACE_HEIGHT_CLASS: Readonly<Record<RowLead, string | undefined>> = 
   Number: "min-h-13",
 };
 
-const POSITION_CLASS: Readonly<Record<RowLead, string>> = {
-  Cover: "relative w-6 shrink-0 text-right text-sm text-muted tabular-nums",
-  Number:
-    "relative w-5.5 shrink-0 text-left text-13 leading-(--text-sm--line-height) text-muted tabular-nums",
+/**
+ * How many figures the longest place in a list takes, which every row's place
+ * is as wide as, so that the titles of a list stand in one column: a list of
+ * 1,284 songs ran its places from 100 on into the titles.
+ */
+export type Figures = "Two" | "Three" | "Four";
+
+export const figuresOf = (count: number): Figures =>
+  count < 100 ? "Two" : count < 1000 ? "Three" : "Four";
+
+const POSITION_CLASS: Readonly<Record<RowLead, Readonly<Record<Figures, string>>>> = {
+  Cover: {
+    Two: "relative w-6 shrink-0 text-right text-sm text-muted tabular-nums",
+    Three: "relative w-7.5 shrink-0 text-right text-sm text-muted tabular-nums",
+    Four: "relative w-9.5 shrink-0 text-right text-sm text-muted tabular-nums",
+  },
+  Number: {
+    Two: "relative w-5.5 shrink-0 text-left text-13 leading-(--text-sm--line-height) text-muted tabular-nums",
+    Three:
+      "relative w-7 shrink-0 text-left text-13 leading-(--text-sm--line-height) text-muted tabular-nums",
+    Four: "relative w-9 shrink-0 text-left text-13 leading-(--text-sm--line-height) text-muted tabular-nums",
+  },
 };
 
 /** How a row's title is set: in the accent while the player holds its track, fainter when it has nothing to play. */
@@ -405,6 +423,8 @@ const titleLookOf = (track: TrackSummary, status: TrackStatus): TitleLook => {
 export type TrackRowOf = Readonly<{
   track: TrackSummary;
   maybePosition: Option.Option<number>;
+  /** How many figures the longest place in the row's list takes. */
+  figures: Figures;
   lead: RowLead;
   loading: PictureLoading;
   isColumnHead: boolean;
@@ -470,7 +490,7 @@ const RowContent = <M>(h: Html.H<M>, words: Words, row: TrackRowOf, says: RowSay
       onSome: (position) =>
         h.span
           .attr("aria-hidden", "true")
-          .class(POSITION_CLASS[lead])
+          .class(POSITION_CLASS[lead][row.figures])
           .children(
             lead === "Number"
               ? [String(position).padStart(2, "0"), NowPlayingMark(h, says.status, "OverNumber")]

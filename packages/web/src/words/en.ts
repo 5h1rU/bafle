@@ -10,6 +10,9 @@
 // A thing said with a name in it is a function of the name, since where the
 // name stands is the language's to say.
 
+/** A count as English writes it: `1,284`. */
+const COUNTED = new Intl.NumberFormat("en");
+
 export const en = {
   /** How a date is written (`Intl`): `March 12, 2001`. */
   dates: "en-US",
@@ -99,7 +102,7 @@ export const en = {
     Back: "Show earlier",
     Onward: "Show more",
   },
-  songCount: (count: number) => `${count} ${count === 1 ? "song" : "songs"}`,
+  songCount: (count: number) => `${COUNTED.format(count)} ${count === 1 ? "song" : "songs"}`,
   /** What heads a list or a shelf. */
   headings: {
     songs: "Songs",

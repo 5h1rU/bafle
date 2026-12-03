@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { Slider } from "effect/ui/kit";
 import * as Option from "effect/Option";
-import { formatDuration } from "../view/time.ts";
+import { type TimeSpan, formatDuration, timeSpanOf } from "../view/time.ts";
 import type { ControlMessages } from "./controls.ts";
 import { type Session, isAwaitingFirstSound, shownPositionSeconds } from "./session.ts";
 import type { Words } from "../words/words.ts";
@@ -32,12 +32,26 @@ const SEEK_STEP_SECONDS = 1;
 // and a browser that lays such a box out again may put it back on the place
 // it last rested at, which under a swipe is the sheet whole: a tick of the
 // clock must not reach that box. Beside the island's bar, in its chin, there
-// is less room than on the sheet, and the times are drawn smaller.
-const TIME_CLASSES: Readonly<Record<SeekPlace, string>> = {
-  OnIsland:
-    "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-8.5 text-11",
-  OnSheet:
-    "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-11 text-xs",
+// is less room than on the sheet, and the times are drawn smaller. The box is
+// as wide as the track's longest time, counted down (`−1:58:29`): a set of
+// an hour was cut to `−58:2`.
+const TIME_CLASSES: Readonly<Record<SeekPlace, Readonly<Record<TimeSpan, string>>>> = {
+  OnIsland: {
+    Minutes:
+      "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-8.5 text-11",
+    TensOfMinutes:
+      "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-[6.5ch] text-11",
+    Hours:
+      "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-[8.5ch] text-11",
+  },
+  OnSheet: {
+    Minutes:
+      "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-11 text-xs",
+    TensOfMinutes:
+      "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-11 text-xs",
+    Hours:
+      "h-4 shrink-0 overflow-hidden leading-4 font-demi tabular-nums [contain:strict] w-[8.5ch] text-xs",
+  },
 };
 
 /** What is left of the track to play, as the listener reads it: counted down. */
@@ -232,7 +246,10 @@ export const IslandProgress = <M>(
       onNone: () => [
         h.span
           .key("elapsed")
-          .class(TIME_CLASSES.OnIsland, "text-right text-island-muted")
+          .class(
+            TIME_CLASSES.OnIsland[timeSpanOf(session.positionSeconds)],
+            "text-right text-island-muted",
+          )
           .children(formatDuration(session.positionSeconds)),
         h.div
           .key("no-bar")
@@ -247,7 +264,7 @@ export const IslandProgress = <M>(
         h.span
           .key("remaining")
           .attr("aria-hidden", "true")
-          .class(TIME_CLASSES.OnIsland, "text-left text-island-muted")
+          .class(TIME_CLASSES.OnIsland.Minutes, "text-left text-island-muted")
           .children("–:––"),
       ],
       onSome: (durationSeconds) => {
@@ -258,7 +275,7 @@ export const IslandProgress = <M>(
             .key("elapsed")
             .attr("data-elapsed", elapsed)
             .class(
-              TIME_CLASSES.OnIsland,
+              TIME_CLASSES.OnIsland[timeSpanOf(durationSeconds)],
               "text-right",
               ELAPSED_COLORS.OnIsland[elapsed],
               isElapsedWaiting(session) ? WAITS_CLASS : undefined,
@@ -271,7 +288,10 @@ export const IslandProgress = <M>(
           h.span
             .key("remaining")
             .attr("data-remaining", "")
-            .class(TIME_CLASSES.OnIsland, "text-left text-island-muted")
+            .class(
+              TIME_CLASSES.OnIsland[timeSpanOf(durationSeconds)],
+              "text-left text-island-muted",
+            )
             .children(formatRemaining(durationSeconds - shownSeconds)),
         ];
       },
@@ -315,11 +335,14 @@ export const SheetProgress = <M>(
           .class(SHEET_TIMES_CLASS)
           .children(
             h.span
-              .class(TIME_CLASSES.OnSheet, "text-left text-player-time")
+              .class(
+                TIME_CLASSES.OnSheet[timeSpanOf(session.positionSeconds)],
+                "text-left text-player-time",
+              )
               .children(formatDuration(session.positionSeconds)),
             h.span
               .attr("aria-hidden", "true")
-              .class(TIME_CLASSES.OnSheet, "text-right text-player-time")
+              .class(TIME_CLASSES.OnSheet.Minutes, "text-right text-player-time")
               .children("–:––"),
           ),
       ],
@@ -335,7 +358,7 @@ export const SheetProgress = <M>(
               h.span
                 .attr("data-elapsed", elapsed)
                 .class(
-                  TIME_CLASSES.OnSheet,
+                  TIME_CLASSES.OnSheet[timeSpanOf(durationSeconds)],
                   "text-left",
                   ELAPSED_COLORS.OnSheet[elapsed],
                   isElapsedWaiting(session) ? WAITS_CLASS : undefined,
@@ -343,7 +366,10 @@ export const SheetProgress = <M>(
                 .children(formatDuration(shownSeconds)),
               h.span
                 .attr("data-remaining", "")
-                .class(TIME_CLASSES.OnSheet, "text-right text-player-time")
+                .class(
+                  TIME_CLASSES.OnSheet[timeSpanOf(durationSeconds)],
+                  "text-right text-player-time",
+                )
                 .children(formatRemaining(durationSeconds - shownSeconds)),
             ),
         ];

@@ -69,8 +69,9 @@ const ICON_CONTROL_LOOKS: Readonly<Record<IconControlLook, string>> = {
   OnIsland:
     "size-8.5 rounded-[0.625rem] text-island-muted transition-[background-color,color] duration-120 hover:bg-on-island/10 hover:text-on-island focus-ring active:bg-on-island/10 active:text-on-island data-lit:bg-on-island/15 data-lit:text-on-island",
   OnPanel:
-    "size-8 rounded-full bg-tile text-muted transition-[color] duration-120 hover:text-ink focus-ring",
-  OnNotice: "size-8 shrink-0 rounded-full text-muted hover:bg-tile hover:text-ink focus-ring",
+    "size-8 touch-manipulation rounded-full bg-tile text-muted transition-[color] duration-120 hover:text-ink focus-ring active:bg-line active:text-ink",
+  OnNotice:
+    "size-8 shrink-0 touch-manipulation rounded-full text-muted hover:bg-tile hover:text-ink focus-ring active:bg-tile active:text-ink",
 };
 
 /**

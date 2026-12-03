@@ -210,11 +210,12 @@ const FACE_HEADING_CLASS = "text-[1.625rem] leading-[1.2] font-bold tracking-[-0
  * title in two lines; a longer one is drawn smaller, so that the lines it is
  * given hold it.
  */
-type TitleSize = "Large" | "Medium" | "Small";
+type TitleSize = "Large" | "Medium" | "Small" | "Smallest";
 
 const titleSize = (title: string): TitleSize => {
   if (title.length <= 14) return "Large";
-  return title.length <= 30 ? "Medium" : "Small";
+  if (title.length <= 30) return "Medium";
+  return title.length <= 56 ? "Small" : "Smallest";
 };
 
 // NOTE: the title's lines are closer than its letters are tall, and a box
@@ -224,6 +225,11 @@ const titleSize = (title: string): TitleSize => {
 // The design sets Inter, and the app Allo, which draws its letters and the
 // spaces between its words closer as they grow: the letters are brought in
 // less than the design says, and less the smaller the title is.
+//
+// A title past what three lines hold (a set's, with its venue and its year)
+// is drawn smaller again, and its lines a little further apart: at the
+// closest spacing, the tops of a fourth line's letters showed under the
+// third, between the clamp and the artist.
 const TITLE_CLASSES: Readonly<Record<TitleSize, string>> = {
   Large:
     "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(17.66cqw,4.5rem)]/[0.94] tracking-[-0.04em]",
@@ -231,6 +237,8 @@ const TITLE_CLASSES: Readonly<Record<TitleSize, string>> = {
     "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(12.4cqw,3.2rem)]/[1] tracking-[-0.028em]",
   Small:
     "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(9.4cqw,2.4rem)]/[1.04] tracking-[-0.016em]",
+  Smallest:
+    "-my-[0.12em] -ml-[0.04em] line-clamp-3 py-[0.12em] ps-[0.04em] font-[730] text-balance text-[min(7.2cqw,1.85rem)]/[1.14] tracking-[-0.008em]",
 };
 
 const PAGE_ID = PAGE_IDS.Track;

@@ -327,6 +327,7 @@ const portOf = (state: PieceState, screen: ScreenName): Port => {
               rowView(h, {
                 track,
                 maybePosition: Option.some(index + 1),
+                figures: "Two",
                 lead: place.lead,
                 loading: index < place.rowsAtOnce ? "AtOnce" : "WhenNear",
                 isColumnHead: false,

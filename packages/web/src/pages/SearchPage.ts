@@ -247,12 +247,14 @@ const BAR_CLASSES: Readonly<Record<FieldPlace, string>> = {
 // NOTE: the field takes the focus as its page arrives, so a ring round it
 // would be there on every visit. It is drawn for the keys alone (`keyboard`).
 // At the head of a wide page the field is smaller and squarer, as the design
-// draws it.
+// draws it. Its words are smaller there only under a fine pointer: a tablet's
+// Safari zooms the page into a field whose type is under 16px, and does not
+// zoom back out.
 const FIELD_CLASSES: Readonly<Record<FieldPlace, string>> = {
   Centered:
     "mx-auto flex h-14 max-w-164 items-center gap-3 rounded-[1.75rem] border border-field-line bg-field px-4.25 text-muted transition-[border-color] duration-150 focus-within:border-muted keyboard:focus-within:outline-2 keyboard:focus-within:outline-offset-2 keyboard:focus-within:outline-accent search-wide:max-w-none search-wide:motion-safe:transition-[border-color,height,padding,border-radius,font-size] search-wide:motion-safe:duration-[150ms,400ms,400ms,400ms,400ms] search-wide:motion-safe:ease-in-out",
   Docked:
-    "mx-auto flex h-14 max-w-164 items-center gap-3 rounded-[1.75rem] border border-field-line bg-field px-4.25 text-muted transition-[border-color] duration-150 focus-within:border-muted keyboard:focus-within:outline-2 keyboard:focus-within:outline-offset-2 keyboard:focus-within:outline-accent search-wide:max-w-none search-wide:motion-safe:transition-[border-color,height,padding,border-radius,font-size] search-wide:motion-safe:duration-[150ms,400ms,400ms,400ms,400ms] search-wide:motion-safe:ease-in-out search-wide:h-11 search-wide:rounded-xl search-wide:px-3.5 search-wide:text-15",
+    "mx-auto flex h-14 max-w-164 items-center gap-3 rounded-[1.75rem] border border-field-line bg-field px-4.25 text-muted transition-[border-color] duration-150 focus-within:border-muted keyboard:focus-within:outline-2 keyboard:focus-within:outline-offset-2 keyboard:focus-within:outline-accent search-wide:max-w-none search-wide:motion-safe:transition-[border-color,height,padding,border-radius,font-size] search-wide:motion-safe:duration-[150ms,400ms,400ms,400ms,400ms] search-wide:motion-safe:ease-in-out search-wide:h-11 search-wide:rounded-xl search-wide:px-3.5 search-wide:fine-pointer:text-15",
 };
 
 /** The magnifier breathes for as long as the catalog is being asked. */

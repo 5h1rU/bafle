@@ -203,7 +203,11 @@ export const tileLoading = (place: ShelfPlace, index: number): PictureLoading =>
 
 // A TILE'S VIEW
 
-const TILE_LINK_CLASS = "group/tile block touch-manipulation rounded-lg focus-ring";
+// NOTE: held, a tile is a control and not a link to preview or a picture to
+// save: a phone's own menu for it (\`-webkit-touch-callout\`) would take the
+// listener out of the app.
+const TILE_LINK_CLASS =
+  "group/tile block touch-manipulation rounded-lg focus-ring select-none [-webkit-touch-callout:none]";
 
 /** What a tile shows: its picture, a sleeve with its record behind it, over its title and what else it says. */
 const TileContent = <M>(

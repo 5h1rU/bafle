@@ -529,3 +529,15 @@
     background-color: var(--color-canvas);
   }
 }
+
+/* A phone paints its own grey over whatever is tapped, and over the app's own
+   answer to the press: every control here answers a press itself (an
+   `active:` state, a mark that moves, a record that comes out). Turned
+   sideways, a phone would also make the type larger on its own. */
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+}

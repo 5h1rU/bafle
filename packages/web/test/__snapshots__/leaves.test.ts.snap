@@ -929,7 +929,7 @@ exports[`each leaf view is drawn as it is kept > the notice, gone 1`] = `
         You are offline. Showing what loaded earlier.
     <span class="cursor-pointer focus-ring font-semibold hover:no-underline px-2 py-1.5 rounded-full shrink-0 text-accent text-sm underline underline-offset-2 whitespace-nowrap">
       Try again
-    <span class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted">
+    <span class="active:bg-tile active:text-ink cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted touch-manipulation">
       <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M6.5 6.5 17.5 17.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M17.5 6.5 6.5 17.5" stroke-linecap="round" stroke-linejoin="round">"
@@ -943,7 +943,7 @@ exports[`each leaf view is drawn as it is kept > the notice, holding what loaded
         The music service Bafle uses isn't answering. Showing what loaded earlier.
     <button class="cursor-pointer focus-ring font-semibold hover:no-underline px-2 py-1.5 rounded-full shrink-0 text-accent text-sm underline underline-offset-2 whitespace-nowrap" tabindex="0" type="button">
       Try again
-    <button aria-label="Dismiss" class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted" tabindex="0" type="button">
+    <button aria-label="Dismiss" class="active:bg-tile active:text-ink cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted touch-manipulation" tabindex="0" type="button">
       <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M6.5 6.5 17.5 17.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M17.5 6.5 6.5 17.5" stroke-linecap="round" stroke-linejoin="round">"
@@ -955,7 +955,7 @@ exports[`each leaf view is drawn as it is kept > the notice, offline 1`] = `
     <p class="min-w-0 text-pretty" role="status">
       <span class="motion-safe:animate-words-come">
         You are offline.
-    <button aria-label="Dismiss" class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted" tabindex="0" type="button">
+    <button aria-label="Dismiss" class="active:bg-tile active:text-ink cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted touch-manipulation" tabindex="0" type="button">
       <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M6.5 6.5 17.5 17.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M17.5 6.5 6.5 17.5" stroke-linecap="round" stroke-linejoin="round">"
