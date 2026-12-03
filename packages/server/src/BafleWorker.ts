@@ -7,7 +7,7 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import { HttpServerRequest } from "effect/http/HttpServerRequest";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 import * as Layer from "effect/Layer";
-import { AudiusMusicCatalog } from "./Audius/AudiusMusicCatalog.ts";
+import { DeezerMusicCatalog } from "./Deezer/DeezerMusicCatalog.ts";
 import { KeptRepliesKV } from "./Kept/KeptReplies.ts";
 import { PicturePlaceholdersKV } from "./Placeholder/PicturePlaceholders.ts";
 import { AxiomTelemetry, RELAY_PATH, relayed } from "./Telemetry/AxiomTelemetry.ts";
@@ -15,10 +15,11 @@ import { AxiomTelemetry, RELAY_PATH, relayed } from "./Telemetry/AxiomTelemetry.
 /**
  * Which provider the catalog is read from. To change provider, write another
  * `MusicCatalog.toLayer(...)` and name it here: nothing else changes.
- * (`DeezerMusicCatalog` is the other one there is: Deezer stopped letting its
- * audio be played outside its own apps.)
+ * (`AudiusMusicCatalog` is the other one there is: on 2026-12-02 every one of
+ * Audius's content nodes refused its audio and its pictures, and Deezer's
+ * previews, refused outside its own apps in November, played again.)
  */
-const Catalog = AudiusMusicCatalog.pipe(
+const Catalog = DeezerMusicCatalog.pipe(
   Layer.provide(Layer.mergeAll(PicturePlaceholdersKV, KeptRepliesKV)),
   Layer.provide(
     Layer.mergeAll(

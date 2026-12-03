@@ -1,6 +1,6 @@
 # Bafle
 
-A music player whose music provider sits behind an Effect service, so the provider (Audius today) can be swapped without touching the model or the app.
+A music player whose music provider sits behind an Effect service, so the provider (Deezer today) can be swapped without touching the model or the app.
 
 ## Stack
 
@@ -94,7 +94,7 @@ Neither is Bafle's to keep: nothing of who listens is written by Bafle, and what
 
 ## Where the provider is chosen
 
-`packages/domain/src/Catalog/MusicCatalog.external.ts` declares what Bafle asks of a catalog, in its own words. Each adapter is the only code that knows its provider: `packages/server/src/Audius/`, the one in use, and `packages/server/src/Deezer/`, kept since Deezer stopped letting its audio be played outside its own apps. `packages/server/src/BafleWorker.ts` names the adapter in use: to change provider, write another `MusicCatalog.toLayer(...)` and name it there.
+`packages/domain/src/Catalog/MusicCatalog.external.ts` declares what Bafle asks of a catalog, in its own words. Each adapter is the only code that knows its provider: `packages/server/src/Deezer/`, the one in use, and `packages/server/src/Audius/`, kept. Audius was the one in use from 2026-11-28, when Deezer stopped letting its audio be played outside its own apps, until 2026-12-02, when every one of Audius's content nodes refused its audio and its pictures while Deezer's previews played again in a browser on a page of Bafle's. Deezer plays a preview of 30 seconds of each track, and Audius the whole track. `packages/server/src/BafleWorker.ts` names the adapter in use: to change provider, write another `MusicCatalog.toLayer(...)` and name it there.
 
 What a provider lacks, its adapter makes out of what it has, so that the app never knows. Audius plays the whole track, from an address of its own that never runs out (`audioOf` in `Audius/translate.ts`), and has no editors, no stations and no genre pictures:
 
