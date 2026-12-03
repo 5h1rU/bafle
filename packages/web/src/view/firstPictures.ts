@@ -48,8 +48,8 @@ export const COLUMN_ROWS_AT_ONCE = 10;
 /**
  * What a page's query answered, by the kind of page (the route's tag in
  * `routes.ts`). A page of one thing holds the query's own answer, which is
- * `Option.none()` when the catalog does not have it (`askingDetail` in
- * `queries/asking.ts`).
+ * `Option.none()` when the catalog does not have it (each detail query's
+ * `Effect.catchTag`, as `queries/asking.ts` says).
  */
 export type PageAnswer =
   | { readonly kind: "Home"; readonly value: FeaturedMusic }

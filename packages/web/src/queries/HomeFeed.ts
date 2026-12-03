@@ -1,10 +1,9 @@
-import { HomeFeed as Read } from "@bafle/domain/Catalog/HomeFeed.query";
 import { FeaturedMusic } from "@bafle/domain/Catalog/MusicCatalog.external";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import { CatalogError } from "../catalog/CatalogError.ts";
-import { askingList } from "./asking.ts";
+import { asking } from "./asking.ts";
 
 /**
  * What Home recommends today: albums, playlists and artists (the catalog's
@@ -23,7 +22,7 @@ export class HomeFeed extends Query.Service<HomeFeed>()("catalog/HomeFeed", {
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* ListenerApi.Client;
-      return () => askingList(Read, () => client.HomeFeed({}));
+      return () => asking(() => client.HomeFeed({}));
     }),
   );
 }

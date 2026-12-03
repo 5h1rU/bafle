@@ -1,10 +1,9 @@
-import { CatalogCheck as Read } from "@bafle/domain/Catalog/CatalogCheck.query";
 import { CatalogHealth } from "@bafle/domain/Catalog/CatalogHealth";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import { CatalogError } from "../catalog/CatalogError.ts";
-import { askingList } from "./asking.ts";
+import { asking } from "./asking.ts";
 
 /** How often the catalog is checked again while something of it is down, until it all works. */
 export const CHECKED_EVERY = "1 minute";
@@ -27,7 +26,7 @@ export class CatalogCheck extends Query.Service<CatalogCheck>()("catalog/Catalog
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* ListenerApi.Client;
-      return () => askingList(Read, () => client.CatalogCheck({}));
+      return () => asking(() => client.CatalogCheck({}));
     }),
   );
 }

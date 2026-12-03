@@ -1,11 +1,10 @@
-import { CatalogSearch as Read } from "@bafle/domain/Catalog/CatalogSearch.query";
 import { SearchResults } from "@bafle/domain/Catalog/MusicCatalog.external";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";
-import { askingList } from "./asking.ts";
+import { asking } from "./asking.ts";
 
 /**
  * What a search found, with the term it was found for: while a newer term is
@@ -41,7 +40,7 @@ export class CatalogSearch extends Query.Service<CatalogSearch>()("catalog/Catal
       const client = yield* ListenerApi.Client;
       return ({ term }) =>
         Effect.map(
-          askingList(Read, () => client.CatalogSearch({ term })),
+          asking(() => client.CatalogSearch({ term })),
           (results): SearchAnswer => ({ term, results }),
         );
     }),

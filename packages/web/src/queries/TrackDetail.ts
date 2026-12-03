@@ -1,11 +1,10 @@
 import { Track, TrackId } from "@bafle/domain/Catalog/Track";
-import { TrackDetail as Read } from "@bafle/domain/Catalog/TrackDetail.query";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";
-import { askingDetail } from "./asking.ts";
+import { asking } from "./asking.ts";
 
 /**
  * One track in full, for its page and the player (the catalog's
@@ -26,7 +25,13 @@ export class TrackDetail extends Query.Service<TrackDetail>()("catalog/TrackDeta
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* ListenerApi.Client;
-      return ({ trackId }) => askingDetail(Read, () => client.TrackDetail({ trackId }));
+      return ({ trackId }) =>
+        asking(() =>
+          client.TrackDetail({ trackId }).pipe(
+            Effect.asSome,
+            Effect.catchTag("TrackNotFound", () => Effect.succeedNone),
+          ),
+        );
     }),
   );
 }

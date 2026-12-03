@@ -1,12 +1,11 @@
 import { ArtistId } from "@bafle/domain/Catalog/Artist";
-import { ArtistDetail as Read } from "@bafle/domain/Catalog/ArtistDetail.query";
 import { Artist } from "@bafle/domain/Catalog/FullArtist";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";
-import { askingDetail } from "./asking.ts";
+import { asking } from "./asking.ts";
 
 /**
  * One artist in full, with their top tracks and albums (the catalog's
@@ -27,7 +26,13 @@ export class ArtistDetail extends Query.Service<ArtistDetail>()("catalog/ArtistD
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* ListenerApi.Client;
-      return ({ artistId }) => askingDetail(Read, () => client.ArtistDetail({ artistId }));
+      return ({ artistId }) =>
+        asking(() =>
+          client.ArtistDetail({ artistId }).pipe(
+            Effect.asSome,
+            Effect.catchTag("ArtistNotFound", () => Effect.succeedNone),
+          ),
+        );
     }),
   );
 }

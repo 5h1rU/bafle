@@ -1,12 +1,11 @@
 import { PlaylistId } from "@bafle/domain/Catalog/Playlist";
-import { PlaylistDetail as Read } from "@bafle/domain/Catalog/PlaylistDetail.query";
 import { Playlist } from "@bafle/domain/Catalog/FullPlaylist";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";
-import { askingDetail } from "./asking.ts";
+import { asking } from "./asking.ts";
 
 /**
  * One playlist in full, with its tracks (the catalog's `PlaylistDetail`), or
@@ -26,7 +25,13 @@ export class PlaylistDetail extends Query.Service<PlaylistDetail>()("catalog/Pla
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* ListenerApi.Client;
-      return ({ playlistId }) => askingDetail(Read, () => client.PlaylistDetail({ playlistId }));
+      return ({ playlistId }) =>
+        asking(() =>
+          client.PlaylistDetail({ playlistId }).pipe(
+            Effect.asSome,
+            Effect.catchTag("PlaylistNotFound", () => Effect.succeedNone),
+          ),
+        );
     }),
   );
 }

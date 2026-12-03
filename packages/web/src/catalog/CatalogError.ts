@@ -20,7 +20,8 @@ export class Unreachable extends Schema.TaggedError<Unreachable>()("Unreachable"
  *
  * NOTE: that the catalog has no such track, album, artist, playlist, genre
  * or station is no failure: a detail read answers it as `Option.none()`
- * (`askingDetail` in `queries/asking.ts`). A Failure in the query cache is
+ * (each detail query's `Effect.catchTag`, as
+ * `queries/asking.ts` says). A Failure in the query cache is
  * always stale and would be asked again on every watch
  * (`effect/src/ui/Query.ts:5387-5393`), and that a thing is missing is a
  * final answer (navigation rule 7).

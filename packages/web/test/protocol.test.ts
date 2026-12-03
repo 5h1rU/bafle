@@ -21,6 +21,7 @@ import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
+import * as Logger from "effect/Logger";
 import * as Option from "effect/Option";
 import * as TestClock from "effect/testing/TestClock";
 import { type CatalogError, Unreachable } from "../src/catalog/CatalogError.ts";
@@ -300,6 +301,37 @@ describe("everything else on the way is Unreachable, never a defect", () => {
       for (const { get } of EVERY_READ) expectUnreachable(yield* Effect.exit(get));
     }).pipe(Effect.provide(reading(clientDoing(() => Effect.die(new Error("the client died")))))),
   );
+});
+
+describe("a defect is logged with its cause before it is settled, and nothing else is", () => {
+  /** Every log written at Error, with its cause, as the queries' layer writes them. */
+  const loggedErrors = (client: Layer.Layer<Domain.Api.ClientKey<"ListenerApi">>) => {
+    const logged: Array<Cause.Cause<unknown>> = [];
+    const logger = Logger.make<unknown, void>(({ logLevel, cause }) => {
+      if (logLevel === "Error") logged.push(cause);
+    });
+    return { logged, layer: reading(client).pipe(Layer.provide(Logger.layer([logger]))) };
+  };
+
+  it.live("a client that dies: one log, holding what it died of", () => {
+    const died = new Error("the client died");
+    const { logged, layer } = loggedErrors(clientDoing(() => Effect.die(died)));
+    return Effect.gen(function* () {
+      for (const { get } of EVERY_READ) expectUnreachable(yield* Effect.exit(get));
+      expect(logged).toHaveLength(EVERY_READ.length);
+      for (const cause of logged) expect(Cause.squash(cause)).toBe(died);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.live("a server that cannot be reached: no log of a defect", () => {
+    const { logged, layer } = loggedErrors(
+      clientOver(() => Promise.reject(new TypeError("Failed to fetch"))),
+    );
+    return Effect.gen(function* () {
+      for (const { get } of EVERY_READ) expectUnreachable(yield* Effect.exit(get));
+      expect(logged).toEqual([]);
+    }).pipe(Effect.provide(layer));
+  });
 });
 
 // THE WAIT FOR A REPLY

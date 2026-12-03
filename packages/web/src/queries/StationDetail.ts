@@ -1,12 +1,11 @@
 import { StationId } from "@bafle/domain/Catalog/Station";
-import { StationDetail as Read } from "@bafle/domain/Catalog/StationDetail.query";
 import { Station } from "@bafle/domain/Catalog/FullStation";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";
-import { askingDetail } from "./asking.ts";
+import { asking } from "./asking.ts";
 
 /**
  * One station in full, with the songs it plays now (the catalog's
@@ -29,7 +28,13 @@ export class StationDetail extends Query.Service<StationDetail>()("catalog/Stati
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* ListenerApi.Client;
-      return ({ stationId }) => askingDetail(Read, () => client.StationDetail({ stationId }));
+      return ({ stationId }) =>
+        asking(() =>
+          client.StationDetail({ stationId }).pipe(
+            Effect.asSome,
+            Effect.catchTag("StationNotFound", () => Effect.succeedNone),
+          ),
+        );
     }),
   );
 }

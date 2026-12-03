@@ -1,12 +1,11 @@
 import { AlbumId } from "@bafle/domain/Catalog/Album";
-import { AlbumDetail as Read } from "@bafle/domain/Catalog/AlbumDetail.query";
 import { Album } from "@bafle/domain/Catalog/FullAlbum";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";
-import { askingDetail } from "./asking.ts";
+import { asking } from "./asking.ts";
 
 /**
  * One album in full, with its tracks (the catalog's `AlbumDetail`), or
@@ -26,7 +25,13 @@ export class AlbumDetail extends Query.Service<AlbumDetail>()("catalog/AlbumDeta
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* ListenerApi.Client;
-      return ({ albumId }) => askingDetail(Read, () => client.AlbumDetail({ albumId }));
+      return ({ albumId }) =>
+        asking(() =>
+          client.AlbumDetail({ albumId }).pipe(
+            Effect.asSome,
+            Effect.catchTag("AlbumNotFound", () => Effect.succeedNone),
+          ),
+        );
     }),
   );
 }

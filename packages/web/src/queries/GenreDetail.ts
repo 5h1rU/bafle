@@ -1,12 +1,11 @@
 import { GenreId } from "@bafle/domain/Catalog/Genre";
-import { GenreDetail as Read } from "@bafle/domain/Catalog/GenreDetail.query";
 import { Genre } from "@bafle/domain/Catalog/FullGenre";
 import { ListenerApi } from "@bafle/domain/ListenerApi.api";
 import { Query } from "effect/ui";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import { CatalogError } from "../catalog/CatalogError.ts";
-import { askingDetail } from "./asking.ts";
+import { asking } from "./asking.ts";
 
 /**
  * One genre in full, with what is played most in it (the catalog's
@@ -27,7 +26,13 @@ export class GenreDetail extends Query.Service<GenreDetail>()("catalog/GenreDeta
   static readonly layer = this.toLayer(
     Effect.gen(function* () {
       const client = yield* ListenerApi.Client;
-      return ({ genreId }) => askingDetail(Read, () => client.GenreDetail({ genreId }));
+      return ({ genreId }) =>
+        asking(() =>
+          client.GenreDetail({ genreId }).pipe(
+            Effect.asSome,
+            Effect.catchTag("GenreNotFound", () => Effect.succeedNone),
+          ),
+        );
     }),
   );
 }
