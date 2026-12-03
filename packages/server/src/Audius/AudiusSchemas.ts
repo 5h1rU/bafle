@@ -23,22 +23,22 @@ export const AudiusPicture = Schema.optional(
 export type AudiusPicture = typeof AudiusPicture.Type;
 
 export const AudiusUser = Schema.Struct({
-  user_id: Schema.Number,
+  user_id: Schema.Finite,
   name: Schema.String,
   profile_picture: AudiusPicture,
 });
 export type AudiusUser = typeof AudiusUser.Type;
 
 export const AudiusTrack = Schema.Struct({
-  track_id: Schema.Number,
+  track_id: Schema.Finite,
   title: Schema.String,
-  duration: Schema.Number,
+  duration: Schema.Finite,
   artwork: AudiusPicture,
   user: AudiusUser,
   release_date: Schema.optional(Schema.NullOr(Schema.String)),
   /** The album the track is on, when it is on one. */
   album_backlink: Schema.optional(
-    Schema.NullOr(Schema.Struct({ playlist_id: Schema.Number, playlist_name: Schema.String })),
+    Schema.NullOr(Schema.Struct({ playlist_id: Schema.Finite, playlist_name: Schema.String })),
   ),
   /** Whether anyone may stream it. Audius leaves it out of older answers. */
   is_streamable: Schema.optional(Schema.NullOr(Schema.Boolean)),
@@ -53,12 +53,12 @@ export type AudiusTrack = typeof AudiusTrack.Type;
 
 /** A playlist or an album, which to Audius are one thing told apart by `is_album`. */
 export const AudiusPlaylist = Schema.Struct({
-  playlist_id: Schema.Number,
+  playlist_id: Schema.Finite,
   playlist_name: Schema.String,
   is_album: Schema.Boolean,
   artwork: AudiusPicture,
   user: AudiusUser,
-  track_count: Schema.optional(Schema.NullOr(Schema.Number)),
+  track_count: Schema.optional(Schema.NullOr(Schema.Finite)),
   release_date: Schema.optional(Schema.NullOr(Schema.String)),
   parental_warning_type: Schema.optional(Schema.NullOr(Schema.String)),
 });

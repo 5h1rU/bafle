@@ -8,10 +8,10 @@ import * as Schema from "effect/Schema";
 /** An image URL. Deezer leaves it out, null or empty when it has no picture. */
 const Image = Schema.optional(Schema.NullOr(Schema.String));
 
-const DeezerArtistRef = Schema.Struct({ id: Schema.Number, name: Schema.String });
+const DeezerArtistRef = Schema.Struct({ id: Schema.Finite, name: Schema.String });
 
 export const DeezerArtist = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Finite,
   name: Schema.String,
   picture_medium: Image,
   picture_big: Image,
@@ -20,7 +20,7 @@ export const DeezerArtist = Schema.Struct({
 export type DeezerArtist = typeof DeezerArtist.Type;
 
 export const DeezerAlbum = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Finite,
   title: Schema.String,
   cover_medium: Image,
   cover_big: Image,
@@ -31,14 +31,14 @@ export const DeezerAlbum = Schema.Struct({
 export type DeezerAlbum = typeof DeezerAlbum.Type;
 
 export const DeezerTrack = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Finite,
   title: Schema.String,
-  duration: Schema.Number,
+  duration: Schema.Finite,
   preview: Image,
   explicit_lyrics: Schema.optional(Schema.NullOr(Schema.Boolean)),
   artist: DeezerArtistRef,
   album: Schema.Struct({
-    id: Schema.Number,
+    id: Schema.Finite,
     title: Schema.String,
     cover_medium: Image,
     cover_big: Image,
@@ -51,7 +51,7 @@ export type DeezerTrack = typeof DeezerTrack.Type;
 export const DeezerTrackPage = Schema.Struct({
   ...DeezerTrack.fields,
   release_date: Schema.optional(Schema.NullOr(Schema.String)),
-  track_position: Schema.optional(Schema.NullOr(Schema.Number)),
+  track_position: Schema.optional(Schema.NullOr(Schema.Finite)),
   /** Everyone credited. Deezer repeats an artist once per role they have. */
   contributors: Schema.optional(Schema.NullOr(Schema.Array(DeezerArtist))),
 });
@@ -59,9 +59,9 @@ export type DeezerTrackPage = typeof DeezerTrackPage.Type;
 
 /** A track as an album lists it: Deezer does not always repeat the album on each one. */
 export const DeezerAlbumTrack = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Finite,
   title: Schema.String,
-  duration: Schema.Number,
+  duration: Schema.Finite,
   preview: Image,
   explicit_lyrics: Schema.optional(Schema.NullOr(Schema.Boolean)),
   artist: DeezerArtistRef,
@@ -76,14 +76,14 @@ export type DeezerAlbumTrack = typeof DeezerAlbumTrack.Type;
 export const DeezerAlbumPage = Schema.Struct({
   ...DeezerAlbum.fields,
   release_date: Schema.optional(Schema.NullOr(Schema.String)),
-  nb_tracks: Schema.optional(Schema.NullOr(Schema.Number)),
+  nb_tracks: Schema.optional(Schema.NullOr(Schema.Finite)),
   tracks: Schema.optional(Schema.NullOr(Schema.Struct({ data: Schema.Array(DeezerAlbumTrack) }))),
 });
 export type DeezerAlbumPage = typeof DeezerAlbumPage.Type;
 
 /** An album as Deezer lists it under its artist: it leaves the artist off each one. */
 export const DeezerArtistAlbum = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Finite,
   title: Schema.String,
   cover_medium: Image,
   cover_big: Image,
@@ -97,14 +97,14 @@ export type DeezerArtistAlbum = typeof DeezerArtistAlbum.Type;
  * way of saying nothing has that id.
  */
 export const DeezerRefusal = Schema.Struct({
-  error: Schema.Struct({ code: Schema.optional(Schema.Number) }),
+  error: Schema.Struct({ code: Schema.optional(Schema.Finite) }),
 });
 export const DEEZER_NO_DATA = 800;
 
 export const DeezerPlaylist = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Finite,
   title: Schema.String,
-  nb_tracks: Schema.optional(Schema.NullOr(Schema.Number)),
+  nb_tracks: Schema.optional(Schema.NullOr(Schema.Finite)),
   picture_medium: Image,
   picture_big: Image,
   picture_xl: Image,
@@ -126,7 +126,7 @@ export type DeezerPlaylistPage = typeof DeezerPlaylistPage.Type;
 
 /** A genre, in a list or asked for by id: Deezer sends the same of it either way. */
 export const DeezerGenre = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Finite,
   name: Schema.String,
   picture_medium: Image,
   picture_big: Image,
@@ -139,7 +139,7 @@ export const DEEZER_ALL_GENRES = 0;
 
 /** A station, which Deezer calls a radio, in a list or asked for by id. */
 export const DeezerRadio = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Finite,
   title: Schema.String,
   picture_medium: Image,
   picture_big: Image,
@@ -149,7 +149,7 @@ export type DeezerRadio = typeof DeezerRadio.Type;
 
 /** The stations of one genre: the genre's id and its name, which Deezer calls `title` here, and its radios. */
 export const DeezerRadioGenre = Schema.Struct({
-  id: Schema.Number,
+  id: Schema.Finite,
   title: Schema.String,
   radios: Schema.Array(DeezerRadio),
 });
@@ -170,7 +170,7 @@ export const listOf = <Item extends Schema.Top>(item: Item) =>
 export const pageOf = <Item extends Schema.Top>(item: Item) =>
   Schema.Struct({
     data: Schema.Array(item),
-    total: Schema.optional(Schema.NullOr(Schema.Number)),
+    total: Schema.optional(Schema.NullOr(Schema.Finite)),
     next: Schema.optional(Schema.NullOr(Schema.String)),
   });
 
