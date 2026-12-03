@@ -1,0 +1,150 @@
+# A deploy of one stage of one of the two stacks, from a commit or a version
+# that has been checked already: the app (`alchemy.run.ts`) or the blog
+# (`blog/alchemy.run.ts`).
+#
+# It is what the other workflows call: CI deploys `staging` from each push to
+# main once the checks pass (`ci.yml`), the Release workflow deploys `prod`
+# from the version it has just cut (`release.yml`), and a change to the blog
+# publishes it (`blog.yml`). Run by hand, it deploys an earlier version again,
+# which is how production is rolled back: name the stage `prod` and the
+# version's tag (`v1.3.0`), and its code goes live as a new version of each
+# Worker, with that version's bindings and settings.
+#
+# Production ships nothing but a version: a deploy of the app to `prod` from
+# a commit with no version tag on it is refused.
+#
+# The state of every stage is in Alchemy's state store, in the Cloudflare
+# account (`Cloudflare.state()` in the stacks), which a deploy here and one on
+# a laptop share. A stage is deployed by one run at a time, and a run is never
+# cancelled by a later one: a deploy cut short leaves the stage half changed.
+#
+# What it needs, in the repository's settings (Secrets and variables, Actions):
+#
+#   secrets   CLOUDFLARE_API_TOKEN   an account API token that can deploy the
+#                                    stacks (README, "Deploying from CI")
+#             CLOUDFLARE_ACCOUNT_ID  the account the stacks live in
+#             AXIOM_TOKEN            Axiom's, for a stage AXIOM_TELEMETRY names
+#             AXIOM_ORG_ID           (`packages/server/src/Telemetry`)
+#             AUDIUS_BEARER_TOKEN    while the catalog is read from Audius
+#   variables AXIOM_TELEMETRY        the stages that send to Axiom, as in
+#                                    `.env` (`prod`), or `none`
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      stack:
+        description: app or blog
+        type: string
+        default: app
+      stage:
+        type: string
+        required: true
+      ref:
+        description: The commit or tag to deploy
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      stack:
+        description: Which stack
+        type: choice
+        options: [app, blog]
+        default: app
+      stage:
+        description: Which stage
+        type: choice
+        options: [prod, staging]
+        default: prod
+      ref:
+        description: The version to deploy (a tag such as v1.3.0), or for staging any commit
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.stack }} to ${{ inputs.stage }}
+    runs-on: ubuntu-latest
+    # GitHub's environment of the stage: where a deploy to it is listed, and
+    # where it can be made to wait for an approval (Settings, Environments).
+    environment: ${{ inputs.stage }}
+    concurrency:
+      group: deploy-${{ inputs.stack }}-${{ inputs.stage }}
+      cancel-in-progress: false
+    env:
+      STACK: ${{ inputs.stack }}
+      STAGE: ${{ inputs.stage }}
+    steps:
+      # The whole history and its tags: the release is named by
+      # `git describe`, from the last version tag before the commit.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Name the release
+        id: release
+        run: |
+          release=$(git describe --tags --match 'v*' --always)
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "Deploying $STACK $release ($(git rev-parse --short HEAD)) to $STAGE"
+
+      - name: Ship nothing but a version to production
+        if: ${{ inputs.stack == 'app' && inputs.stage == 'prod' }}
+        run: |
+          if ! git describe --exact-match --tags --match 'v*' HEAD > /dev/null 2>&1; then
+            echo "::error::Production ships a version and nothing else, and ${{ inputs.ref }} is none. Cut one with the Release workflow, or name an earlier version's tag to roll back to it."
+            exit 1
+          fi
+
+      # A stage AXIOM_TELEMETRY names has its datasets and token in the stack,
+      # and a deploy that names none deletes them. Leaving the variable out
+      # would do that to production without a word, so it has to be set.
+      - name: Know which stages send to Axiom
+        if: ${{ inputs.stack == 'app' }}
+        env:
+          AXIOM_TELEMETRY: ${{ vars.AXIOM_TELEMETRY }}
+        run: |
+          if [ -z "$AXIOM_TELEMETRY" ]; then
+            echo "::error::Set the repository variable AXIOM_TELEMETRY as it is in .env (prod), or to none if no stage sends to Axiom."
+            exit 1
+          fi
+
+      # As CI sets up the checks (`ci.yml`): Vite+ at the catalog's release,
+      # Node at `.node-version`, pnpm at `packageManager`, and the
+      # dependencies as the lockfile has them.
+      - uses: voidzero-dev/setup-vp@v1.9.0
+        with:
+          version: 1.8.0
+          node-version-file: .node-version
+          cache: true
+
+      # The scripts name the release (`BAFLE_RELEASE`, package.json), and
+      # every Worker of the stack carries it on its new version, with this
+      # message (`packages/server/src/Release.ts`).
+      - name: Deploy
+        run: |
+          if [ "$STACK" = blog ]; then
+            pnpm run deploy:blog --stage "$STAGE" --yes
+          else
+            pnpm run deploy --stage "$STAGE" --yes
+          fi
+        env:
+          BAFLE_RELEASE_MESSAGE: "${{ steps.release.outputs.release }} by ${{ github.workflow }} #${{ github.run_number }}, ${{ github.actor }}"
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          AXIOM_TELEMETRY: ${{ vars.AXIOM_TELEMETRY }}
+          AXIOM_TOKEN: ${{ secrets.AXIOM_TOKEN }}
+          AXIOM_ORG_ID: ${{ secrets.AXIOM_ORG_ID }}
+          AUDIUS_BEARER_TOKEN: ${{ secrets.AUDIUS_BEARER_TOKEN }}
+
+      - name: Say what was deployed
+        run: |
+          {
+            echo "### $STACK ${{ steps.release.outputs.release }} on $STAGE"
+            echo
+            echo "Commit \`$(git rev-parse HEAD)\`, deployed by ${{ github.actor }}."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -40,6 +40,12 @@ Everything is TypeScript on [Effect](https://effect.website) v4.
 > [!NOTE]
 > Two of these are early. Effect UI is experimental and not on npm yet, so the app pins snapshots of one commit from pkg.pr.new, one of them with a patch (`patches/`). Alchemy is on a v2 beta. Expect both to move.
 
+## Bafle Quest
+
+Open [the game](quest/index.html) in a browser to explore the architecture in English or Spanish. Walk the coast, visit its residents and follow a missing radio transmission through six chapters and a final encounter. Arrow keys or WASD move your character. Hold Shift to run, press E to interact, or tap the ground to walk. Visit the Assembly Hall through the station’s back door to see how the recovered parts connect. Open its blueprint with C anywhere to follow a request through Bafle. The journal (J) links each area of the architecture to its implementation. The campaign saves your progress locally.
+
+Run `node quest/portable.mjs` to create a single offline HTML file in `quest/dist/`. Run `node --test quest/campaign.test.cjs` to play through the campaign with Playwright.
+
 ## Getting started
 
 You need:
@@ -73,9 +79,51 @@ pnpm format        # lays the code out
 pnpm build         # the app, built as the deploy builds it
 pnpm dev           # the Workers in local workerd, the app on Vite
 pnpm deploy        # publishes to the Cloudflare account of the active Alchemy profile
+                   # (CI deploys the stages: "Releases and deploys")
 ```
 
 `pnpm deploy` creates resources in a Cloudflare account: two Workers, a KV namespace and an Images binding. The stack names `bafle.app` as the production domain (`--stage prod`), so change it in `alchemy.run.ts` before deploying a production stage of your own.
+
+## Releases and deploys
+
+A version is a git tag (`v1.4.0`) and nothing else. Every deploy names what it ships with `git describe`, the version itself on a released commit and the last version with the commits since on any other (`v1.4.0-3-g1a2b3c4`), and each Worker carries that name on the version Cloudflare keeps of the upload, as its tag, with a message beside it (`packages/server/src/Release.ts`). That is how a Worker's versions are told apart in the dashboard and in `wrangler versions list`.
+
+The stages are deployed from GitHub Actions:
+
+- **staging**: each push to main, once CI's checks pass (`.github/workflows/ci.yml`).
+- **prod**: the Release workflow, run by hand from main with `minor`, `patch` or `major`. It checks the commit, tags the next version, deploys it and publishes a GitHub release of it (`release.yml`). Production ships nothing but a version.
+- **Rolling back**: the Deploy workflow, run by hand with `prod` and an earlier version's tag. Its code goes live again as a new version of each Worker (`deploy.yml`).
+- **The blog**: each push to main that changes `blog/` (`blog.yml`).
+
+The stacks keep their state in Alchemy's state store in the Cloudflare account (`Cloudflare.state()`), which CI and a laptop share.
+
+### Deploying from CI
+
+Once, from a laptop whose Alchemy profile reaches the account:
+
+1. Make the state store and move the stages this machine kept (`.alchemy/state`) into it, the app's and the blog's. Before this, a deploy that reads the store finds no stage and makes every resource again, empty:
+
+   ```sh
+   pnpm exec alchemy state bootstrap
+   node scripts/move-state.ts          # says what it would copy
+   node scripts/move-state.ts --yes    # copies it
+   ```
+
+2. Make an account API token (Manage Account, Account API Tokens) with, on the account, Workers Scripts Write, Workers KV Storage Write, Secrets Store Write, Account Settings Write and Workers Tail Read, and on the zone `bafle.app`, Zone Read, DNS Write, Workers Routes Write and Dynamic URL Redirects Write. Secrets Store Write is the state store's: CI reads the store's token from the account's Secrets Store.
+
+3. Give the repository its secrets and variables, and turn the deploys on:
+
+   ```sh
+   gh secret set CLOUDFLARE_API_TOKEN
+   gh secret set CLOUDFLARE_ACCOUNT_ID
+   gh secret set AXIOM_TOKEN          # for the stages AXIOM_TELEMETRY names
+   gh secret set AXIOM_ORG_ID
+   gh secret set AUDIUS_BEARER_TOKEN  # while the catalog is read from Audius
+   gh variable set AXIOM_TELEMETRY --body prod
+   gh variable set DEPLOY_FROM_CI --body true
+   ```
+
+`AXIOM_TELEMETRY` says the same as in `.env`, or `none`: a deploy of the app refuses to run without it, since a deploy that names no stage deletes production's datasets on Axiom.
 
 ## Tests
 

@@ -1,4 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
+import { release } from "@bafle/server/Release";
 import * as Alchemy from "alchemy";
 import * as Effect from "effect/Effect";
 
@@ -20,10 +21,15 @@ export default Alchemy.Stack(
   "BafleBlog",
   {
     providers: Cloudflare.providers(),
-    state: Alchemy.localState(),
+    // Kept in the account, as the app's is (`alchemy.run.ts`).
+    state: Cloudflare.state(),
   },
   Effect.gen(function* () {
     const stage = yield* Alchemy.Stage;
+    // The release the deploy ships, as the app's Workers carry it: an
+    // article is published from any commit of main, so this is most often
+    // the last version and the commits since (`git describe`).
+    const version = yield* release;
     const blog = yield* Cloudflare.Worker("Blog", {
       // An article is a folder with its own `index.html` and the files it
       // names beside it, by relative addresses: it is read at its folder's
@@ -36,6 +42,7 @@ export default Alchemy.Stack(
       domain: stage === "prod" ? "blog.bafle.app" : null,
       // Beside the app's `alchemy dev`, which takes 1337 and the one after.
       dev: { port: 4321 },
+      version,
     });
     return { blog: blog.url.as<string>() };
   }),

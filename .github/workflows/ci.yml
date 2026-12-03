@@ -19,6 +19,10 @@
 #
 # Every step is Vite+'s (`vp`, the catalog's `vite-plus`): it sets up Node and
 # the pnpm `packageManager` names, installs, and runs the checks.
+#
+# A push to main that passes is deployed to `staging` (`deploy.yml`), once
+# DEPLOY_FROM_CI is `true` in the repository's variables. Production is the
+# Release workflow's (`release.yml`), which runs these checks first.
 name: CI
 
 on:
@@ -27,6 +31,12 @@ on:
     paths-ignore: ["blog/site/**"]
   pull_request:
     paths-ignore: ["blog/site/**"]
+  # The Release workflow checks the commit it cuts a version of here.
+  workflow_call:
+    inputs:
+      draw-pictures:
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       draw-pictures:
@@ -34,9 +44,13 @@ on:
         type: boolean
         default: false
 
+# A later push to a pull request cancels the checks of the one before it. On
+# main it waits for them instead: a run there ends in a deploy of staging, and
+# a deploy cut short leaves the stage half changed. The group names the
+# workflow that runs these checks, so the Release workflow's are its own.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -106,3 +120,13 @@ jobs:
           path: packages/web/.vitest/
           include-hidden-files: true
           if-no-files-found: ignore
+
+  staging:
+    needs: check
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_FROM_CI == 'true' }}
+    uses: ./.github/workflows/deploy.yml
+    with:
+      stack: app
+      stage: staging
+      ref: ${{ github.sha }}
+    secrets: inherit

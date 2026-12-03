@@ -47,6 +47,8 @@ pnpm --filter @bafle/web font # the app's type, cut down from its package (needs
 
 `pnpm deploy` publishes to the Cloudflare account of the active Alchemy profile. Ask before running it. So does `pnpm deploy:blog`, which ships the blog and nothing of the app (`--stage prod` for blog.bafle.app).
 
+Staging and production are deployed from GitHub Actions, and that is the way they are deployed: staging from each push to main that passes CI, production by the Release workflow, which tags the next version (`v1.4.0`) and ships that tag, and a rollback by the Deploy workflow with an earlier version's tag (README, "Releases and deploys"). A version is a git tag and nothing else; each Worker carries the release a deploy ships on the version Cloudflare keeps of it (`packages/server/src/Release.ts`, named by `git describe` in the deploy scripts). The stacks keep their state in Alchemy's state store in the Cloudflare account (`Cloudflare.state()`), which a laptop and CI share, so a deploy from a laptop to `staging` or `prod` is one CI would have made, and is not done unless asked for.
+
 Imports of Vitest go through Vite+ (`vite-plus/test`, `vite-plus/test/browser`), and a config's `defineConfig` comes from `vite-plus`.
 
 ## How the app is tested

@@ -1,0 +1,24 @@
+# Publishes the blog (`blog/alchemy.run.ts`) at blog.bafle.app when what is in
+# `blog/` changes on main: an article is published by itself, apart from the
+# app's versions, from the commit that brings it (`deploy.yml`, stack `blog`).
+# It runs once DEPLOY_FROM_CI is `true` in the repository's variables, as
+# CI's deploy of staging does.
+name: Blog
+
+on:
+  push:
+    branches: [main]
+    paths: ["blog/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: ${{ vars.DEPLOY_FROM_CI == 'true' }}
+    uses: ./.github/workflows/deploy.yml
+    with:
+      stack: blog
+      stage: prod
+      ref: ${{ github.sha }}
+    secrets: inherit

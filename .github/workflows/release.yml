@@ -1,0 +1,103 @@
+# Cuts a version of the app and ships it to production.
+#
+# Run by hand, from main, with how far the version moves: `patch` for a fix,
+# `minor` for something new, `major` for a change that breaks what was there.
+# It checks the commit as CI does (`ci.yml`), tags it with the next version
+# (`v1.4.0` after `v1.3.2`, by `minor`; `v0.1.0` is the first), deploys that
+# tag to `prod` (`deploy.yml`) and, once the deploy is through, publishes a
+# GitHub release of it with the pull requests and commits since the last one.
+#
+# A version is a tag and nothing else: package.json says `0.0.0` and stays so.
+# The Workers carry it on their versions in Cloudflare
+# (`packages/server/src/Release.ts`). A commit that is a version already is
+# not cut again; to deploy it again, or an earlier one, run Deploy by hand.
+#
+# If the deploy fails, the tag is there and the release is not: re-run the
+# failed jobs once what failed is fixed, or roll back with Deploy.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: How far the version moves
+        type: choice
+        options: [minor, patch, major]
+        default: minor
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  tag:
+    needs: check
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Name the next version
+        id: next
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          if released=$(git describe --exact-match --tags --match 'v*' HEAD 2> /dev/null); then
+            echo "::error::$(git rev-parse --short HEAD) is $released already. To deploy it again, run Deploy with $released."
+            exit 1
+          fi
+          last=$(git tag --list 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          IFS=. read -r major minor patch <<< "${last:-v0.0.0}"
+          major=${major#v}
+          case "$BUMP" in
+            major) major=$((major + 1)); minor=0; patch=0 ;;
+            minor) minor=$((minor + 1)); patch=0 ;;
+            patch) patch=$((patch + 1)) ;;
+          esac
+          version="v$major.$minor.$patch"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "${last:-No version yet} -> $version"
+
+      - name: Tag the commit
+        env:
+          VERSION: ${{ steps.next.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -m "Bafle $VERSION"
+          git push origin "$VERSION"
+
+  deploy:
+    needs: tag
+    uses: ./.github/workflows/deploy.yml
+    with:
+      stack: app
+      stage: prod
+      ref: ${{ needs.tag.outputs.version }}
+    secrets: inherit
+
+  publish:
+    needs: [tag, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          gh release create "$VERSION" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$VERSION" \
+            --generate-notes \
+            --verify-tag

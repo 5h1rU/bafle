@@ -10,6 +10,7 @@ import * as Layer from "effect/Layer";
 import { DeezerMusicCatalog } from "./Deezer/DeezerMusicCatalog.ts";
 import { KeptRepliesKV } from "./Kept/KeptReplies.ts";
 import { PicturePlaceholdersKV } from "./Placeholder/PicturePlaceholders.ts";
+import { release } from "./Release.ts";
 import { AxiomTelemetry, RELAY_PATH, relayed } from "./Telemetry/AxiomTelemetry.ts";
 
 /**
@@ -43,7 +44,9 @@ const BafleLive = Layer.mergeAll(
 
 export default class BafleWorker extends Cloudflare.Worker<BafleWorker>()(
   "BafleWorker",
-  { main: import.meta.url },
+  // The version Cloudflare keeps of each upload is named after the release
+  // the deploy ships (`Release.ts`).
+  release.pipe(Effect.map((version) => ({ main: import.meta.url, version }))),
   Effect.gen(function* () {
     const listenerApi = yield* ListenerApi;
     return {
