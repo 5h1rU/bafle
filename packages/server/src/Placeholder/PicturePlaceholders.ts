@@ -165,7 +165,7 @@ export const PicturePlaceholdersKV = Layer.effect(
         Effect.flatMap((response) => response.arrayBuffer),
         Effect.flatMap((buffer) => smallPngOf(new Uint8Array(buffer), drawSmall)),
         Effect.flatMap(likenessOf),
-        Effect.map(Option.some),
+        Effect.asSome,
         // A picture the catalog would not hand over, Images would not draw
         // (its monthly allowance spent among that), or drawn in a kind of PNG
         // this does not read, is left without a likeness: drawn as it always

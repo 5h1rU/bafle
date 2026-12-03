@@ -238,7 +238,7 @@ export class RefreshSource extends Command.Service<RefreshSource>()("player/Refr
               onSome: (track) => PlayerProviderMessage.SucceededRefreshSource({ order, track }),
             }),
           ),
-          Effect.catch(() => Effect.succeed(PlayerProviderMessage.FailedRefreshSource({ order }))),
+          Effect.orElseSucceed(() => PlayerProviderMessage.FailedRefreshSource({ order })),
           Effect.timeoutOrElse({
             duration: REPLY_TIMEOUT,
             orElse: () => Effect.succeed(PlayerProviderMessage.FailedRefreshSource({ order })),

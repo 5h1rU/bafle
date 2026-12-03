@@ -1846,7 +1846,7 @@ export class AskAhead extends Command.Service<AskAhead>()("app/AskAhead", {
         return entry.get.pipe(
           Effect.flatMap((answer) => preparePictures(firstPicturesOf(answer))),
           Effect.as(AppMessage.CompletedAskAhead({ route, held: true })),
-          Effect.catch(() => Effect.succeed(AppMessage.CompletedAskAhead({ route, held: false }))),
+          Effect.orElseSucceed(() => AppMessage.CompletedAskAhead({ route, held: false })),
           Effect.withSpan(entry.name),
           Effect.provideContext(queries),
         );

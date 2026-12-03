@@ -422,7 +422,7 @@ export const DeezerMusicCatalog = MusicCatalog.toLayer(
             pictures: "Down",
           })),
         ),
-    };
+    } satisfies MusicCatalog["Service"];
 
     // NOTE: the likenesses are added to each reply as it leaves, and not to
     // what is kept: a list is kept for a while, and the likenesses worked

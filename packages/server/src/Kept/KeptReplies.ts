@@ -84,9 +84,9 @@ export const keptRepliesOver = (store: ReplyStore): KeptReplies["Service"] => ({
       const theirs: Effect.Effect<Kept<Reply> | undefined> = store.read(keeping.name).pipe(
         Effect.flatMap(
           Option.match({
-            onNone: () => Effect.succeed(undefined),
+            onNone: () => Effect.undefined,
             onSome: (text) =>
-              Schema.decodeUnknownEffect(written)(text).pipe(
+              Schema.decodeEffect(written)(text).pipe(
                 // A reply kept by a release that shaped it otherwise is no
                 // reply to this one: it is asked for again, and written over.
                 Effect.catch((error) =>
