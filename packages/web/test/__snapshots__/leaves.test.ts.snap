@@ -273,7 +273,7 @@ exports[`each leaf view is drawn as it is kept > a face's failure 1`] = `
       Home could not load.
     <p class="mt-1 text-muted text-sm">
       The music catalog is not answering right now.
-  <button class="bg-accent cursor-pointer focus-ring font-semibold hover:opacity-90 mt-4 px-4 py-2 rounded-full text-on-accent text-sm" tabindex="0" type="button">
+  <button class="bg-accent cursor-pointer focus-ring font-semibold hover:opacity-90 motion-reduce:active:brightness-90 motion-safe:active:duration-85 motion-safe:active:ease-[ease-out] motion-safe:active:scale-[0.97] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:transition-[scale] mt-4 px-4 py-2 rounded-full text-on-accent text-sm" tabindex="0" type="button">
     Try again"
 `;
 
@@ -478,7 +478,7 @@ exports[`each leaf view is drawn as it is kept > a page of one thing, Failed 1`]
           Album could not load.
         <p class="mt-2 text-muted text-pretty">
           Bafle could not be reached. Check your connection.
-      <button class="bg-accent cursor-pointer focus-ring font-semibold gap-2 h-11 hover:opacity-90 inline-flex items-center justify-center min-w-28 px-5 rounded-full text-on-accent text-sm touch-manipulation" tabindex="0" type="button">
+      <button class="bg-accent cursor-pointer focus-ring font-semibold gap-2 h-11 hover:opacity-90 inline-flex items-center justify-center min-w-28 motion-reduce:active:brightness-90 motion-safe:active:duration-85 motion-safe:active:ease-[ease-out] motion-safe:active:scale-[0.97] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:transition-[scale] px-5 rounded-full text-on-accent text-sm touch-manipulation" tabindex="0" type="button">
         <svg aria-hidden="true" class="size-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path d="M19 12a7 7 0 1 1-2.05-4.95" stroke-linecap="round" stroke-linejoin="round">
           <path d="M19 4.5V8h-3.5" stroke-linecap="round" stroke-linejoin="round">
@@ -566,7 +566,7 @@ exports[`each leaf view is drawn as it is kept > a page's failure 1`] = `
       Home could not load.
     <p class="mt-2 text-muted text-pretty">
       Bafle could not be reached. Check your connection.
-  <button class="bg-accent cursor-pointer focus-ring font-semibold gap-2 h-11 hover:opacity-90 inline-flex items-center justify-center min-w-28 px-5 rounded-full text-on-accent text-sm touch-manipulation" tabindex="0" type="button">
+  <button class="bg-accent cursor-pointer focus-ring font-semibold gap-2 h-11 hover:opacity-90 inline-flex items-center justify-center min-w-28 motion-reduce:active:brightness-90 motion-safe:active:duration-85 motion-safe:active:ease-[ease-out] motion-safe:active:scale-[0.97] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:transition-[scale] px-5 rounded-full text-on-accent text-sm touch-manipulation" tabindex="0" type="button">
     <svg aria-hidden="true" class="size-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
       <path d="M19 12a7 7 0 1 1-2.05-4.95" stroke-linecap="round" stroke-linejoin="round">
       <path d="M19 4.5V8h-3.5" stroke-linecap="round" stroke-linejoin="round">
@@ -731,7 +731,7 @@ exports[`each leaf view is drawn as it is kept > a section's page, Failed 1`] = 
           Home could not load.
         <p class="mt-2 text-muted text-pretty">
           Bafle could not be reached. Check your connection.
-      <button class="bg-accent cursor-pointer focus-ring font-semibold gap-2 h-11 hover:opacity-90 inline-flex items-center justify-center min-w-28 px-5 rounded-full text-on-accent text-sm touch-manipulation" tabindex="0" type="button">
+      <button class="bg-accent cursor-pointer focus-ring font-semibold gap-2 h-11 hover:opacity-90 inline-flex items-center justify-center min-w-28 motion-reduce:active:brightness-90 motion-safe:active:duration-85 motion-safe:active:ease-[ease-out] motion-safe:active:scale-[0.97] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:transition-[scale] px-5 rounded-full text-on-accent text-sm touch-manipulation" tabindex="0" type="button">
         <svg aria-hidden="true" class="size-4.5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
           <path d="M19 12a7 7 0 1 1-2.05-4.95" stroke-linecap="round" stroke-linejoin="round">
           <path d="M19 4.5V8h-3.5" stroke-linecap="round" stroke-linejoin="round">
@@ -925,7 +925,8 @@ exports[`each leaf view is drawn as it is kept > the notice, gone 1`] = `
 "<div class="absolute flex inset-x-3 justify-center md:inset-x-6 md:top-6 pointer-events-none top-[calc(env(safe-area-inset-top)+0.75rem)] z-30">
   <div aria-hidden="true" class="-translate-y-[calc(100%+1.5rem)] backdrop-blur-xl bg-panel/90 border border-line duration-300 ease-settle flex gap-2 items-center max-w-full motion-reduce:translate-y-0 opacity-0 pl-4 pointer-events-none pr-1.5 py-1.5 rounded-2xl shadow-lg text-sm transition-[translate,opacity]" data-stale-notice="gone" inert="">
     <p class="min-w-0 text-pretty" role="status">
-      You are offline. Showing what loaded earlier.
+      <span class="motion-safe:animate-words-come">
+        You are offline. Showing what loaded earlier.
     <span class="cursor-pointer focus-ring font-semibold hover:no-underline px-2 py-1.5 rounded-full shrink-0 text-accent text-sm underline underline-offset-2 whitespace-nowrap">
       Try again
     <span class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted">
@@ -938,7 +939,8 @@ exports[`each leaf view is drawn as it is kept > the notice, holding what loaded
 "<div class="absolute flex inset-x-3 justify-center md:inset-x-6 md:top-6 pointer-events-none top-[calc(env(safe-area-inset-top)+0.75rem)] z-30">
   <div aria-hidden="false" class="backdrop-blur-xl bg-panel/90 border border-line duration-300 ease-settle flex gap-2 items-center max-w-full opacity-100 pl-4 pointer-events-auto pr-1.5 py-1.5 rounded-2xl shadow-lg text-sm transition-[translate,opacity] translate-y-0" data-stale-notice="shown">
     <p class="min-w-0 text-pretty" role="status">
-      The music service Bafle uses isn't answering. Showing what loaded earlier.
+      <span class="motion-safe:animate-words-come">
+        The music service Bafle uses isn't answering. Showing what loaded earlier.
     <button class="cursor-pointer focus-ring font-semibold hover:no-underline px-2 py-1.5 rounded-full shrink-0 text-accent text-sm underline underline-offset-2 whitespace-nowrap" tabindex="0" type="button">
       Try again
     <button aria-label="Dismiss" class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted" tabindex="0" type="button">
@@ -951,7 +953,8 @@ exports[`each leaf view is drawn as it is kept > the notice, offline 1`] = `
 "<div class="absolute flex inset-x-3 justify-center md:inset-x-6 md:top-6 pointer-events-none top-[calc(env(safe-area-inset-top)+0.75rem)] z-30">
   <div aria-hidden="false" class="backdrop-blur-xl bg-panel/90 border border-line duration-300 ease-settle flex gap-2 items-center max-w-full opacity-100 pl-4 pointer-events-auto pr-1.5 py-1.5 rounded-2xl shadow-lg text-sm transition-[translate,opacity] translate-y-0" data-stale-notice="shown">
     <p class="min-w-0 text-pretty" role="status">
-      You are offline.
+      <span class="motion-safe:animate-words-come">
+        You are offline.
     <button aria-label="Dismiss" class="cursor-pointer flex focus-ring hover:bg-tile hover:text-ink items-center justify-center rounded-full shrink-0 size-8 text-muted" tabindex="0" type="button">
       <svg aria-hidden="true" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
         <path d="M6.5 6.5 17.5 17.5" stroke-linecap="round" stroke-linejoin="round">

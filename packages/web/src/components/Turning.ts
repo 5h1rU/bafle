@@ -70,7 +70,7 @@ const PLACE_CLASSES: Readonly<Record<TurningOf, Readonly<Record<TurnWay, string>
 
 /** The arrow. `turning-arrow` is what the style sheet takes away when there is no more its way. */
 const ARROW_CLASS =
-  "turning-arrow pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-canvas/88 text-ink shadow-[0_0_0_1px_var(--color-line),var(--island-shadow)] backdrop-blur-md transition-[background-color,scale] duration-150 hover:bg-canvas active:scale-92";
+  "turning-arrow pointer-events-auto grid size-8 cursor-pointer place-items-center rounded-full bg-canvas/88 text-ink shadow-[0_0_0_1px_var(--color-line),var(--island-shadow)] backdrop-blur-md transition-[background-color,scale] duration-150 hover:bg-canvas motion-safe:active:scale-96 motion-safe:active:duration-85 motion-safe:active:ease-[ease-out]";
 
 const WAY_DATA: Readonly<Record<TurnWay, string>> = { Back: "back", Onward: "onward" };
 

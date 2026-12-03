@@ -35,7 +35,7 @@ const QUEUE_NEXT_ID = "player-queue-next";
 // shape alone: no ground comes under them. One that is not to be pressed
 // does not answer.
 const STEP_CLASS =
-  "size-12 text-ink motion-safe:transition-[scale] motion-safe:duration-280 motion-safe:ease-(--ease-island-out) motion-safe:not-aria-disabled:active:scale-[0.86] motion-safe:not-aria-disabled:active:duration-85 motion-safe:not-aria-disabled:active:ease-[ease-out]";
+  "size-12 text-ink motion-safe:transition-[scale] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:not-aria-disabled:active:scale-[0.86] motion-safe:not-aria-disabled:active:duration-85 motion-safe:not-aria-disabled:active:ease-[ease-out]";
 const STEP_GLYPH_CLASS = "size-[2.3125rem]";
 
 // NOTE: the three stand further apart on a wider sheet, by a share of the

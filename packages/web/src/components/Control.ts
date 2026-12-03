@@ -103,10 +103,14 @@ export type PillLook = "Filled" | "Outlined" | "Words";
 /** How much room a pill takes: as tall as a finger is wide, with a mark before its words, or only as tall as its words need. */
 export type PillSize = "Tall" | "Short";
 
+// NOTE: a filled pill answers a press as the player's controls do: it gives a
+// little at once and comes back on the island's spring, and under reduced
+// motion it only darkens.
 const PILL_CLASS = "cursor-pointer rounded-full text-sm font-semibold";
 
 const PILL_LOOKS: Readonly<Record<PillLook, string>> = {
-  Filled: "bg-accent text-on-accent hover:opacity-90 focus-ring",
+  Filled:
+    "bg-accent text-on-accent hover:opacity-90 focus-ring motion-safe:transition-[scale] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:active:scale-[0.97] motion-safe:active:duration-85 motion-safe:active:ease-[ease-out] motion-reduce:active:brightness-90",
   Outlined: "border border-line text-ink hover:bg-panel focus-ring active:bg-tile",
   Words: "text-accent underline underline-offset-2 hover:no-underline focus-ring",
 };
@@ -154,7 +158,7 @@ export const Pill = <M>(
 export const FOLDING_LINE_CLASS = "@container/line";
 
 const FOLDING_PILL_CLASS =
-  "inline-flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-on-accent hover:opacity-90 focus-ring @md/line:w-auto @md/line:min-w-28 @md/line:px-5";
+  "inline-flex h-11 w-11 shrink-0 cursor-pointer touch-manipulation items-center justify-center gap-2 rounded-full bg-accent text-sm font-semibold text-on-accent hover:opacity-90 focus-ring motion-safe:transition-[scale] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:active:scale-[0.97] motion-safe:active:duration-85 motion-safe:active:ease-[ease-out] motion-reduce:active:brightness-90 @md/line:w-auto @md/line:min-w-28 @md/line:px-5";
 
 /**
  * A filled pill that is its mark alone where its line is short. `label` is

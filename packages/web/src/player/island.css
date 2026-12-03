@@ -69,7 +69,7 @@
 :root:active-view-transition-type(island-appears)::view-transition-group(island-shadow),
 :root:active-view-transition-type(island-appears)::view-transition-group(island-light) {
   animation:
-    var(--player-swap-duration) cubic-bezier(0.3, 0, 0.1, 1) both island-rises,
+    var(--player-swap-duration) var(--ease-player) both island-rises,
     calc(var(--player-swap-duration) * 0.6) ease-out both island-grows-clear;
 }
 

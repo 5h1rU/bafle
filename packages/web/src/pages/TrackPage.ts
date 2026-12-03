@@ -175,7 +175,9 @@ const QueueControl = (
       // phone pushed it off the line. What was done is said in words to
       // assistive technology (`Said`, below).
       .children(
-        queued === place ? CheckIcon(h, "size-5 text-accent") : look.icon(h, "size-5 text-muted"),
+        queued === place
+          ? CheckIcon(h, "size-5 text-accent motion-safe:animate-tick-comes keyboard:animate-none")
+          : look.icon(h, "size-5 text-muted"),
         look.label,
       )
   );

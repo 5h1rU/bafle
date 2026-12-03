@@ -14,7 +14,7 @@
 ::view-transition-group(.island-cover) {
   z-index: 2;
   animation-duration: var(--player-swap-duration);
-  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  animation-timing-function: var(--ease-player);
 }
 
 /* The cover is a disc on the island, the whole head of the sheet in the
@@ -152,12 +152,12 @@
    head of the sheet. */
 :root:active-view-transition-type(player-opens)::view-transition-image-pair(.island-cover) {
   overflow: clip;
-  animation: var(--player-swap-duration) cubic-bezier(0.3, 0, 0.1, 1) both cover-squares;
+  animation: var(--player-swap-duration) var(--ease-player) both cover-squares;
 }
 
 :root:active-view-transition-type(player-closes)::view-transition-image-pair(.island-cover) {
   overflow: clip;
-  animation: var(--player-swap-duration) cubic-bezier(0.3, 0, 0.1, 1) both cover-rounds;
+  animation: var(--player-swap-duration) var(--ease-player) both cover-rounds;
 }
 
 @keyframes cover-squares {
@@ -190,7 +190,7 @@
 }
 
 :root:active-view-transition-type(player-face-closes)::view-transition-image-pair(.island-cover) {
-  animation: var(--player-swap-duration) cubic-bezier(0.3, 0, 0.1, 1) both thumbnail-rounds;
+  animation: var(--player-swap-duration) var(--ease-player) both thumbnail-rounds;
 }
 
 @keyframes thumbnail-goes-to-island {
@@ -223,7 +223,7 @@
 }
 
 :root:active-view-transition-type(player-face-opens)::view-transition-image-pair(.island-cover) {
-  animation: var(--player-swap-duration) cubic-bezier(0.3, 0, 0.1, 1) both thumbnail-squares;
+  animation: var(--player-swap-duration) var(--ease-player) both thumbnail-squares;
 }
 
 @keyframes thumbnail-comes-from-island {
@@ -272,7 +272,7 @@
 ::view-transition-group(player-deck) {
   z-index: 2;
   animation-duration: 280ms;
-  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  animation-timing-function: var(--ease-player);
 }
 
 ::view-transition-old(player-deck),
@@ -359,12 +359,12 @@
 
 :root:active-view-transition-type(player-queue-opens)::view-transition-image-pair(.island-cover) {
   overflow: clip;
-  animation: var(--player-swap-duration) cubic-bezier(0.3, 0, 0.1, 1) both cover-to-thumbnail;
+  animation: var(--player-swap-duration) var(--ease-player) both cover-to-thumbnail;
 }
 
 :root:active-view-transition-type(player-queue-closes)::view-transition-image-pair(.island-cover) {
   overflow: clip;
-  animation: var(--player-swap-duration) cubic-bezier(0.3, 0, 0.1, 1) both thumbnail-to-cover;
+  animation: var(--player-swap-duration) var(--ease-player) both thumbnail-to-cover;
 }
 
 @keyframes cover-to-thumbnail {
@@ -407,7 +407,7 @@
 :root:active-view-transition-type(queue-column-closes)::view-transition-group(island-shadow),
 :root:active-view-transition-type(queue-column-closes)::view-transition-group(island-light) {
   animation-duration: var(--player-swap-duration);
-  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  animation-timing-function: var(--ease-player);
 }
 
 ::view-transition-old(queue-column) {
@@ -419,12 +419,12 @@
 }
 
 ::view-transition-new(queue-column):only-child {
-  animation: 300ms cubic-bezier(0.3, 0, 0.1, 1) both queue-column-comes;
+  animation: 300ms var(--ease-player) both queue-column-comes;
 }
 
 ::view-transition-old(queue-column):only-child {
   display: block;
-  animation: 220ms cubic-bezier(0.4, 0, 1, 1) both queue-column-goes;
+  animation: 220ms var(--ease-leave) both queue-column-goes;
 }
 
 @keyframes queue-column-comes {
@@ -464,7 +464,7 @@
   z-index: 1;
   clip-path: inset(-0.5rem round 2rem);
   animation-duration: var(--player-swap-duration);
-  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  animation-timing-function: var(--ease-player);
 }
 
 /* Turning to its queue the sheet does not move, and is not cut: the cut is

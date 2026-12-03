@@ -46,7 +46,15 @@ const Move = UiSchema.TaggedEnum({
 });
 type Move = typeof Move.Type;
 
-export const QueueReorderModel = Schema.Struct({ move: Schema.NullOr(Move) });
+/**
+ * What is being moved, and the item last put down by the pointer, which is
+ * seen to settle in its new place (`data-landed`). One moved with the keys
+ * is not: nothing the keys do is seen to move.
+ */
+export const QueueReorderModel = Schema.Struct({
+  move: Schema.NullOr(Move),
+  landed: Schema.NullOr(Schema.String),
+});
 export type QueueReorderModel = typeof QueueReorderModel.Type;
 
 // MESSAGES
@@ -241,9 +249,9 @@ type Update = Component.Update<
 const Handle = Html.ref("QueueReorderHandle", "button");
 
 /** The item being moved is put down: nothing is said of one that is where it was. */
-const putDown = ($: Update, id: string, to: number) => {
+const putDown = ($: Update, id: string, to: number, landed: string | null = null) => {
   const from = $.props.items.indexOf(id);
-  const settled = $.evolve({ move: null });
+  const settled = $.evolve({ move: null, landed });
   const place = Math.min(to, $.props.items.length - 1);
   return from === -1 || place === from
     ? settled
@@ -328,12 +336,13 @@ export const QueueReorder = Html.component({
   events: QueueReorderEvents,
   restore: false,
 }).make({
-  init: () => ({ move: null }),
+  init: () => ({ move: null, landed: null }),
   update: {
     Carried: ($, carried) =>
       $.props.items.includes(carried.id)
         ? $.evolve({
             move: Move.Carried({ id: carried.id, y: carried.y, before: carried.before }),
+            landed: null,
           })
         : $.model,
     PutDown: ($) => {
@@ -342,7 +351,7 @@ export const QueueReorder = Html.component({
       if (move.before === null) return $.evolve({ move: null });
       // The item itself is among those the place is counted by.
       const from = $.props.items.indexOf(move.id);
-      return putDown($, move.id, move.before > from ? move.before - 1 : move.before);
+      return putDown($, move.id, move.before > from ? move.before - 1 : move.before, move.id);
     },
     GaveUp: ($) => ($.model.move?._tag === "Carried" ? $.evolve({ move: null }) : $.model),
     ActivatedHandle: ($, { id }) => {
@@ -382,6 +391,7 @@ export const QueueReorder = Html.component({
       item: p.part((b, id: string) =>
         b.attrs({
           "data-moved": move?.id === id ? "" : undefined,
+          "data-landed": move === null && model.landed === id ? "" : undefined,
           "data-put":
             before !== null && items[before] === id
               ? "before"

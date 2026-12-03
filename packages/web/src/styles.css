@@ -194,6 +194,12 @@
 
   /* A piece that comes to rest: fast at first, and a long while settling. */
   --ease-settle: cubic-bezier(0.23, 1, 0.32, 1);
+  /* What the player is carried by from one shape to another: the cover to
+     the sheet and back, the island rising into its place. */
+  --ease-player: cubic-bezier(0.3, 0, 0.1, 1);
+  /* A piece that leaves while another takes the eye: slow to start, gone
+     fast. */
+  --ease-leave: cubic-bezier(0.4, 0, 1, 1);
 
   /* What breathes while something is on its way: a destination's icon, the
      magnifier of Search's field. It draws in and comes back, as a pressed
@@ -257,6 +263,38 @@
   @keyframes failure-comes {
     from {
       opacity: 0;
+    }
+  }
+
+  /* What the notice says, said anew while it stands: the words grow clear
+     where the earlier ones were, so the change is seen to happen. */
+  --animate-words-come: words-come 200ms ease-out both;
+
+  @keyframes words-come {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* A song put down in the queue: it settles in its new place from the dim
+     it was carried in, a little larger, as a thing set down. */
+  --animate-row-lands: row-lands 260ms var(--ease-settle) both;
+
+  @keyframes row-lands {
+    from {
+      opacity: 0.35;
+      scale: 1.02;
+    }
+  }
+
+  /* The tick that says a track was queued: it grows into the place of the
+     mark it stands in for, quickly, since it answers a press. */
+  --animate-tick-comes: tick-comes 180ms var(--ease-settle) both;
+
+  @keyframes tick-comes {
+    from {
+      opacity: 0;
+      scale: 0.5;
     }
   }
 

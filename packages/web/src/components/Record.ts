@@ -69,11 +69,13 @@ export const recordStateOf = (state: TileState): RecordState =>
 // breaks only once it is out (`--record-breaks-after`, which the sleeve
 // reads too, for its knock). Under a pointer it is there at once, so that
 // wait is dropped while the pointer is over it (`delay-0`) and kept on the
-// way back in.
+// way back in. What a pointer does is answered sooner than what a choice
+// does: under the pointer the record and the sleeve move in 240ms, and the
+// record coming out for a page on its way takes its 420.
 const RECORD_CLASSES: Readonly<Record<SleeveKind, Readonly<Record<RecordState, string>>>> = {
   Tile: {
     Behind:
-      "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle inset-[4%] opacity-0 motion-safe:delay-[0s,420ms] group-hover/tile:translate-x-[13%] group-hover/tile:opacity-100 motion-safe:group-hover/tile:delay-0 group-active/tile:translate-x-[8%]",
+      "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle inset-[4%] opacity-0 motion-safe:delay-[0s,420ms] group-hover/tile:translate-x-[13%] group-hover/tile:opacity-100 motion-safe:group-hover/tile:delay-0 motion-safe:group-hover/tile:duration-[240ms,0s] group-active/tile:translate-x-[8%]",
     Turning:
       "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle inset-[4%] translate-x-[34%] opacity-100",
     Broken:
@@ -81,7 +83,7 @@ const RECORD_CLASSES: Readonly<Record<SleeveKind, Readonly<Record<RecordState, s
   },
   Card: {
     Behind:
-      "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle top-1/2 right-0 aspect-square h-[min(84%,9rem)] -translate-y-1/2 opacity-0 motion-safe:delay-[0s,420ms] group-hover/tile:translate-x-2.5 group-hover/tile:opacity-100 motion-safe:group-hover/tile:delay-0 group-active/tile:translate-x-1",
+      "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle top-1/2 right-0 aspect-square h-[min(84%,9rem)] -translate-y-1/2 opacity-0 motion-safe:delay-[0s,420ms] group-hover/tile:translate-x-2.5 group-hover/tile:opacity-100 motion-safe:group-hover/tile:delay-0 motion-safe:group-hover/tile:duration-[240ms,0s] group-active/tile:translate-x-1",
     Turning:
       "absolute motion-safe:transition-[translate,opacity] motion-safe:duration-[420ms,0s] motion-safe:ease-settle top-1/2 right-0 aspect-square h-[min(84%,9rem)] translate-x-4 -translate-y-1/2 opacity-100",
     Broken:
@@ -189,7 +191,7 @@ export const SLEEVE_CLASSES: Readonly<
 > = {
   Tile: {
     Behind:
-      "catalog-art relative record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle group-hover/tile:scale-102 group-active/tile:scale-100",
+      "catalog-art relative record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle group-hover/tile:scale-102 motion-safe:group-hover/tile:duration-240 group-active/tile:scale-100",
     Turning:
       "catalog-art relative record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle -translate-x-[6%]",
     Broken:

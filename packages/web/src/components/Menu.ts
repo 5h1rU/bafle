@@ -26,9 +26,14 @@ export const MENU_POSITIONER_CLASS = "border-0 bg-transparent p-0 overflow-visib
 // NOTE: a menu's words are drawn with the system's own smoothing, which only a
 // Mac heeds. The kit's menu is written inside the row that opens it and would
 // take the shell's (`antialiased`), so it says the system's itself.
-/** A menu: a card that grows out of the corner nearest the control that opened it. */
+/**
+ * A menu: a card that grows out of the control that opened it, from the point
+ * the kit works out wherever it placed the menu (`--transform-origin`). Under
+ * reduced motion it only fades, and opened or closed from the keys it is there
+ * and gone at once.
+ */
 export const MENU_CLASS =
-  "subpixel-antialiased min-w-60 origin-top-right data-[side=top]:origin-bottom-right overflow-hidden rounded-2xl bg-canvas text-ink shadow-menu ring-1 ring-line outline-none transition-[scale,opacity] duration-150 ease-out data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 motion-reduce:transition-none";
+  "subpixel-antialiased min-w-60 origin-(--transform-origin) overflow-hidden rounded-2xl bg-canvas text-ink shadow-menu ring-1 ring-line outline-none transition-[scale,opacity] duration-150 ease-out motion-safe:data-starting-style:scale-95 data-starting-style:opacity-0 motion-safe:data-ending-style:scale-95 data-ending-style:opacity-0 keyboard:transition-none!";
 
 export const MENU_ITEM_CLASS =
   "flex cursor-pointer items-center justify-between gap-8 border-line px-4 py-3 select-none not-first:border-t data-highlighted:bg-panel active:bg-tile";

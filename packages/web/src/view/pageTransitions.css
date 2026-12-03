@@ -37,11 +37,11 @@
    listener went is told by the navigation, whose mark travels to the item
    they chose (`dock-mark`, below). */
 :root:active-view-transition-type(switch-section)::view-transition-old(root) {
-  animation: 130ms cubic-bezier(0.4, 0, 1, 1) both page-gives-way;
+  animation: 130ms var(--ease-leave) both page-gives-way;
 }
 
 :root:active-view-transition-type(switch-section)::view-transition-new(root) {
-  animation: 300ms cubic-bezier(0.23, 1, 0.32, 1) 80ms both section-comes;
+  animation: 300ms var(--ease-settle) 80ms both section-comes;
 }
 
 @keyframes page-gives-way {
@@ -146,7 +146,7 @@
    that moves, so it is given a little longer than the fade around it. */
 ::view-transition-group(.track-cover) {
   animation-duration: 250ms;
-  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  animation-timing-function: var(--ease-settle);
 }
 
 /* A shelf tile and its detail portrait share one box as they change size. */
@@ -155,7 +155,7 @@
 ::view-transition-group(.playlist-picture) {
   z-index: 1;
   animation-duration: 250ms;
-  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  animation-timing-function: var(--ease-settle);
 }
 
 ::view-transition-old(.album-cover),

@@ -666,7 +666,7 @@ export const MoreContent = <M>(h: Html.H<M>, says: RowSays, isMenuOpen: boolean)
     return SpinnerIcon(h, "size-5 animate-spin motion-reduce:animate-pulse");
   }
   if (Option.isSome(says.maybeQueued)) {
-    return CheckIcon(h, "size-5 text-accent");
+    return CheckIcon(h, "size-5 text-accent motion-safe:animate-tick-comes keyboard:animate-none");
   }
   return hasSomethingAmiss(says.pages) ? AlertIcon(h, "size-5 text-danger") : MoreIcon(h, "size-5");
 };

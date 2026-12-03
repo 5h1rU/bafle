@@ -106,7 +106,15 @@ export const Notice = <M>(
         h.p
           .attr("role", "status")
           .class("min-w-0 text-pretty")
-          .children(notice.holdsEarlier ? words.notice.withEarlier(reasonSaid) : reasonSaid),
+          .children(
+            // NOTE: keyed by what it says, so that words said anew while the
+            // notice stands grow clear in place of the earlier ones. The
+            // paragraph is the live region and stays.
+            h.span
+              .key(`${notice.reason}-${notice.holdsEarlier}`)
+              .class("motion-safe:animate-words-come")
+              .children(notice.holdsEarlier ? words.notice.withEarlier(reasonSaid) : reasonSaid),
+          ),
         notice.isShown
           ? Controls(h, words, notice, options.onTryAgain, options.onDismiss)
           : ControlsGone(h, words, notice),

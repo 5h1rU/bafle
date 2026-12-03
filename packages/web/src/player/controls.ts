@@ -71,7 +71,11 @@ const CONTROL_CLASS =
 
 // THE MAIN CONTROL
 
-/** A glyph arrives by growing into place: small, quick, and still under reduced motion. */
+/**
+ * A glyph arrives by growing into place: small, quick, and still under reduced
+ * motion. Only another mark arrives: a pause that was a wish and is now heard
+ * is the same mark, kept, and only grows clear.
+ */
 const GLYPH_CLASS =
   "flex transition-[opacity,scale] duration-150 ease-out starting:scale-50 starting:opacity-0 motion-reduce:transition-none keyboard:transition-none! [button:focus-visible_&]:transition-none";
 
@@ -168,7 +172,7 @@ const MAIN_CONTROL_LOOKS: Readonly<
     rim: "[--rim:3.5px]",
   },
   OnSheet: {
-    disc: "size-[5.25rem] cursor-pointer bg-island-control text-on-island-control hover:brightness-110 motion-safe:transition-[scale] motion-safe:duration-280 motion-safe:ease-(--ease-island-out) motion-safe:active:scale-[0.935] motion-safe:active:duration-85 motion-safe:active:ease-[ease-out]",
+    disc: "size-[5.25rem] cursor-pointer bg-island-control text-on-island-control hover:brightness-110 motion-safe:transition-[scale] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:active:scale-[0.935] motion-safe:active:duration-85 motion-safe:active:ease-[ease-out]",
     glyph: "size-[2.625rem]",
     stopped: "ring-2 ring-island-light ring-offset-2 ring-offset-canvas",
     rim: "[--rim:5px]",
@@ -204,7 +208,7 @@ export const MainControl = <M>(
     .class(CONTROL_CLASS, look.disc, playback._tag === "Stopped" ? look.stopped : undefined)
     .children(
       h.span
-        .key(glyph)
+        .key(GLYPHS[glyph].icon === PauseIcon ? "pause" : glyph)
         .attr("data-glyph", glyph)
         .class(
           GLYPH_CLASS,
@@ -250,7 +254,10 @@ const PULL: ReadonlyArray<
  * Model's: the player re-draws the control as the sound goes on, which would
  * take away a class that was written on it half way, and an animation of the
  * element's own is not touched by that. A step that is not to be pressed does
- * not pull, and neither does a listener who asked for less motion.
+ * not pull, and neither does a listener who asked for less motion, nor a press
+ * of the keys (a click with no count of its own, `detail` 0), since nothing the
+ * keys do is seen to move. A press while the glyph is still pulled lets that
+ * pull go on: begun again, it was seen to snap back to its start.
  */
 export const PullOnPress = Mount.make(
   "PullOnPress",
@@ -258,10 +265,13 @@ export const PullOnPress = Mount.make(
   (button: HTMLElement, first) =>
     Effect.acquireRelease(
       Effect.sync(() => {
-        const pull = (): void => {
+        let pulling: Animation | undefined;
+        const pull = (event: MouseEvent): void => {
           const glyph = button.firstElementChild;
           if (
             glyph === null ||
+            event.detail === 0 ||
+            pulling?.playState === "running" ||
             button.getAttribute("aria-disabled") === "true" ||
             matchMedia("(prefers-reduced-motion: reduce)").matches
           ) {
@@ -269,7 +279,7 @@ export const PullOnPress = Mount.make(
           }
           const direction = PULLS[first.way];
           const width = glyph.getBoundingClientRect().width;
-          glyph.animate(
+          pulling = glyph.animate(
             PULL.map(({ at, push, stretch, easing }) => ({
               offset: at,
               translate: `${direction * push * width}px`,

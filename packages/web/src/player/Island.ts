@@ -120,9 +120,9 @@ const BOX_CLASSES: Readonly<Record<Screen, string>> = {
  */
 const SURFACE_CLASSES: Readonly<Record<Screen, string>> = {
   Compact:
-    "relative isolate flex w-full items-center motion-safe:transition-[scale] motion-safe:duration-[280ms] motion-safe:ease-(--ease-island-out) motion-safe:data-pressed:scale-[1.025_1.055] motion-safe:data-pressed:duration-[85ms] motion-safe:data-pressed:ease-[ease-out] keyboard:transition-none! h-full",
+    "relative isolate flex w-full items-center motion-safe:transition-[scale] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:data-pressed:scale-[1.025_1.055] motion-safe:data-pressed:duration-[85ms] motion-safe:data-pressed:ease-[ease-out] keyboard:transition-none! h-full",
   Desktop:
-    "relative isolate flex w-full items-center motion-safe:transition-[scale] motion-safe:duration-[280ms] motion-safe:ease-(--ease-island-out) motion-safe:data-pressed:scale-[1.025_1.055] motion-safe:data-pressed:duration-[85ms] motion-safe:data-pressed:ease-[ease-out] keyboard:transition-none! h-11",
+    "relative isolate flex w-full items-center motion-safe:transition-[scale] motion-safe:duration-(--dock-out) motion-safe:ease-(--ease-island-out) motion-safe:data-pressed:scale-[1.025_1.055] motion-safe:data-pressed:duration-[85ms] motion-safe:data-pressed:ease-[ease-out] keyboard:transition-none! h-11",
 };
 
 /** The island's words where they are no link: laid out as the link lays them out. */

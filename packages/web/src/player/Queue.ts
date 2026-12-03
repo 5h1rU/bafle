@@ -93,13 +93,14 @@ type Reorder = Component.Headless.Parts<typeof QueueReorder>;
 
 // A song is taken up by its handle and carried: the row it came from grows
 // dim, the song is drawn at the height of the finger that carries it, and a
-// line shows where it would be put down.
+// line shows where it would be put down. Put down, it is seen to settle in
+// its new place, from the dim it was carried in.
 //
 // NOTE: the line is drawn in the row's own box, over its top or under its
 // foot, and takes no room: rows that moved to show the place would move what
 // the place is measured by.
 const MOVE_CLASS =
-  "data-moved:*:opacity-35 data-[put=before]:inset-shadow-[0_2px_0_var(--color-accent)] data-[put=after]:inset-shadow-[0_-2px_0_var(--color-accent)]";
+  "data-moved:*:opacity-35 motion-safe:data-landed:*:animate-row-lands data-[put=before]:inset-shadow-[0_2px_0_var(--color-accent)] data-[put=after]:inset-shadow-[0_-2px_0_var(--color-accent)]";
 
 /**
  * The handle a song is taken up by, at the end of its row: three bars on the

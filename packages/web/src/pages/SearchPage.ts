@@ -334,7 +334,7 @@ const Field = (
 // with their name in white over its foot, under the veil an album's head
 // has. It is a sleeve, which moves a little aside while its record is out.
 const CARD_SLEEVE_CLASSES: Readonly<Record<RecordState, string>> = {
-  Behind: `relative isolate grid min-h-41.5 min-w-0 flex-1 content-end overflow-hidden rounded-[inherit] bg-night p-5.5 text-on-night aspect-11/4 after:-z-1 search-wide:min-h-48.75 ${VEIL_CLASS} record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle group-hover/tile:scale-101 group-active/tile:scale-100`,
+  Behind: `relative isolate grid min-h-41.5 min-w-0 flex-1 content-end overflow-hidden rounded-[inherit] bg-night p-5.5 text-on-night aspect-11/4 after:-z-1 search-wide:min-h-48.75 ${VEIL_CLASS} record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle group-hover/tile:scale-101 motion-safe:group-hover/tile:duration-240 group-active/tile:scale-100`,
   Turning: `relative isolate grid min-h-41.5 min-w-0 flex-1 content-end overflow-hidden rounded-[inherit] bg-night p-5.5 text-on-night aspect-11/4 after:-z-1 search-wide:min-h-48.75 ${VEIL_CLASS} record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle -translate-x-3.5`,
   Broken: `relative isolate grid min-h-41.5 min-w-0 flex-1 content-end overflow-hidden rounded-[inherit] bg-night p-5.5 text-on-night aspect-11/4 after:-z-1 search-wide:min-h-48.75 ${VEIL_CLASS} record-sleeve motion-safe:transition-transform motion-safe:duration-420 motion-safe:ease-settle -translate-x-3.5`,
 };
