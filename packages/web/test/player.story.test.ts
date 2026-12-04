@@ -574,6 +574,14 @@ describe("the queue", () => {
     expect(restarted.asked).toEqual([["player/SeekPlayback", { order: 2, positionSeconds: 0 }]]);
   });
 
+  test("Previous to a track queued again since it played takes it out of those to come", () => {
+    const queuedAgain = after(soundingMiddle, Message.RequestedEnqueue({ track, place: "Next" }));
+    expect(ids(session(queuedAgain).later)).toEqual([track.id, thirdTrack.id]);
+    const back = after(queuedAgain, Message.RequestedPrevious());
+    expect(session(back).current.id).toBe(track.id);
+    expect(ids(session(back).later)).toEqual([explicitTrack.id, thirdTrack.id]);
+  });
+
   test("Previous on the first track: back to its start, nowhere before it has sounded, over once stopped", () => {
     expect(told(sounding, Message.RequestedPrevious()).asked).toEqual([
       ["player/SeekPlayback", { order: 2, positionSeconds: 0 }],

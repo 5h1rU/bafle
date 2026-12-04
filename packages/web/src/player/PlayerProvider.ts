@@ -492,20 +492,30 @@ const restart = (session: Session): Step => {
   return Option.isSome(session.maybeDurationSeconds) ? seekTo(session, 0) : unchanged;
 };
 
+/**
+ * Back to the track before, in the first seconds of this one. The track
+ * left becomes the first of those to come, and the one gone back to is
+ * taken out of them: it may have been queued again since it played, and a
+ * queue holds a track once among those to come and never the current one.
+ */
 const previous = (session: Session, cue: Cue): Step =>
   Array.match(session.earlier, {
     onEmpty: () => restart(session),
-    onNonEmpty: (earlier) =>
-      session.positionSeconds > RESTART_AFTER_SECONDS
-        ? restart(session)
-        : startTrack(
-            changed(session, {
-              earlier: Array.initNonEmpty(earlier),
-              current: Array.lastNonEmpty(earlier),
-              later: [session.current, ...session.later],
-            }),
-            cue,
-          ),
+    onNonEmpty: (earlier) => {
+      if (session.positionSeconds > RESTART_AFTER_SECONDS) return restart(session);
+      const back = Array.lastNonEmpty(earlier);
+      return startTrack(
+        changed(session, {
+          earlier: Array.initNonEmpty(earlier),
+          current: back,
+          later: [
+            session.current,
+            ...session.later.filter(({ id }) => id !== back.id && id !== session.current.id),
+          ],
+        }),
+        cue,
+      );
+    },
   });
 
 /** A song of the queue chosen: those before it are behind it now, where Previous leads. */
