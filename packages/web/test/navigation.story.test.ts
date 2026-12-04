@@ -16,7 +16,7 @@ import {
   station,
   track,
 } from "./catalogFixtures.ts";
-import { BACK, PATCH_SEARCH, Shell, refusals, shownAt } from "./shell.ts";
+import { BACK, GO_BACK_TO, PATCH_SEARCH, Shell, refusals, shownAt } from "./shell.ts";
 
 // THE NAVIGATION, AS STORIES
 
@@ -904,6 +904,55 @@ describe("the pages behind the one on screen", () => {
     expect(shell.model).toMatchObject({ trail: [genres, newMusic], ahead: [] });
   });
 
+  describe("loaded again in the middle of a history that says what is round its entry", () => {
+    const loaded = (): Shell =>
+      new Shell(newMusic, { at: 2, trail: [home, albumPage()], ahead: [genres] }).answer(newMusic);
+
+    test("the app starts knowing the pages behind and ahead", () => {
+      expect(loaded().model).toMatchObject({ at: 2, trail: [home, albumPage()], ahead: [genres] });
+    });
+
+    test("a move back or forward is to a page it knows, and what is round that one is known too", () => {
+      const back = loaded().move(-1, albumPage());
+      expect(back.model.awaiting).toMatchObject({ _tag: "Arrival", entrance: "Returning" });
+      expect(back.model).toMatchObject({ trail: [home], ahead: [newMusic, genres] });
+
+      const on = loaded().move(1, genres);
+      expect(on.model.awaiting).toMatchObject({ _tag: "Arrival", entrance: "Advancing" });
+      expect(on.model).toMatchObject({ trail: [home, albumPage(), newMusic], ahead: [] });
+
+      // Over two entries at once, which was a gap before.
+      expect(loaded().move(-2, home).model).toMatchObject({
+        trail: [],
+        ahead: [albumPage(), newMusic, genres],
+      });
+    });
+
+    test("a link takes the place of what was ahead, and the page left is behind with the rest", () => {
+      const shell = loaded().open(radio);
+      expect(shell.model).toMatchObject({
+        at: 3,
+        trail: [home, albumPage(), newMusic],
+        ahead: [],
+      });
+    });
+
+    test("the expanded player closes onto the page behind it, and not onto Home", () => {
+      for (const message of [
+        AppMessage.RequestedClosePlayer({ reason: "CloseControl" }),
+        AppMessage.RequestedClosePlayer({ reason: "Escape" }),
+        AppMessage.LeftPlayerSheet(),
+      ]) {
+        const shell = new Shell(trackPage(), { at: 1, trail: [newMusic], ahead: [] })
+          .answer(trackPage())
+          .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+        shell.tell(message);
+        expect(shell.names).toContain(BACK);
+        expect(shell.pushed).toEqual([]);
+      }
+    });
+  });
+
   test("past what is known, off it, or with no position, an entry makes the app forget them", () => {
     const known = () => onNew().open(trackPage()).url(newMusic);
     for (const shell of [
@@ -998,6 +1047,25 @@ describe("the pages behind the one on screen", () => {
       expect(shell.model.route).toEqual(newMusic);
       expect(shell.model.trail).toEqual([home]);
       expect(shell.focused).toEqual([rowOf("new-page", track.id)]);
+    });
+
+    test("closed by the app, the player goes to the page behind in one move, over the entry of its own page", () => {
+      for (const message of [
+        AppMessage.RequestedClosePlayer({ reason: "CloseControl" }),
+        AppMessage.RequestedClosePlayer({ reason: "Escape" }),
+        AppMessage.LeftPlayerSheet(),
+      ]) {
+        const shell = overItself();
+        const { at } = shell.model;
+        shell.tell(message);
+        expect(shell.argsOf(GO_BACK_TO)).toEqual([{ at: at - 2 }]);
+        expect(shell.names).not.toContain(BACK);
+        shell.move(-2, newMusic);
+        expect(shell.given.map(({ name }) => name)).not.toContain(GO_BACK_TO);
+        expect(shell.model.route).toEqual(newMusic);
+        expect(shell.model).toMatchObject({ trail: [home], ahead: [trackPage(), trackPage()] });
+        expect(shell.focused).toEqual([rowOf("new-page", track.id)]);
+      }
     });
 
     test("with nothing known behind it but itself, the player closes onto Home, and never out of the app", () => {

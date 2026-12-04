@@ -100,7 +100,7 @@ import {
   searchFieldDrags,
   wentDown,
 } from "./services/DocumentGestures.ts";
-import { FIRST_POSITION, type Landing, landings } from "./services/HistoryMoves.ts";
+import { FIRST_POSITION, HistoryMoves, type Landing, landings } from "./services/HistoryMoves.ts";
 import { Preferences } from "./services/Preferences.ts";
 import { CANVAS_ATTRIBUTE, DEFAULT_THEME, Theme, paintTheme } from "./theme/themes.ts";
 import { NAVIGATION_ID, SEARCH_FIELD_ID, SKIP_ID, pageIdOf } from "./view/documentIds.ts";
@@ -201,6 +201,13 @@ const AppProps = Schema.Struct({
   route: AppRoute,
   /** The position of the browser's entry: past the first, when the app is loaded again. */
   initialPosition: Schema.optionalKey(Schema.Number),
+  /**
+   * The pages of the entries right behind that one and right ahead of it,
+   * where the history can say (`around` in `services/HistoryMoves.ts`): the
+   * app loaded again in the middle of a history starts knowing them.
+   */
+  initialTrail: Schema.optionalKey(Schema.Array(AppRoute)),
+  initialAhead: Schema.optionalKey(Schema.Array(AppRoute)),
   initialLanguage: Schema.optionalKey(Language),
   initialTheme: Schema.optionalKey(Theme),
 });
@@ -457,6 +464,21 @@ const behindPlayer = (model: AppModel): AppRoute | undefined =>
   model.trail.findLast((route) => !isPlayersPage(model, route));
 
 /**
+ * The move through the history that closes the expanded player onto the page
+ * it is over, when the app knows of one: one move, to that page's own entry.
+ * It is the entry right behind, but for when entries of the player's own
+ * page stand between (`moveInPlace`), which are passed over in the same move.
+ */
+// NOTE: a move to each entry in turn landed on the player's own page first,
+// which had nothing to show, and went on from there once that was answered.
+const backFromPlayer = (model: AppModel): AppCommand | undefined => {
+  const behind = model.trail.findLastIndex((route) => !isPlayersPage(model, route));
+  if (behind === -1) return undefined;
+  const entries = model.trail.length - behind;
+  return entries === 1 ? wentBack() : GoBackTo.make({ at: model.at - entries });
+};
+
+/**
  * Whether the expanded player's sheet is short of whole: on its way off the
  * screen under the listener's finger, or already off it. What is behind the
  * sheet is drawn only then. With the sheet whole nothing of it could be seen,
@@ -543,6 +565,7 @@ type AppCommand =
   | ReturnType<typeof pushed>
   | ReturnType<typeof replaced>
   | ReturnType<typeof wentBack>
+  | ReturnType<typeof GoBackTo.make>
   | ReturnType<typeof patchedSearch>;
 
 /** What an update comes to: the Model it leaves, and the Commands it gives, in order. */
@@ -1156,9 +1179,8 @@ const showArriving =
  */
 const closePlayer: Step = (model) => {
   if (model.awaiting._tag === "Arrival") return showArriving(model.awaiting)(model);
-  return behindPlayer(model) === undefined
-    ? follow(AppRoute.Home())(model)
-    : giving(model, wentBack());
+  const back = backFromPlayer(model);
+  return back === undefined ? follow(AppRoute.Home())(model) : giving(model, back);
 };
 
 /**
@@ -1208,7 +1230,8 @@ const land =
  */
 const leavePlayer: Step = (model) => {
   if (model.awaiting._tag === "Arrival") return showArriving(model.awaiting)(model);
-  if (behindPlayer(model) !== undefined) return giving(model, wentBack());
+  const back = backFromPlayer(model);
+  if (back !== undefined) return giving(model, back);
   const home = AppRoute.Home();
   return combine(abandon(model), [
     commit(home, urlPlaceOf(model)),
@@ -2020,6 +2043,26 @@ export const PaintSystemBar = Command.make("PaintSystemBar", {}, () =>
     });
   }).pipe(Effect.as(Component.noop)),
 );
+
+// THE HISTORY
+
+/**
+ * Back through the browser's history to the entry at a position, over the
+ * entries between in one move (`goTo` in `services/HistoryMoves.ts`). Where
+ * it lands is told as any move is (`Landed`).
+ */
+export class GoBackTo extends Command.Service<GoBackTo>()("app/GoBackTo", {
+  args: { at: Schema.Number },
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      HistoryMoves,
+      (moves) =>
+        ({ at }) =>
+          moves.goTo(at),
+    ),
+  );
+}
 
 // WHAT THE LISTENER CHOSE IN SETTINGS
 
@@ -2870,8 +2913,8 @@ export const AppNoDeps = Html.component({
       awaiting: Awaiting.Nothing(),
       at: $.props.initialPosition ?? FIRST_POSITION,
       entrance: "Arriving",
-      trail: [],
-      ahead: [],
+      trail: $.props.initialTrail ?? [],
+      ahead: $.props.initialAhead ?? [],
       held: {},
       refused: {},
       stale: null,
@@ -3027,6 +3070,7 @@ const AppLayers = Layer.mergeAll(
   WaitForTypingPause.layer.pipe(Layer.provide(CatalogQueries)),
   KeepLanguage.layer,
   KeepTheme.layer,
+  GoBackTo.layer,
   PlayerCommands,
 );
 
