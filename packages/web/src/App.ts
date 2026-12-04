@@ -100,7 +100,7 @@ import {
   searchFieldDrags,
   wentDown,
 } from "./services/DocumentGestures.ts";
-import { FIRST_POSITION, type Landing, landings } from "./services/HistoryMoves.ts";
+import { FIRST_POSITION, HistoryMoves, type Landing, landings } from "./services/HistoryMoves.ts";
 import { Preferences } from "./services/Preferences.ts";
 import { CANVAS_ATTRIBUTE, DEFAULT_THEME, Theme, paintTheme } from "./theme/themes.ts";
 import { NAVIGATION_ID, SEARCH_FIELD_ID, SKIP_ID, pageIdOf } from "./view/documentIds.ts";
@@ -201,6 +201,13 @@ const AppProps = Schema.Struct({
   route: AppRoute,
   /** The position of the browser's entry: past the first, when the app is loaded again. */
   initialPosition: Schema.optionalKey(Schema.Number),
+  /**
+   * The pages of the entries right behind that one and right ahead of it,
+   * where the history can say (`around` in `services/HistoryMoves.ts`): the
+   * app loaded again in the middle of a history starts knowing them.
+   */
+  initialTrail: Schema.optionalKey(Schema.Array(AppRoute)),
+  initialAhead: Schema.optionalKey(Schema.Array(AppRoute)),
   initialLanguage: Schema.optionalKey(Language),
   initialTheme: Schema.optionalKey(Theme),
 });
@@ -308,7 +315,11 @@ export const AppMessage = UiSchema.TaggedEnum({
   /** The Router's word of the address, which a move through the history says more of (`Landed`). */
   ChangedRoute: { route: AppRoute },
   /** A move through the browser's history landed on an entry: its page, and its position, if it has one. */
-  Landed: { route: AppRoute, at: Schema.NullOr(Schema.Number) },
+  Landed: {
+    route: AppRoute,
+    at: Schema.NullOr(Schema.Number),
+    added: Schema.optionalKey(Schema.Boolean),
+  },
   ClickedLink: { route: AppRoute },
   ClickedTryAgain: {},
   ClickedDismissStaleNotice: {},
@@ -457,6 +468,21 @@ const behindPlayer = (model: AppModel): AppRoute | undefined =>
   model.trail.findLast((route) => !isPlayersPage(model, route));
 
 /**
+ * The move through the history that closes the expanded player onto the page
+ * it is over, when the app knows of one: one move, to that page's own entry.
+ * It is the entry right behind, but for when entries of the player's own
+ * page stand between (`moveInPlace`), which are passed over in the same move.
+ */
+// NOTE: a move to each entry in turn landed on the player's own page first,
+// which had nothing to show, and went on from there once that was answered.
+const backFromPlayer = (model: AppModel): AppCommand | undefined => {
+  const behind = model.trail.findLastIndex((route) => !isPlayersPage(model, route));
+  if (behind === -1) return undefined;
+  const entries = model.trail.length - behind;
+  return entries === 1 ? wentBack() : GoBackTo.make({ at: model.at - entries });
+};
+
+/**
  * Whether the expanded player's sheet is short of whole: on its way off the
  * screen under the listener's finger, or already off it. What is behind the
  * sheet is drawn only then. With the sheet whole nothing of it could be seen,
@@ -466,14 +492,31 @@ const isSheetAway = (model: AppModel): boolean =>
   isPlayerExpanded(model) && model.playerSheet.reach !== "Whole";
 
 /**
+ * Whether the expanded player's sheet has left the screen, swiped away or
+ * dismissed by the keyboard: nothing of the player is left to see, and the
+ * screen is whatever is behind it.
+ */
+const hasSheetGone = (model: AppModel): boolean =>
+  isPlayerExpanded(model) &&
+  (model.playerSheet.reach === "Gone" || model.playerSheet.dismissedByKeyboard);
+
+/**
  * Whether a page can take the screen without a wait: the app holds what it
  * shows, or the screen only holds placeholders, which is nothing worth
  * holding. The page of the track the player holds is a third case, on a
  * compact screen: it is the player expanded, drawn from what its queue
- * already holds, and what the catalog adds fills in place.
+ * already holds, and what the catalog adds fills in place. A player whose
+ * sheet has gone is a fourth: the screen holds nothing at all.
  */
+// NOTE: the page behind the player is not always held. The app loaded again
+// knows of it from the history (`initialTrail`) and has asked nothing of it:
+// held back until its answer came, it left the listener an empty screen at
+// its address.
 const needsNoWait = (model: AppModel, route: AppRoute): boolean =>
-  isHeld(model, route) || !canShow(model, model.route) || isPlayersPage(model, route);
+  isHeld(model, route) ||
+  !canShow(model, model.route) ||
+  isPlayersPage(model, route) ||
+  hasSheetGone(model);
 
 /**
  * Whether a page was chosen from a tile: an album's that no row asked for,
@@ -543,6 +586,7 @@ type AppCommand =
   | ReturnType<typeof pushed>
   | ReturnType<typeof replaced>
   | ReturnType<typeof wentBack>
+  | ReturnType<typeof GoBackTo.make>
   | ReturnType<typeof patchedSearch>;
 
 /** What an update comes to: the Model it leaves, and the Commands it gives, in order. */
@@ -1156,9 +1200,8 @@ const showArriving =
  */
 const closePlayer: Step = (model) => {
   if (model.awaiting._tag === "Arrival") return showArriving(model.awaiting)(model);
-  return behindPlayer(model) === undefined
-    ? follow(AppRoute.Home())(model)
-    : giving(model, wentBack());
+  const back = backFromPlayer(model);
+  return back === undefined ? follow(AppRoute.Home())(model) : giving(model, back);
 };
 
 /**
@@ -1187,12 +1230,34 @@ const moveInPlace =
     return entrance === "Returning" && isPlayerExpanded(moved) ? closePlayer(moved) : done(moved);
   };
 
+/**
+ * An entry of the address the browser is at was added after its own, as a
+ * fragment set by hand adds one: all that was ahead is gone, and the entry
+ * it was at is behind, as after a link. What is on screen, and what is
+ * awaited, are as they were.
+ */
+// NOTE: taken for a move forward, it was an entry the app did not know to be
+// ahead, which made it forget what is behind too: the player, closed after
+// that, went to Home with its page still there in the history.
+const addInPlace =
+  (at: number): Step =>
+  (model) => {
+    const { awaiting } = model;
+    const around = { trail: [...model.trail, urlPlaceOf(model).route], ahead: [] };
+    return done(
+      awaiting._tag === "Arrival"
+        ? evolve(model, { ...around, awaiting: { ...awaiting, at } })
+        : evolve(model, { ...around, at }),
+    );
+  };
+
 /** A move through the history landed on an entry. Where the app already takes the browser to be, there is nothing to do. */
 const land =
   (landing: Landing): Step =>
   (model) => {
     const from = urlPlaceOf(model);
     if (!isSameRoute(landing.route, from.route)) return arriveAt(landing)(model);
+    if (landing.added === true && landing.at !== null) return addInPlace(landing.at)(model);
     return landing.at === from.at ? done(model) : moveInPlace(landing)(model);
   };
 
@@ -1208,7 +1273,8 @@ const land =
  */
 const leavePlayer: Step = (model) => {
   if (model.awaiting._tag === "Arrival") return showArriving(model.awaiting)(model);
-  if (behindPlayer(model) !== undefined) return giving(model, wentBack());
+  const back = backFromPlayer(model);
+  if (back !== undefined) return giving(model, back);
   const home = AppRoute.Home();
   return combine(abandon(model), [
     commit(home, urlPlaceOf(model)),
@@ -1246,6 +1312,29 @@ const withSheetAnew =
         ? evolve(model, { playerSheet: SHEET_ENTERING })
         : model,
     );
+
+/**
+ * The page the player opens over is asked for ahead of the listener, where
+ * the app knows of it and holds nothing of it: the app loaded again knows it
+ * from the history alone (`initialTrail`). Held by the time the player is
+ * closed, it is there under the sheet as it is swiped away, and takes the
+ * screen with no wait (navigation rule 4). As with a section asked ahead,
+ * nothing on screen says it is happening, a failure is said nowhere and
+ * leaves the page to be asked for when it is come to, and nothing is asked
+ * for a listener who is saving data (`AskAhead`).
+ */
+const askBehindPlayer =
+  (before: AppModel): Step =>
+  (model) => {
+    if (!isPlayerExpanded(model) || isPlayerExpanded(before)) return done(model);
+    const behind = behindPlayer(model);
+    return behind === undefined ||
+      isHeld(model, behind) ||
+      refusalOf(model, behind) !== undefined ||
+      isAwaited(model, behind)
+      ? done(model)
+      : giving(model, AskAhead.make({ route: behind }));
+  };
 
 /**
  * The face the next player opens on is its song's again, once this one has
@@ -1491,7 +1580,12 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
       whileExpanded((expanded) =>
         done(evolve(expanded, { playerSheet: { ...expanded.playerSheet, reach } })),
       )(model),
-    LeftPlayerSheet: () => whileExpanded(leavePlayer)(model),
+    // NOTE: the sheet says it left once it is off the screen, whatever it
+    // last said of how far it had got.
+    LeftPlayerSheet: () =>
+      whileExpanded((expanded) =>
+        leavePlayer(evolve(expanded, { playerSheet: { ...expanded.playerSheet, reach: "Gone" } })),
+      )(model),
     // NOTE: that it was Escape has to outlive the history's answer, so that
     // the keyboard dismisses the sheet with nothing set moving for it.
     RequestedClosePlayer: ({ reason }) =>
@@ -1822,10 +1916,11 @@ const isSavingData = (): boolean => {
 };
 
 /**
- * A section asked for ahead of the listener, so that it is held by the time
- * they choose it, with the pictures it opens with (navigation rule 4). The
- * shell gives one at a time (`askNextAhead`). A section the listener chooses
- * while it is on its way is joined by their own `OpenPage`.
+ * A page asked for ahead of the listener, so that it is held by the time
+ * they come to it, with the pictures it opens with (navigation rule 4): a
+ * section, of which the shell gives one at a time (`askNextAhead`), or the
+ * page the player was opened over (`askBehindPlayer`). One the listener
+ * chooses while it is on its way is joined by their own `OpenPage`.
  *
  * It is not asked for a listener whose browser says they are saving data:
  * nothing they did asked for it. A failure is said nowhere.
@@ -2020,6 +2115,26 @@ export const PaintSystemBar = Command.make("PaintSystemBar", {}, () =>
     });
   }).pipe(Effect.as(Component.noop)),
 );
+
+// THE HISTORY
+
+/**
+ * Back through the browser's history to the entry at a position, over the
+ * entries between in one move (`goTo` in `services/HistoryMoves.ts`). Where
+ * it lands is told as any move is (`Landed`).
+ */
+export class GoBackTo extends Command.Service<GoBackTo>()("app/GoBackTo", {
+  args: { at: Schema.Number },
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      HistoryMoves,
+      (moves) =>
+        ({ at }) =>
+          moves.goTo(at),
+    ),
+  );
+}
 
 // WHAT THE LISTENER CHOSE IN SETTINGS
 
@@ -2870,8 +2985,8 @@ export const AppNoDeps = Html.component({
       awaiting: Awaiting.Nothing(),
       at: $.props.initialPosition ?? FIRST_POSITION,
       entrance: "Arriving",
-      trail: [],
-      ahead: [],
+      trail: $.props.initialTrail ?? [],
+      ahead: $.props.initialAhead ?? [],
       held: {},
       refused: {},
       stale: null,
@@ -2916,6 +3031,7 @@ export const AppNoDeps = Html.component({
     const outcome = combine($.model, [
       (model) => respond(model, message),
       withSheetAnew($.model),
+      askBehindPlayer($.model),
       withFaceForgotten,
       keepFoundTerm($.model),
       launchOnceShown,
@@ -3027,6 +3143,7 @@ const AppLayers = Layer.mergeAll(
   WaitForTypingPause.layer.pipe(Layer.provide(CatalogQueries)),
   KeepLanguage.layer,
   KeepTheme.layer,
+  GoBackTo.layer,
   PlayerCommands,
 );
 
