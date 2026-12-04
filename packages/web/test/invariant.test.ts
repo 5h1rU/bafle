@@ -523,6 +523,12 @@ const brokenByPlayer = ({
       [session.current, ...others].every(isPlayable),
     ],
     [
+      // CLAUDE.md, playback rule 12. The lists walked here hold each track once.
+      "those to come never hold the current track, nor one track twice",
+      session.later.every(({ id }) => id !== session.current.id) &&
+        new Set(session.later.map(({ id }) => id)).size === session.later.length,
+    ],
+    [
       "the listener seeks only once the engine has read the length",
       session.seek._tag === "Settled" || Option.isSome(session.maybeDurationSeconds),
     ],
@@ -575,9 +581,6 @@ const oversteppedByPlayer = (
       after.session?.current.id === before.session?.current.id || mayChangeTrack(before, message),
     ],
     [
-      // NOTE: one played before can be queued again, and Previous then finds
-      // it behind and to come: a queued track is once among those to come as
-      // it is queued.
       "a track queued is never the current one, is once among those to come, and changes nothing that sounds",
       message._tag !== "RequestedEnqueue" ||
         after === before ||
