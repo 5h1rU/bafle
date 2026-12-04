@@ -16,6 +16,7 @@ import { MicrotaskScheduler } from "./scheduler.ts";
 import * as DocumentGestures from "./services/DocumentGestures.ts";
 import * as HistoryMoves from "./services/HistoryMoves.ts";
 import * as MediaSession from "./services/MediaSession.ts";
+import * as NavigationHistory from "./services/NavigationHistory.ts";
 import * as Preferences from "./services/Preferences.ts";
 import { paintTheme } from "./theme/themes.ts";
 import { makeViewTransition } from "./viewTransitions.ts";
@@ -44,23 +45,27 @@ const CatalogConnection = ListenerApi.layerClientHttp(`${location.origin}/api`).
 );
 
 /**
- * The Router over `window.history`, and beside it where each move through
- * that history lands (`services/HistoryMoves.ts`).
+ * The Router, and beside it where each move through the history it is over
+ * lands (`services/HistoryMoves.ts`). In a browser that has the Navigation
+ * API the history is that one's (`services/NavigationHistory.ts`); in any
+ * other, `window.history`, under the BrowserRouter.
  *
  * NOTE: the shell moves the scroll and the focus itself and says nothing on
- * a change of page (navigation rules 9 and 11). Left on, the Router would
- * restore the window's scroll, move the focus and announce the page's `h1`
- * as each navigation settles (`html/BrowserRouter.ts:330-379`).
+ * a change of page (navigation rules 9 and 11). Left on, the BrowserRouter
+ * would restore the window's scroll, move the focus and announce the page's
+ * `h1` as each navigation settles (`html/BrowserRouter.ts:330-379`).
  */
-const AppRouter = Layer.provideMerge(
-  HistoryMoves.layer,
-  BrowserRouter.layer({
-    routes: AppRoute,
-    scroll: false,
-    focus: false,
-    announce: false,
-  }),
-);
+const AppRouter = NavigationHistory.isSupported()
+  ? NavigationHistory.layer
+  : Layer.provideMerge(
+      HistoryMoves.layer,
+      BrowserRouter.layer({
+        routes: AppRoute,
+        scroll: false,
+        focus: false,
+        announce: false,
+      }),
+    );
 
 /**
  * The Tracer that writes what the listener waits through to the browser's
@@ -146,7 +151,13 @@ const ShellHost = Layer.provideMerge(
 const tidyAddress = (): void => {
   const given = `${location.pathname}${location.search}`;
   const tidied = tidiedAddress(given);
-  if (tidied !== given) history.replaceState(history.state, "", `${tidied}${location.hash}`);
+  if (tidied === given) return;
+  // NOTE: an entry written the old way loses the state the Navigation API
+  // keeps in it, which is the Router's when the history is that one's
+  // (`services/NavigationHistory.ts`): it is put back.
+  const kept = NavigationHistory.isSupported() ? navigation.currentEntry?.getState() : undefined;
+  history.replaceState(history.state, "", `${tidied}${location.hash}`);
+  if (kept !== undefined) navigation.updateCurrentEntry({ state: kept });
 };
 
 /**
@@ -161,17 +172,23 @@ const tidyAddress = (): void => {
  */
 const shellProps = Effect.gen(function* () {
   const { route } = yield* Router.props(AppRoute);
-  const initialPosition = yield* Effect.flatMap(
-    HistoryMoves.HistoryMoves,
-    ({ position }) => position,
-  );
+  const moves = yield* HistoryMoves.HistoryMoves;
+  const initialPosition = yield* moves.position;
+  const { behind, ahead } = yield* moves.around;
   const { language, theme } = yield* Effect.flatMap(
     Preferences.Preferences,
     ({ preferred }) => preferred,
   );
   sayLanguage(language);
   paintTheme(theme);
-  return { route, initialPosition, initialLanguage: language, initialTheme: theme };
+  return {
+    route,
+    initialPosition,
+    initialTrail: behind,
+    initialAhead: ahead,
+    initialLanguage: language,
+    initialTheme: theme,
+  };
 });
 
 const root = document.getElementById("root");

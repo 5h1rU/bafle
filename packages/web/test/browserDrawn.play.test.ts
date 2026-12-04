@@ -11,6 +11,7 @@ import { App, type AppModel } from "../src/App.ts";
 import { AppRoute } from "../src/routes.ts";
 import { SCROLL_ENDS_AFTER } from "../src/services/DocumentGestures.ts";
 import * as HistoryMoves from "../src/services/HistoryMoves.ts";
+import * as NavigationHistory from "../src/services/NavigationHistory.ts";
 import { holdWhatBrowserDrew, isShownByBrowser } from "../src/view/shownByBrowser.ts";
 import { makeViewTransition } from "../src/viewTransitions.ts";
 import { firstTrack, fullAlbum } from "./visual/catalog.ts";
@@ -152,10 +153,11 @@ const shellProps = Effect.all({
   initialPosition: Effect.flatMap(HistoryMoves.HistoryMoves, ({ position }) => position),
 });
 
-/** Mounts the app at `url` as the entry does, over fakes of its own, and runs `then` with it. */
+/** Mounts the app at `url` as the entry does, over fakes of its own and the history given, and runs `then` with it. */
 const played = (
   url: string,
   then: (app: Played) => Effect.Effect<void, unknown, TestClock.TestClock | Scope.Scope>,
+  historyUnder: typeof historyOfPage = historyOfPage,
 ): Promise<void> => {
   history.replaceState(null, "", url);
   const fakes = makeFakes();
@@ -188,7 +190,7 @@ const played = (
     });
   }).pipe(
     Effect.scoped,
-    Effect.provide(Layer.mergeAll(shellHost, historyOfPage, fakes.layer)),
+    Effect.provide(Layer.mergeAll(shellHost, historyUnder, fakes.layer)),
     withHeldClock,
     Effect.runPromise,
   );
@@ -405,4 +407,53 @@ describe("what holds a move the browser drew", () => {
     await Effect.runPromise(frames(3));
     expect(isShownByBrowser()).toBe(false);
   });
+});
+
+// NOTE: over the Navigation API the Router hears of a move from the browser
+// itself and not from a `popstate`, so one cannot be said to it by hand: the
+// move is made for real, and the browser's word that it drew it is put in its
+// mouth, on the `navigate` that comes before the move and the `popstate` that
+// comes after.
+describe("over the Navigation API", () => {
+  const sayBrowserDrew = (): void => {
+    vi.spyOn(NavigateEvent.prototype, "hasUAVisualTransition", "get").mockReturnValue(true);
+    vi.spyOn(PopStateEvent.prototype, "hasUAVisualTransition", "get").mockReturnValue(true);
+  };
+
+  test("a move the browser drew is held before the Router hears of it, and sets nothing moving", () =>
+    played(
+      "/",
+      (app) =>
+        Effect.gen(function* () {
+          yield* app.click('a[href="/new"]');
+          expect(app.model().route._tag).toBe("New");
+
+          forgetMoved();
+          yield* Effect.sync(() => history.back());
+          yield* app.rest;
+          expect(app.model().route._tag).toBe("Home");
+          expect(viewTransitions).toBe(1);
+          expect(styled).not.toEqual([]);
+
+          // NOTE: heard after the Router's own listener, which was there first.
+          const heldAsMade: Array<boolean> = [];
+          const note = (): void => {
+            heldAsMade.push(isShownByBrowser());
+          };
+          navigation.addEventListener("currententrychange", note);
+          yield* Effect.addFinalizer(() =>
+            Effect.sync(() => navigation.removeEventListener("currententrychange", note)),
+          );
+
+          forgetMoved();
+          sayBrowserDrew();
+          yield* Effect.sync(() => history.forward());
+          yield* app.rest;
+          expect(heldAsMade).toEqual([true]);
+          expect(app.model().route._tag).toBe("New");
+          expect(moved()).toEqual(nothingMoved);
+          expect(isShownByBrowser()).toBe(false);
+        }),
+      NavigationHistory.layer,
+    ));
 });

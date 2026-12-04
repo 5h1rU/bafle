@@ -30,7 +30,7 @@ export const Visit = Schema.Struct({
   at: Schema.Number,
   stands: Stands,
 });
-type Visit = typeof Visit.Type;
+export type Visit = typeof Visit.Type;
 
 type Left = Readonly<{ address: string; top: number }>;
 
@@ -42,7 +42,7 @@ type Left = Readonly<{ address: string; top: number }>;
 // NOTE: the change of visit is heard in the commit that draws its page, so
 // the page is where it was left before it is painted, and before a view
 // transition pictures it. A Command would come after.
-const keepVisitScroll = (element: HTMLElement, first: Visit) => {
+export const keepVisitScroll = (element: HTMLElement, first: Visit) => {
   const left = new Map<number, Left>();
   const pageOf = ({ pageId }: Visit): HTMLElement | null =>
     pageId === null ? null : element.ownerDocument.getElementById(pageId);
@@ -76,10 +76,23 @@ const keepVisitScroll = (element: HTMLElement, first: Visit) => {
     if (page === null) return;
     const isSamePage = visit.address === before.address;
     const known = left.get(visit.at);
+    // NOTE: where the visit stands as it takes the screen is where it was
+    // left, until it scrolls, and is kept as that. A link takes the place of
+    // all that was ahead, so its entry is at a position another visit had:
+    // left unsaid, a visit that never scrolled and then gave its place to
+    // another page of its kind was put back, gone back to, where that other
+    // visit was left. It is read off the page only where nothing here set it.
+    const stands = (top: number): void => {
+      left.set(visit.at, { address: visit.address, top });
+    };
     if (visit.stands === "AsLeft" && known?.address === visit.address) {
       page.scrollTop = known.top;
+      stands(known.top);
     } else if (visit.stands !== "AsItStands" && !isSamePage) {
       page.scrollTop = 0;
+      stands(0);
+    } else {
+      stands(page.scrollTop);
     }
   };
 

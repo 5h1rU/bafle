@@ -27,6 +27,16 @@ export const refusals = {
   Unreachable: new Unreachable(),
 } as const satisfies Record<CatalogError["_tag"], CatalogError>;
 
+/** GoBackTo, by which the shell goes back over several entries in one move. */
+export const GO_BACK_TO = "app/GoBackTo";
+
+/** What a history says of the entry the app is loaded at, where it can: its position, and the pages round it. */
+export type Around = Readonly<{
+  at: number;
+  trail: ReadonlyArray<AppRoute>;
+  ahead: ReadonlyArray<AppRoute>;
+}>;
+
 /** Further off than any entry the app knows of. */
 const FAR = 100;
 
@@ -43,9 +53,19 @@ export class Shell {
   given: ReadonlyArray<Given> = [];
   private readonly story: Story.Steps<typeof AppNoDeps>;
 
-  /** The app opened at `route`. */
-  constructor(route: AppRoute) {
-    this.story = Story.start(AppNoDeps, { route });
+  /** The app opened at `route`, and told what the history says is round its entry, where it says. */
+  constructor(route: AppRoute, around?: Around) {
+    this.story = Story.start(
+      AppNoDeps,
+      around === undefined
+        ? { route }
+        : {
+            route,
+            initialPosition: around.at,
+            initialTrail: around.trail,
+            initialAhead: around.ahead,
+          },
+    );
     this.given = this.story.pending.map(({ command }) => command);
   }
 
