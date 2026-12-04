@@ -242,8 +242,10 @@ Found while building it. Each is in a test or was seen in the running app.
 8. **Knowing a page is behind is not holding it.** After a reload the shell
    knows the pages round its entry and has asked the catalog for none. The
    player's sheet swiped away over such a page left an empty screen at that
-   page's address until its answer came: the page now takes the screen as
-   the move lands, in placeholders (`hasSheetGone`).
+   page's address until its answer came. The page the player opens over is
+   now asked for ahead as the player opens (`askBehindPlayer`), so it is
+   there under the sheet; and where it is not held yet, it takes the screen
+   as the move lands, in placeholders (`hasSheetGone`).
 
 Found by review and by use, after the first version: 6 and 7 by a review of
 the pull request, 8 on a phone.

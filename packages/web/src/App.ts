@@ -1314,6 +1314,29 @@ const withSheetAnew =
     );
 
 /**
+ * The page the player opens over is asked for ahead of the listener, where
+ * the app knows of it and holds nothing of it: the app loaded again knows it
+ * from the history alone (`initialTrail`). Held by the time the player is
+ * closed, it is there under the sheet as it is swiped away, and takes the
+ * screen with no wait (navigation rule 4). As with a section asked ahead,
+ * nothing on screen says it is happening, a failure is said nowhere and
+ * leaves the page to be asked for when it is come to, and nothing is asked
+ * for a listener who is saving data (`AskAhead`).
+ */
+const askBehindPlayer =
+  (before: AppModel): Step =>
+  (model) => {
+    if (!isPlayerExpanded(model) || isPlayerExpanded(before)) return done(model);
+    const behind = behindPlayer(model);
+    return behind === undefined ||
+      isHeld(model, behind) ||
+      refusalOf(model, behind) !== undefined ||
+      isAwaited(model, behind)
+      ? done(model)
+      : giving(model, AskAhead.make({ route: behind }));
+  };
+
+/**
  * The face the next player opens on is its song's again, once this one has
  * closed: what a row asked for was asked of this one.
  */
@@ -1893,10 +1916,11 @@ const isSavingData = (): boolean => {
 };
 
 /**
- * A section asked for ahead of the listener, so that it is held by the time
- * they choose it, with the pictures it opens with (navigation rule 4). The
- * shell gives one at a time (`askNextAhead`). A section the listener chooses
- * while it is on its way is joined by their own `OpenPage`.
+ * A page asked for ahead of the listener, so that it is held by the time
+ * they come to it, with the pictures it opens with (navigation rule 4): a
+ * section, of which the shell gives one at a time (`askNextAhead`), or the
+ * page the player was opened over (`askBehindPlayer`). One the listener
+ * chooses while it is on its way is joined by their own `OpenPage`.
  *
  * It is not asked for a listener whose browser says they are saving data:
  * nothing they did asked for it. A failure is said nowhere.
@@ -3007,6 +3031,7 @@ export const AppNoDeps = Html.component({
     const outcome = combine($.model, [
       (model) => respond(model, message),
       withSheetAnew($.model),
+      askBehindPlayer($.model),
       withFaceForgotten,
       keepFoundTerm($.model),
       launchOnceShown,

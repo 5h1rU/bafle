@@ -957,6 +957,46 @@ describe("the pages behind the one on screen", () => {
       }
     });
 
+    test("the page the player opens over is asked for ahead, and is there with no wait once it is held", () => {
+      const stationPage = AppRoute.Station({ params: { stationId: station.id } });
+      const shell = new Shell(trackPage(), { at: 2, trail: [radio, stationPage], ahead: [] })
+        .answer(trackPage())
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+      expect(shell.asked).toContainEqual(["AskAhead", addressOf(stationPage)]);
+
+      shell.ahead(stationPage).tell(AppMessage.LeftPlayerSheet());
+      expect(shell.names).toContain(BACK);
+      shell.move(-1, stationPage);
+      expect(shell.model.route).toEqual(stationPage);
+      expect(shell.asked.map(([request]) => request)).not.toContain("OpenPage");
+    });
+
+    test("it is not asked for ahead where the app holds it, was refused it, or it is the player's own", () => {
+      // Held: the page the listener came from.
+      const held = onNew()
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }))
+        .link(trackPage());
+      expect(held.model.route).toEqual(trackPage());
+      expect(held.names).not.toContain("app/AskAhead");
+
+      // Nothing behind but the player's own page.
+      const alone = new Shell(trackPage(), { at: 1, trail: [trackPage()], ahead: [] })
+        .answer(trackPage())
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+      expect(alone.names).not.toContain("app/AskAhead");
+
+      // Asked ahead once, as the player opens, and not again while it stays open.
+      const stationPage = AppRoute.Station({ params: { stationId: station.id } });
+      const open = new Shell(trackPage(), { at: 2, trail: [radio, stationPage], ahead: [] })
+        .answer(trackPage())
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+      // NOTE: its answer lets the next section be asked for, as any does.
+      open.ahead(stationPage, false);
+      expect(open.asked).not.toContainEqual(["AskAhead", addressOf(stationPage)]);
+      open.tell(AppMessage.ReachedPlayerSheet({ reach: "Partly" }));
+      expect(open.asked).toEqual([]);
+    });
+
     test("closed by its handle, the player keeps the screen until the page behind is answered", () => {
       const shell = new Shell(trackPage(), { at: 1, trail: [newMusic], ahead: [] })
         .answer(trackPage())
