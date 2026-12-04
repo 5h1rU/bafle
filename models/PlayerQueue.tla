@@ -8,14 +8,15 @@
    track once among those to come".
 
    Run:   everystate PlayerQueue.tla                      (the code as it is)
-          everystate -config PlayerQueue_drops.cfg PlayerQueue.tla
-   Read against the code at a7355d3. *)
+          everystate -config PlayerQueue_twice.cfg PlayerQueue.tla
+   Read against the code at a7355d3, and `previous` again once it took the
+   track gone back to out of those to come. *)
 EXTENDS Naturals, Sequences
 
 CONSTANTS
   NTracks,        \* how many tracks there are
   MaxQueued,      \* bound: how many tracks `earlier` and `later` hold together
-  PreviousDrops   \* FALSE: the code. TRUE: Previous takes what it moves out of `later`
+  PreviousDrops   \* TRUE: the code, Previous takes what it moves out of `later`. FALSE: the code before
 
 VARIABLES
   earlier,        \* session.earlier
