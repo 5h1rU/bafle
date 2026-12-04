@@ -2,8 +2,10 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { RuntimeContext } from "alchemy/RuntimeContext";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
+import * as Cause from "effect/Cause";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Exit from "effect/Exit";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -79,6 +81,8 @@ export const keptRepliesOver = (store: ReplyStore): KeptReplies["Service"] => ({
 
       let mine: Kept<Reply> | undefined;
       let askedBehindAt: number | undefined;
+      /** What the catalog will answer the visit that is waiting for it, while one is. */
+      let asking: Promise<Exit.Exit<Kept<Reply>, E>> | undefined;
 
       /** What the store has, when it can be read as a reply of this shape. */
       const theirs: Effect.Effect<Kept<Reply> | undefined> = store.read(keeping.name).pipe(
@@ -118,6 +122,39 @@ export const keptRepliesOver = (store: ReplyStore): KeptReplies["Service"] => ({
       );
 
       /**
+       * The catalog asked by a visit that waits for it, once for all the visits
+       * that come while it is: the first asks, and the others wait for its
+       * answer, failure included, instead of each asking again. Only the first
+       * keeps it in the store: Workers KV takes one write a second to a name.
+       *
+       * They wait on a promise of their own, and not on the first visit's
+       * fiber: in a Worker the first visit is another request, and what is
+       * awaited there goes on in the request that awaits it. A first visit
+       * that is cut off before the catalog answers leaves the others to ask.
+       */
+      const askedOnce: Effect.Effect<Kept<Reply>, E, R> = Effect.suspend(() => {
+        const shared = asking;
+        if (shared !== undefined)
+          return Effect.promise(() => shared).pipe(
+            Effect.flatMap((exit) =>
+              Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause) ? askedOnce : exit,
+            ),
+          );
+        const { promise, resolve } = Promise.withResolvers<Exit.Exit<Kept<Reply>, E>>();
+        asking = promise;
+        return asked.pipe(
+          Effect.onExit((exit) =>
+            Effect.sync(() => {
+              asking = undefined;
+              resolve(exit);
+            }),
+          ),
+          // The visit has waited for the catalog already: not for the store too.
+          Effect.tap((kept) => store.behind(write(kept))),
+        );
+      });
+
+      /**
        * The catalog asked once the reply has gone. Whatever it fails with,
        * what is kept goes on being shown, and it is asked again later.
        */
@@ -145,10 +182,7 @@ export const keptRepliesOver = (store: ReplyStore): KeptReplies["Service"] => ({
           return mine.reply;
         }
 
-        const kept = yield* asked;
-        // The visit has waited for the catalog already: not for the store too.
-        yield* store.behind(write(kept));
-        return kept.reply;
+        return (yield* askedOnce).reply;
       });
     }),
 });

@@ -1,6 +1,8 @@
 import { expect, it } from "@effect/vitest";
+import * as Deferred from "effect/Deferred";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
+import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as TestClock from "effect/testing/TestClock";
@@ -219,5 +221,77 @@ it.effect("a reply kept in another shape is asked for again and written over", (
     expect(yield* chart).toEqual(tuesday);
     yield* afterTheReply;
     expect(JSON.parse(texts.get("chart") ?? "{}").reply).toEqual(tuesday);
+  }),
+);
+
+/** A catalog that answers `chart`, or fails, only once the gate is open; and counts how often it is asked. */
+const slowCatalog = Effect.gen(function* () {
+  const gate = yield* Deferred.make<Chart, "Unavailable">();
+  let asked = 0;
+  return {
+    gate,
+    asked: () => asked,
+    ask: Effect.suspend(() => {
+      asked += 1;
+      return Deferred.await(gate);
+    }),
+  };
+});
+
+/** Until the visits under way have each gone as far as they can. */
+const settled = Effect.repeat(Effect.yieldNow, { times: 20 });
+
+it.effect(
+  "visits to a list not yet kept, made while the catalog is asked for it, wait for that answer",
+  () =>
+    Effect.gen(function* () {
+      const { isolate, texts, afterTheReply } = world();
+      const deezer = yield* slowCatalog;
+      const chart = yield* isolate().keep(keeping, deezer.ask);
+
+      const visits = yield* Effect.forEach([1, 2, 3], () => Effect.forkChild(chart));
+      yield* settled;
+      expect(deezer.asked()).toBe(1);
+
+      yield* Deferred.succeed(deezer.gate, monday);
+      for (const visit of visits) expect(yield* Fiber.join(visit)).toEqual(monday);
+      expect(deezer.asked()).toBe(1);
+      yield* afterTheReply;
+      expect(JSON.parse(texts.get("chart") ?? "{}").reply).toEqual(monday);
+    }),
+);
+
+it.effect("the catalog's failure reaches every visit that waited for it, and is not kept", () =>
+  Effect.gen(function* () {
+    const { isolate, texts, afterTheReply } = world();
+    const deezer = yield* slowCatalog;
+    const chart = yield* isolate().keep(keeping, deezer.ask);
+
+    const visits = yield* Effect.forEach([1, 2], () => Effect.forkChild(Effect.flip(chart)));
+    yield* settled;
+    yield* Deferred.fail(deezer.gate, "Unavailable");
+    for (const visit of visits) expect(yield* Fiber.join(visit)).toBe("Unavailable");
+    expect(deezer.asked()).toBe(1);
+    yield* afterTheReply;
+    expect(texts.size).toBe(0);
+  }),
+);
+
+it.effect("a visit cut off while it asks the catalog leaves the visits waiting for it to ask", () =>
+  Effect.gen(function* () {
+    const { isolate } = world();
+    const deezer = yield* slowCatalog;
+    const chart = yield* isolate().keep(keeping, deezer.ask);
+
+    const first = yield* Effect.forkChild(chart);
+    yield* settled;
+    const second = yield* Effect.forkChild(chart);
+    yield* settled;
+    yield* Fiber.interrupt(first);
+    yield* settled;
+    expect(deezer.asked()).toBe(2);
+
+    yield* Deferred.succeed(deezer.gate, monday);
+    expect(yield* Fiber.join(second)).toEqual(monday);
   }),
 );
