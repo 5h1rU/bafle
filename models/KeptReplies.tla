@@ -9,13 +9,14 @@
    question for each genre is asked two at a time to stay under that.
 
    Run:   everystate KeptReplies.tla                          (the code as it is)
-          everystate -config KeptReplies_joined.cfg KeptReplies.tla
-   Read against the code at a7355d3. *)
+          everystate -config KeptReplies_alone.cfg KeptReplies.tla  (before the fix: fails)
+   Read against the code at ef9c2ae, with visits joining the one that asks
+   (`askedOnce`). *)
 EXTENDS Naturals, FiniteSets
 
 CONSTANTS
   Visits,       \* the visits that may be under way at once
-  JoinsAsking   \* FALSE: the code. TRUE: a visit that finds the catalog being asked waits for that answer
+  JoinsAsking   \* TRUE: the code, where a visit that finds the catalog being asked waits for that answer. FALSE: each asks it
 
 VARIABLES
   mine,         \* how old what the isolate remembers is: "none", "fresh", "stale" or "old"
