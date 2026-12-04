@@ -315,7 +315,11 @@ export const AppMessage = UiSchema.TaggedEnum({
   /** The Router's word of the address, which a move through the history says more of (`Landed`). */
   ChangedRoute: { route: AppRoute },
   /** A move through the browser's history landed on an entry: its page, and its position, if it has one. */
-  Landed: { route: AppRoute, at: Schema.NullOr(Schema.Number) },
+  Landed: {
+    route: AppRoute,
+    at: Schema.NullOr(Schema.Number),
+    added: Schema.optionalKey(Schema.Boolean),
+  },
   ClickedLink: { route: AppRoute },
   ClickedTryAgain: {},
   ClickedDismissStaleNotice: {},
@@ -488,14 +492,31 @@ const isSheetAway = (model: AppModel): boolean =>
   isPlayerExpanded(model) && model.playerSheet.reach !== "Whole";
 
 /**
+ * Whether the expanded player's sheet has left the screen, swiped away or
+ * dismissed by the keyboard: nothing of the player is left to see, and the
+ * screen is whatever is behind it.
+ */
+const hasSheetGone = (model: AppModel): boolean =>
+  isPlayerExpanded(model) &&
+  (model.playerSheet.reach === "Gone" || model.playerSheet.dismissedByKeyboard);
+
+/**
  * Whether a page can take the screen without a wait: the app holds what it
  * shows, or the screen only holds placeholders, which is nothing worth
  * holding. The page of the track the player holds is a third case, on a
  * compact screen: it is the player expanded, drawn from what its queue
- * already holds, and what the catalog adds fills in place.
+ * already holds, and what the catalog adds fills in place. A player whose
+ * sheet has gone is a fourth: the screen holds nothing at all.
  */
+// NOTE: the page behind the player is not always held. The app loaded again
+// knows of it from the history (`initialTrail`) and has asked nothing of it:
+// held back until its answer came, it left the listener an empty screen at
+// its address.
 const needsNoWait = (model: AppModel, route: AppRoute): boolean =>
-  isHeld(model, route) || !canShow(model, model.route) || isPlayersPage(model, route);
+  isHeld(model, route) ||
+  !canShow(model, model.route) ||
+  isPlayersPage(model, route) ||
+  hasSheetGone(model);
 
 /**
  * Whether a page was chosen from a tile: an album's that no row asked for,
@@ -1209,12 +1230,34 @@ const moveInPlace =
     return entrance === "Returning" && isPlayerExpanded(moved) ? closePlayer(moved) : done(moved);
   };
 
+/**
+ * An entry of the address the browser is at was added after its own, as a
+ * fragment set by hand adds one: all that was ahead is gone, and the entry
+ * it was at is behind, as after a link. What is on screen, and what is
+ * awaited, are as they were.
+ */
+// NOTE: taken for a move forward, it was an entry the app did not know to be
+// ahead, which made it forget what is behind too: the player, closed after
+// that, went to Home with its page still there in the history.
+const addInPlace =
+  (at: number): Step =>
+  (model) => {
+    const { awaiting } = model;
+    const around = { trail: [...model.trail, urlPlaceOf(model).route], ahead: [] };
+    return done(
+      awaiting._tag === "Arrival"
+        ? evolve(model, { ...around, awaiting: { ...awaiting, at } })
+        : evolve(model, { ...around, at }),
+    );
+  };
+
 /** A move through the history landed on an entry. Where the app already takes the browser to be, there is nothing to do. */
 const land =
   (landing: Landing): Step =>
   (model) => {
     const from = urlPlaceOf(model);
     if (!isSameRoute(landing.route, from.route)) return arriveAt(landing)(model);
+    if (landing.added === true && landing.at !== null) return addInPlace(landing.at)(model);
     return landing.at === from.at ? done(model) : moveInPlace(landing)(model);
   };
 
@@ -1514,7 +1557,12 @@ const respond = (model: AppModel, message: AppMessage): Outcome =>
       whileExpanded((expanded) =>
         done(evolve(expanded, { playerSheet: { ...expanded.playerSheet, reach } })),
       )(model),
-    LeftPlayerSheet: () => whileExpanded(leavePlayer)(model),
+    // NOTE: the sheet says it left once it is off the screen, whatever it
+    // last said of how far it had got.
+    LeftPlayerSheet: () =>
+      whileExpanded((expanded) =>
+        leavePlayer(evolve(expanded, { playerSheet: { ...expanded.playerSheet, reach: "Gone" } })),
+      )(model),
     // NOTE: that it was Escape has to outlive the history's answer, so that
     // the keyboard dismisses the sheet with nothing set moving for it.
     RequestedClosePlayer: ({ reason }) =>

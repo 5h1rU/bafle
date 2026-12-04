@@ -189,10 +189,10 @@ describe("where a move through the history lands", () => {
       yield* settled;
       yield* router.push(first);
       const at = yield* position;
-      // A fragment set by hand: an entry of the browser's, one further on.
+      // A fragment set by hand: an entry of the browser's, one further on, said to be added there.
       location.hash = "part";
       yield* settled;
-      expect(told).toEqual([{ route: first, at: at + 1 }]);
+      expect(told).toEqual([{ route: first, at: at + 1, added: true }]);
       history.back();
       yield* settled;
       expect(told.at(-1)).toEqual({ route: first, at });

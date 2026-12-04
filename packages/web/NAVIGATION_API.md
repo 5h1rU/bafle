@@ -51,10 +51,12 @@ private format, with a test to fail when it changes. An entry the Router did
 not write (a fragment set by hand) had no position, and the app forgot the
 pages round it rather than trust what it knew.
 
-**Now.** The position is `navigation.currentEntry.index`. Nothing of the
-Router's is read. Every entry has a position, the ones the Router did not
-write among them, so a fragment set by hand is an entry one further on with
-the page it came from behind it, and the app keeps what it knew.
+**Now.** The position is counted from `navigation.currentEntry.index` as
+the app is loaded, and kept from then on by the entry's `key` ("What it
+cost", 6). Nothing of the Router's is read. Every entry has a position, the
+ones the Router did not write among them, so a fragment set by hand is an
+entry one further on with the page it came from behind it, and the app
+keeps what it knew behind.
 
 **Shown by** `test/historyMoves.test.ts`: the same account of moves
 (`isTold`) passes over the Navigation API, over `window.history` and over the
@@ -174,7 +176,7 @@ at.
   is made after the listener has gone on to another page, and takes them off
   it. The key does not mend that.
 - What the key does mend: the app's own move never leaves the app
-  (`Navigation_late_stays.cfg`, 139 million states, none found). Over
+  (`Navigation_late_stays.cfg`, 141 million states, none found). Over
   `window.history` it can (`Navigation_late_leaves.cfg`): the listener
   presses Back with the player open over the first page of the app, and its
   handle before the browser has made that move; the browser goes back, and
@@ -219,6 +221,32 @@ Found while building it. Each is in a test or was seen in the running app.
    a test dispatched a `popstate` with the state it wanted. A `NavigateEvent`
    cannot be made with a destination, so the test makes a real move and
    spies the getter (`hasUAVisualTransition`).
+6. **An entry's `index` is no position to keep.** A browser keeps so many
+   entries for a tab (Chromium, 50) and, past that, lets go of the oldest
+   for each one added. The rest are numbered again, each one less, some
+   time after the push and with no event to say so: `currententrychange`
+   does not fire, and `dispose` was not seen to. The first version here took
+   `index` for the position, the shell counted on from it, and after enough
+   pushes the two named different entries: a move back was taken for a gap,
+   and the player's own move went to an entry that was not there, so it
+   could not be closed. The position is now kept by the entry's `key`, and
+   that of any other entry is worked out from how far the two stand apart,
+   read at one moment (`position` in `NavigationHistory.ts`). The Router's
+   own count, written in each entry's state, never had this fault.
+7. **A fragment set by hand is a push, and has to be told as one.** The
+   Router hears it as it hears Back, as `popstate` told both. The shell took
+   it for a move forward to an entry it did not know, and forgot what was
+   behind. `currententrychange` says which it was (`navigationType`), and
+   the shell is now told (`added` on a `Landing`): what was ahead is gone,
+   and the entry it was at is behind.
+8. **Knowing a page is behind is not holding it.** After a reload the shell
+   knows the pages round its entry and has asked the catalog for none. The
+   player's sheet swiped away over such a page left an empty screen at that
+   page's address until its answer came: the page now takes the screen as
+   the move lands, in placeholders (`hasSheetGone`).
+
+Found by review and by use, after the first version: 6 and 7 by a review of
+the pull request, 8 on a phone.
 
 ## What `Router.History` lacks
 

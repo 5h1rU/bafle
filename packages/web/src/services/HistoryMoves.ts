@@ -22,7 +22,17 @@ import { channel, fromEvent } from "./streams.ts";
  * Router did not write has none (an address given a `#` by hand); over the
  * Navigation API every entry has one.
  */
-export type Landing = Readonly<{ route: AppRoute; at: number | null }>;
+export type Landing = Readonly<{
+  route: AppRoute;
+  at: number | null;
+  /**
+   * Whether the entry is one just added where the browser was, in the place
+   * of all that was ahead, and not one it went back or forward to: a
+   * fragment set by hand adds one. Only a history that tells the two apart
+   * says so.
+   */
+  added?: boolean;
+}>;
 
 /**
  * The pages of the entries round the one the browser is at, as far as the

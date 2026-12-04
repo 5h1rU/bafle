@@ -18,10 +18,10 @@ import { HistoryMoves, type Landing, pagesAround } from "./HistoryMoves.ts";
 //
 // What the Navigation API says that `window.history` does not:
 //
-// - every entry has a position of the browser's own (`index`), so none is
-//   read out of the state the Router writes in an entry, a format of its own
-//   (`layer` in `HistoryMoves.ts`), and an entry the Router did not write has
-//   one too;
+// - every entry is the browser's own to tell apart (`key`) and to place
+//   (`index`), so no position is read out of the state the Router writes in
+//   an entry, a format of its own (`layer` in `HistoryMoves.ts`), and an
+//   entry the Router did not write has one too;
 // - a move through the history is heard before it is made (`navigate`), with
 //   the entry it leads to and whether the browser drew it, and again as it is
 //   made (`currententrychange`), which is heard here once and told to the
@@ -37,13 +37,21 @@ export const isSupported = (): boolean => "navigation" in globalThis;
 /** What tells a navigation of the Router's own, on its `navigate`, from any other. */
 const OURS = { by: "bafle/NavigationHistory" };
 
-/** A move through the history that was made: where it landed. */
-type Moved = Readonly<{ at: number }>;
+/**
+ * A move through the history that was made: where it landed, and whether the
+ * entry it landed on is one just added there, as a fragment set by hand adds
+ * one, in the place of all that was ahead.
+ */
+type Moved = Readonly<{ at: number; added: boolean }>;
 
 export interface NavigationHistory {
   /** What the Router writes to and hears from. */
   readonly history: Router.History;
-  /** The position of the entry the browser is at, among the entries of this origin it can go back to. */
+  /**
+   * The position of the entry the browser is at: how many entries stand
+   * before it, counted as the app is loaded and kept from then on, whatever
+   * the browser does with the entries it no longer keeps.
+   */
   readonly position: () => number;
   /**
    * The addresses of the entries round the one the browser is at, those
@@ -85,8 +93,35 @@ export const make = (view: Window & typeof globalThis): NavigationHistory => {
   const pops = new Set<(url: string, state: unknown, animated?: boolean) => void>();
   const moves = new Set<(move: Moved) => void>();
   const address = (): string => `${location.pathname}${location.search}${location.hash}`;
-  const position = (): number => navigation.currentEntry?.index ?? 0;
+  const index = (): number => navigation.currentEntry?.index ?? 0;
   const state = (): unknown => navigation.currentEntry?.getState();
+
+  /** The entry the position was last worked out for, by its key, and that position. */
+  let placed = { key: navigation.currentEntry?.key ?? "", at: index() };
+
+  // NOTE: the browser's `index` is no position to keep. A browser keeps so
+  // many entries (Chromium, 50 for a tab) and, past that, lets go of the
+  // oldest for each one added: the rest are then numbered again, each one
+  // less, some time after the push and with no event to say so (seen in
+  // Chromium 2026-12-04). The shell counts on from the position it was given,
+  // so a position that fell behind named another entry, or none, and the
+  // player could not be closed. An entry's key is its own for good. So the
+  // position is kept by the key of the entry it is of, and that of another
+  // entry is worked out from how far the two stand apart, read at one moment.
+  const position = (): number => {
+    const current = navigation.currentEntry;
+    if (current === null || current.key === placed.key) return placed.at;
+    const before = navigation.entries().find((entry) => entry.key === placed.key);
+    placed = {
+      key: current.key,
+      at: before === undefined ? current.index : placed.at + current.index - before.index,
+    };
+    return placed.at;
+  };
+
+  /** The entry at a position, where the browser keeps one. */
+  const entryAt = (at: number): NavigationHistoryEntry | undefined =>
+    navigation.entries()[index() + at - position()];
 
   /** What the `navigate` last heard is of: whether the Router is to be told of it, and whether the browser drew it. */
   let coming: Readonly<{ told: boolean; animated: boolean }> = { told: false, animated: false };
@@ -108,14 +143,17 @@ export const make = (view: Window & typeof globalThis): NavigationHistory => {
 
   const onChange = (event: NavigationCurrentEntryChangeEvent): void => {
     changes += 1;
+    // NOTE: worked out at every change, the Router's own among them, while
+    // the entry it was last worked out for is still there to count from.
+    const at = position();
     const { told, animated } = coming;
     coming = { told: false, animated: false };
     if (!told && event.navigationType !== "traverse") return;
     const url = address();
     const entry = state();
     pops.forEach((popped) => popped(url, entry, animated));
-    const at = position();
-    moves.forEach((hear) => hear({ at }));
+    const added = event.navigationType === "push";
+    moves.forEach((hear) => hear({ at, added }));
   };
 
   navigation.addEventListener("navigate", onNavigate);
@@ -175,11 +213,11 @@ export const make = (view: Window & typeof globalThis): NavigationHistory => {
 
   return {
     around: () => ({
-      behind: addressesFrom(position() - 1, -1).toReversed(),
-      ahead: addressesFrom(position() + 1, 1),
+      behind: addressesFrom(index() - 1, -1).toReversed(),
+      ahead: addressesFrom(index() + 1, 1),
     }),
     goTo: (at) => {
-      const target = navigation.entries()[at];
+      const target = entryAt(at);
       if (target !== undefined && at !== position()) forget(navigation.traverseTo(target.key));
     },
     history: {
@@ -190,7 +228,7 @@ export const make = (view: Window & typeof globalThis): NavigationHistory => {
       // new tab's: the Navigation API has no key for it, and the old way goes
       // there as it always did.
       go: (delta) => {
-        const target = navigation.entries()[position() + delta];
+        const target = navigation.entries()[index() + delta];
         if (target === undefined) view.history.go(delta);
         else forget(navigation.traverseTo(target.key));
       },
@@ -266,10 +304,15 @@ export const layer: Layer.Layer<Router.Services | HistoryMoves> = Layer.unwrap(
         landings: Stream.callback<Landing>((queue) =>
           Effect.acquireRelease(
             Effect.sync(() =>
-              over.moved(({ at }) => {
+              over.moved(({ at, added }) => {
                 const maybeRoute = AppRoute.parse(told.location().url);
                 if (Option.isSome(maybeRoute)) {
-                  Queue.offerUnsafe(queue, { route: maybeRoute.value, at });
+                  Queue.offerUnsafe(
+                    queue,
+                    added
+                      ? { route: maybeRoute.value, at, added }
+                      : { route: maybeRoute.value, at },
+                  );
                 }
               }),
             ),

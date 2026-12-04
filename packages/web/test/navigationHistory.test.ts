@@ -15,6 +15,7 @@ let state: unknown = null;
 let over = NavigationHistory.make(window);
 let popped: Array<Popped> = [];
 let moved: Array<number> = [];
+let added: Array<boolean> = [];
 
 // NOTE: an entry of the test's own, so that a move back never leaves the page
 // that runs it. The address is put back after, and the entries stay.
@@ -25,8 +26,12 @@ beforeEach(() => {
   over = NavigationHistory.make(window);
   popped = [];
   moved = [];
+  added = [];
   over.history.listen((url, entry, animated) => popped.push({ url, state: entry, animated }));
-  over.moved(({ at }) => moved.push(at));
+  over.moved((move) => {
+    moved.push(move.at);
+    added.push(move.added);
+  });
 });
 
 afterEach(() => {
@@ -188,6 +193,52 @@ describe("the entries round the one the browser is at", () => {
   });
 });
 
+describe("a browser that lets go of its oldest entries", () => {
+  // NOTE: a browser keeps so many entries for a tab and no more (Chromium,
+  // 50). No test fills a tab's history, which is not this frame's alone, so
+  // what Chromium was seen to do then is said for it: some time after the
+  // push, and with no event, the oldest entries are gone and every other is
+  // numbered again, that many less.
+  const letGoOf = (gone: number): void => {
+    const entries = navigation.entries.bind(navigation);
+    const index = Object.getOwnPropertyDescriptor(NavigationHistoryEntry.prototype, "index")?.get;
+    vi.spyOn(navigation, "entries").mockImplementation(() => entries().slice(gone));
+    vi.spyOn(NavigationHistoryEntry.prototype, "index", "get").mockImplementation(function (
+      this: NavigationHistoryEntry,
+    ) {
+      const real: unknown = index?.call(this);
+      return typeof real === "number" ? real - gone : -1;
+    });
+  };
+
+  test("keeps every position it gave, and goes to the entry each was of", async () => {
+    const start = over.position();
+    over.history.push("/radio", { n: 1 });
+    over.history.push("/genres", { n: 2 });
+    over.history.push("/search", { n: 3 });
+    expect(over.position()).toBe(start + 3);
+
+    letGoOf(2);
+    expect(navigation.currentEntry?.index).toBe(start + 1);
+    expect(over.position()).toBe(start + 3);
+
+    // An entry added after that is one further on, as the shell counts it.
+    over.history.push("/settings", { n: 4 });
+    expect(over.position()).toBe(start + 4);
+
+    over.goTo(start + 1);
+    await settled();
+    expect(over.history.current()).toEqual({ url: "/radio", state: { n: 1 } });
+    expect(over.position()).toBe(start + 1);
+    expect(moved).toEqual([start + 1]);
+
+    history.forward();
+    await settled();
+    expect(over.history.current().url).toBe("/genres");
+    expect(moved).toEqual([start + 1, start + 2]);
+  });
+});
+
 describe("what someone else writes", () => {
   test("a fragment set by hand is told as a move, and an entry written the old way is not", async () => {
     const start = over.position();
@@ -195,10 +246,17 @@ describe("what someone else writes", () => {
     await settled();
     expect(popped).toEqual([{ url: "/new#part", state: undefined, animated: false }]);
     expect(moved).toEqual([start + 1]);
+    // It is an entry added there, and a move back to the one before is not.
+    expect(added).toEqual([true]);
+    history.back();
+    await settled();
+    expect(added).toEqual([true, false]);
+    history.forward();
+    await settled();
 
     history.pushState({ other: true }, "", "/radio");
     await settled();
-    expect(popped).toHaveLength(1);
+    expect(popped).toHaveLength(3);
     expect(over.position()).toBe(start + 2);
   });
 });
