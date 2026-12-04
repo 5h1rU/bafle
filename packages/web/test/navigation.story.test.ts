@@ -16,7 +16,7 @@ import {
   station,
   track,
 } from "./catalogFixtures.ts";
-import { BACK, PATCH_SEARCH, Shell, refusals, shownAt } from "./shell.ts";
+import { BACK, GO_BACK_TO, PATCH_SEARCH, Shell, refusals, shownAt } from "./shell.ts";
 
 // THE NAVIGATION, AS STORIES
 
@@ -904,6 +904,125 @@ describe("the pages behind the one on screen", () => {
     expect(shell.model).toMatchObject({ trail: [genres, newMusic], ahead: [] });
   });
 
+  describe("loaded again in the middle of a history that says what is round its entry", () => {
+    const loaded = (): Shell =>
+      new Shell(newMusic, { at: 2, trail: [home, albumPage()], ahead: [genres] }).answer(newMusic);
+
+    test("the app starts knowing the pages behind and ahead", () => {
+      expect(loaded().model).toMatchObject({ at: 2, trail: [home, albumPage()], ahead: [genres] });
+    });
+
+    test("a move back or forward is to a page it knows, and what is round that one is known too", () => {
+      const back = loaded().move(-1, albumPage());
+      expect(back.model.awaiting).toMatchObject({ _tag: "Arrival", entrance: "Returning" });
+      expect(back.model).toMatchObject({ trail: [home], ahead: [newMusic, genres] });
+
+      const on = loaded().move(1, genres);
+      expect(on.model.awaiting).toMatchObject({ _tag: "Arrival", entrance: "Advancing" });
+      expect(on.model).toMatchObject({ trail: [home, albumPage(), newMusic], ahead: [] });
+
+      // Over two entries at once, which was a gap before.
+      expect(loaded().move(-2, home).model).toMatchObject({
+        trail: [],
+        ahead: [albumPage(), newMusic, genres],
+      });
+    });
+
+    test("a link takes the place of what was ahead, and the page left is behind with the rest", () => {
+      const shell = loaded().open(radio);
+      expect(shell.model).toMatchObject({
+        at: 3,
+        trail: [home, albumPage(), newMusic],
+        ahead: [],
+      });
+    });
+
+    test("the player's sheet gone, the page behind takes the screen as the move back lands, held or not", () => {
+      const stationPage = AppRoute.Station({ params: { stationId: station.id } });
+      for (const message of [
+        AppMessage.RequestedClosePlayer({ reason: "Escape" }),
+        AppMessage.LeftPlayerSheet(),
+      ]) {
+        const shell = new Shell(trackPage(), { at: 2, trail: [radio, stationPage], ahead: [] })
+          .answer(trackPage())
+          .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+        shell.tell(message);
+        expect(shell.names).toContain(BACK);
+        // The station was never asked for: the app knows of it from the history alone.
+        shell.move(-1, stationPage);
+        expect(shell.model.route).toEqual(stationPage);
+        expect(shell.model.awaiting._tag).toBe("Nothing");
+        expect(shell.asked).toEqual([["OpenPage", addressOf(stationPage)]]);
+        expect(shell.model).toMatchObject({ trail: [radio], ahead: [trackPage()] });
+      }
+    });
+
+    test("the page the player opens over is asked for ahead, and is there with no wait once it is held", () => {
+      const stationPage = AppRoute.Station({ params: { stationId: station.id } });
+      const shell = new Shell(trackPage(), { at: 2, trail: [radio, stationPage], ahead: [] })
+        .answer(trackPage())
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+      expect(shell.asked).toContainEqual(["AskAhead", addressOf(stationPage)]);
+
+      shell.ahead(stationPage).tell(AppMessage.LeftPlayerSheet());
+      expect(shell.names).toContain(BACK);
+      shell.move(-1, stationPage);
+      expect(shell.model.route).toEqual(stationPage);
+      expect(shell.asked.map(([request]) => request)).not.toContain("OpenPage");
+    });
+
+    test("it is not asked for ahead where the app holds it, was refused it, or it is the player's own", () => {
+      // Held: the page the listener came from.
+      const held = onNew()
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }))
+        .link(trackPage());
+      expect(held.model.route).toEqual(trackPage());
+      expect(held.names).not.toContain("app/AskAhead");
+
+      // Nothing behind but the player's own page.
+      const alone = new Shell(trackPage(), { at: 1, trail: [trackPage()], ahead: [] })
+        .answer(trackPage())
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+      expect(alone.names).not.toContain("app/AskAhead");
+
+      // Asked ahead once, as the player opens, and not again while it stays open.
+      const stationPage = AppRoute.Station({ params: { stationId: station.id } });
+      const open = new Shell(trackPage(), { at: 2, trail: [radio, stationPage], ahead: [] })
+        .answer(trackPage())
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+      // NOTE: its answer lets the next section be asked for, as any does.
+      open.ahead(stationPage, false);
+      expect(open.asked).not.toContainEqual(["AskAhead", addressOf(stationPage)]);
+      open.tell(AppMessage.ReachedPlayerSheet({ reach: "Partly" }));
+      expect(open.asked).toEqual([]);
+    });
+
+    test("closed by its handle, the player keeps the screen until the page behind is answered", () => {
+      const shell = new Shell(trackPage(), { at: 1, trail: [newMusic], ahead: [] })
+        .answer(trackPage())
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+      shell.tell(AppMessage.RequestedClosePlayer({ reason: "CloseControl" })).move(-1, newMusic);
+      expect(shell.model.route).toEqual(trackPage());
+      expect(shell.model.awaiting).toMatchObject({ _tag: "Arrival", route: newMusic });
+      expect(shell.answer(newMusic).model.route).toEqual(newMusic);
+    });
+
+    test("the expanded player closes onto the page behind it, and not onto Home", () => {
+      for (const message of [
+        AppMessage.RequestedClosePlayer({ reason: "CloseControl" }),
+        AppMessage.RequestedClosePlayer({ reason: "Escape" }),
+        AppMessage.LeftPlayerSheet(),
+      ]) {
+        const shell = new Shell(trackPage(), { at: 1, trail: [newMusic], ahead: [] })
+          .answer(trackPage())
+          .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }));
+        shell.tell(message);
+        expect(shell.names).toContain(BACK);
+        expect(shell.pushed).toEqual([]);
+      }
+    });
+  });
+
   test("past what is known, off it, or with no position, an entry makes the app forget them", () => {
     const known = () => onNew().open(trackPage()).url(newMusic);
     for (const shell of [
@@ -998,6 +1117,50 @@ describe("the pages behind the one on screen", () => {
       expect(shell.model.route).toEqual(newMusic);
       expect(shell.model.trail).toEqual([home]);
       expect(shell.focused).toEqual([rowOf("new-page", track.id)]);
+    });
+
+    test("closed by the app, the player goes to the page behind in one move, over the entry of its own page", () => {
+      for (const message of [
+        AppMessage.RequestedClosePlayer({ reason: "CloseControl" }),
+        AppMessage.RequestedClosePlayer({ reason: "Escape" }),
+        AppMessage.LeftPlayerSheet(),
+      ]) {
+        const shell = overItself();
+        const { at } = shell.model;
+        shell.tell(message);
+        expect(shell.argsOf(GO_BACK_TO)).toEqual([{ at: at - 2 }]);
+        expect(shell.names).not.toContain(BACK);
+        shell.move(-2, newMusic);
+        expect(shell.given.map(({ name }) => name)).not.toContain(GO_BACK_TO);
+        expect(shell.model.route).toEqual(newMusic);
+        expect(shell.model).toMatchObject({ trail: [home], ahead: [trackPage(), trackPage()] });
+        expect(shell.focused).toEqual([rowOf("new-page", track.id)]);
+      }
+    });
+
+    test("an entry added in place, as a fragment set by hand adds one, takes what was ahead and keeps what is behind", () => {
+      // New, the player on its track, Settings, and back to the player.
+      const shell = onNew()
+        .tell(AppMessage.ChangedPlayerTrack({ trackId: track.id }))
+        .open(trackPage())
+        .open(settings)
+        .url(trackPage());
+      expect(shell.model).toMatchObject({ trail: [home, newMusic], ahead: [settings] });
+      const { at } = shell.model;
+
+      shell.tell(AppMessage.Landed({ route: trackPage(), at: at + 1, added: true }));
+      expect(shell.given).toEqual([]);
+      expect(shell.model).toMatchObject({
+        route: trackPage(),
+        at: at + 1,
+        trail: [home, newMusic, trackPage()],
+        ahead: [],
+      });
+
+      // The player still closes onto New, over both entries of its own page.
+      shell.tell(AppMessage.RequestedClosePlayer({ reason: "CloseControl" }));
+      expect(shell.argsOf(GO_BACK_TO)).toEqual([{ at: at - 1 }]);
+      expect(shell.pushed).toEqual([]);
     });
 
     test("with nothing known behind it but itself, the player closes onto Home, and never out of the app", () => {

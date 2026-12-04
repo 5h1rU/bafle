@@ -33,10 +33,17 @@ const FRAMES_HELD = 3;
 
 /**
  * Says on the document that the browser drew a move through the history
- * itself, from its `popstate`, heard before the Router hears it, until the app
- * has drawn the screen that answers it. A page that has to be waited for past
- * that is drawn moving as any page is, since all the browser drew was the page
- * that was held. Returns how to stop.
+ * itself, heard before the Router hears of the move, until the app has drawn
+ * the screen that answers it. A page that has to be waited for past that is
+ * drawn moving as any page is, since all the browser drew was the page that
+ * was held. Returns how to stop.
+ *
+ * NOTE: the browser says it twice, where it has the Navigation API: on the
+ * `navigate` that comes before the move, and on the `popstate` that comes
+ * after it. Over that API the Router hears of the move between the two
+ * (`services/NavigationHistory.ts`), so the first is the one heard in time;
+ * over `window.history` it goes by `popstate`, heard here on the way down,
+ * before the Router. Both are listened for, and the second says nothing new.
  *
  * NOTE: it goes by frames and not by a clock: after a swipe from the screen's
  * edge Safari keeps the page from drawing for a third of a second or so. And
@@ -53,15 +60,21 @@ export const holdWhatBrowserDrew = (): (() => void) => {
     }
     held.frame = requestAnimationFrame(() => letGoAfter(frames - 1));
   };
-  const hold = (event: PopStateEvent): void => {
+  const hold = (event: PopStateEvent | NavigateEvent): void => {
     if (!event.hasUAVisualTransition) return;
     document.documentElement.setAttribute(SHOWN_BY_BROWSER_ATTRIBUTE, "");
     cancelAnimationFrame(held.frame);
     letGoAfter(FRAMES_HELD);
   };
+  const holdBefore = (event: NavigateEvent): void => {
+    if (event.navigationType === "traverse") hold(event);
+  };
+  const maybeNavigation = "navigation" in window ? window.navigation : undefined;
   window.addEventListener("popstate", hold, { capture: true });
+  maybeNavigation?.addEventListener("navigate", holdBefore);
   return () => {
     window.removeEventListener("popstate", hold, { capture: true });
+    maybeNavigation?.removeEventListener("navigate", holdBefore);
     cancelAnimationFrame(held.frame);
     letGoAfter(0);
   };
