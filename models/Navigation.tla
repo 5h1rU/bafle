@@ -23,6 +23,11 @@
    (`backFromPlayer`, `GoBackTo`). Every entry has a position here: over
    `window.history` one the Router did not write has none, and is left out,
    and so is where each visit of a page was scrolled to (`visitScroll.ts`).
+   Left out too: the entries a browser lets go of once it keeps too many,
+   which number the rest again (`position` in `NavigationHistory.ts`), and
+   whether the player's sheet has gone when a move lands, which decides
+   whether the page behind waits for its answer (`hasSheetGone`): the page
+   waits here, as it does behind the handle.
 
    The promises (CLAUDE.md, navigation rules 2 and 9 and playback rules 4 and
    10): the URL and the history move only when the screen does; what the app
@@ -34,7 +39,7 @@
           everystate -config Navigation_history.cfg Navigation.tla     (the code over `window.history`, the same)
           everystate -config Navigation_late.cfg Navigation.tla        (fails: the browser moving later, over the Navigation API)
           everystate -config Navigation_late_history.cfg Navigation.tla (fails: the same over `window.history`)
-          everystate -workers auto -config Navigation_late_stays.cfg Navigation.tla (the browser moving later, over the Navigation API: the app's own move never leaves the app. 139 million states, some minutes)
+          everystate -workers auto -config Navigation_late_stays.cfg Navigation.tla (the browser moving later, over the Navigation API: the app's own move never leaves the app. 141 million states, some minutes)
           everystate -config Navigation_late_leaves.cfg Navigation.tla (fails: over `window.history` it can)
           everystate -config Navigation_twomoves.cfg Navigation.tla    (the code before the player closed in one move)
           everystate -config Navigation_unheeding.cfg Navigation.tla   (fails: the code before `showArriving`)
@@ -42,7 +47,9 @@
           everystate -config Navigation_trail.cfg Navigation.tla       (fails: the code before `retraced`)
           everystate -config Navigation_forgotten.cfg Navigation.tla   (fails: the same, for the player)
    Read against the code at a93996f, which brought `NavigationHistory`,
-   `around`, `goTo` and `backFromPlayer`. *)
+   `around`, `goTo` and `backFromPlayer`, and the commit after it, where a
+   position is kept by its entry's key and a fragment set by hand is told
+   as an entry added. *)
 EXTENDS Integers, Sequences
 
 CONSTANTS
@@ -147,6 +154,17 @@ Follow(r) ==
        /\ BringUrlToScreen
        /\ UNCHANGED route
 
+\* An entry's key is its own, and goes with it. A push takes the place of
+\* every entry ahead of the one the browser was at, `last`: a move asked for
+\* by the key of one of those has nowhere to go, though another entry now
+\* stands at that position (`traverseTo` is refused, and nothing moves).
+Gone == 0 - 1
+Cut(ms, last) ==
+  [i \in DOMAIN ms |-> IF ms[i].key > last THEN [ms[i] EXCEPT !.key = Gone] ELSE ms[i]]
+
+\* The moves still to be made, after a step of the app's that may have pushed.
+Living == IF at' = at + 1 THEN Cut(moves, at) ELSE moves
+
 --------------------------------------------------------------------------
 \* WHAT THE LISTENER DOES
 
@@ -154,19 +172,22 @@ Follow(r) ==
 ClickLink(r) ==
   /\ Calm /\ route # Player
   /\ Follow(r)
-  /\ UNCHANGED <<held, playing, moves, skipped, leftApp, unclosed>>
+  /\ moves' = Living
+  /\ UNCHANGED <<held, playing, skipped, leftApp, unclosed>>
 
 \* The island is pressed: `follow` of the player's page.
 PressIsland ==
   /\ Calm /\ route # Player
   /\ Follow(Player)
-  /\ UNCHANGED <<held, playing, moves, skipped, leftApp, unclosed>>
+  /\ moves' = Living
+  /\ UNCHANGED <<held, playing, skipped, leftApp, unclosed>>
 
 \* "Go to album" in the expanded player's menu.
 PlayerAlbum(r) ==
   /\ Calm /\ route = Player
   /\ Follow(r)
-  /\ UNCHANGED <<held, playing, moves, skipped, leftApp, unclosed>>
+  /\ moves' = Living
+  /\ UNCHANGED <<held, playing, skipped, leftApp, unclosed>>
 
 \* The browser's Back or Forward.
 BrowserMove(d) ==
@@ -217,7 +238,7 @@ Close ==
      THEN /\ moves' = Append(moves, AppBack(EntriesBack(trail), place, at))
           /\ UNCHANGED <<route, awaiting, trail, ahead, place, asked, entries, at>>
      ELSE /\ Follow(Home)
-          /\ UNCHANGED moves
+          /\ moves' = Living
   /\ UNCHANGED <<held, playing, skipped, leftApp, unclosed>>
 
 --------------------------------------------------------------------------
@@ -296,7 +317,7 @@ MoveInPlace(to) ==
                   /\ at' = to /\ place' = to
                   /\ trail' = retraced /\ ahead' = AheadAt(UrlRoute, to)
                   /\ UNCHANGED <<route, entries>>
-             ELSE /\ moves' = Tail(moves)
+             ELSE /\ moves' = Cut(Tail(moves), to)
                   /\ route' = Home
                   /\ trail' = Append(retraced, route) /\ ahead' = <<>>
                   /\ entries' = Append(SubSeq(entries, 1, to), Home)
@@ -341,7 +362,8 @@ Answers(ok) ==
              ELSE \/ Commit(asked, route)
                   \/ ~ok /\ UNCHANGED <<route, trail, ahead, place, entries, at>>
      ELSE UNCHANGED <<route, awaiting, trail, ahead, place, entries, at>>
-  /\ UNCHANGED <<playing, moves, skipped, leftApp, unclosed>>
+  /\ moves' = Living
+  /\ UNCHANGED <<playing, skipped, leftApp, unclosed>>
 
 \* The page on screen that could not be asked is asked again, and answered.
 ScreenAnswers ==
